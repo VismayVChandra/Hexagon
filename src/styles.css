@@ -4095,6 +4095,10 @@ svg.comb-hive {
   border-radius: 28px 28px 0 0;
   box-shadow: var(--shadow-3);
   animation: sheet-in 0.22s ease-out;
+  max-height: 92vh;
+  max-height: 92dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .qs-grabber {
   align-self: center;
@@ -4139,6 +4143,14 @@ svg.comb-hive {
 .qs-note {
   text-align: center;
   margin-top: -6px;
+}
+.qs-block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.qs-block .eyebrow {
+  margin: 0;
 }
 
 /* Focus mode: always deep teal (near-black in dark mode), one thing on screen */

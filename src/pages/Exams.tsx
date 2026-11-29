@@ -6,7 +6,7 @@ import { recentWeeklyAverage } from '../lib/stats';
 import { HOUR, MIN, daysBetween, dayKey, formatDuration, formatShortDate, parseDayKey, relativeDays } from '../lib/time';
 import { Bar, EmptyState, Field, SubjectDot } from '../components/bits';
 import { Bee } from '../components/Bee';
-import { useQuickStart } from '../hooks/quickStart';
+import { useOpenSetup } from '../hooks/quickStart';
 import { ConfirmDialog, Dialog } from '../components/Dialog';
 import { Icon } from '../components/Icon';
 import { CourseSetupDialog } from '../components/Courses';
@@ -30,7 +30,7 @@ export default function Exams() {
   const rest = upcoming.slice(1);
   const nextSubject = nextExam ? subjects.find((x) => x.id === nextExam.subjectId) : undefined;
   const nextPlan = nextExam ? examPlan(nextExam, sessions, now) : undefined;
-  const study = useQuickStart();
+  const study = useOpenSetup();
   const editingExam = editing && editing !== 'new' ? exams.find((e) => e.id === editing) : undefined;
   const deleting = exams.find((e) => e.id === toDelete);
 

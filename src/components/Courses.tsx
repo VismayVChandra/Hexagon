@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { addSubject, saveExam, useStore, validateSubjectName } from '../store/store';
 import { showToast } from '../hooks/hooks';
-import { useQuickStart } from '../hooks/quickStart';
+import { useOpenSetup } from '../hooks/quickStart';
 import { dayKey, daysBetween, formatDuration, isValidDayKey, relativeDays } from '../lib/time';
 import { sessionDay } from '../lib/stats';
 import type { Exam, Subject } from '../types';
@@ -206,10 +206,10 @@ export function examBadge(date: string, today: string): string {
   return n === 0 ? 'Exam today' : n === 1 ? 'Exam tomorrow' : `Exam in ${n}d`;
 }
 
-/** Home: "Start studying". Every subject is a big one-tap tile with its exam countdown. */
+/** Home: "Start studying". Every subject is a big tile that opens its setup with its exam countdown. */
 export function SubjectTiles({ today }: { today: string }) {
   const { data } = useStore();
-  const study = useQuickStart();
+  const study = useOpenSetup();
   const [open, setOpen] = useState(false);
   const mine = data.subjects.filter((s) => !s.demo);
   const next = nextExamBySubject(data.exams, today);
@@ -228,7 +228,7 @@ export function SubjectTiles({ today }: { today: string }) {
           <h2 id="start-h" className="t-title">
             Add your subjects
           </h2>
-          <p className="muted small">Add them once, then start any of them with one tap. Exam dates are optional and give you a countdown.</p>
+          <p className="muted small">Add them once, then tap any of them to set up a session. Exam dates are optional and give you a countdown.</p>
         </div>
         <button type="button" className="btn btn-primary" onClick={() => setOpen(true)}>
           <Icon name="plus" size={18} /> Add my subjects
@@ -255,7 +255,7 @@ export function SubjectTiles({ today }: { today: string }) {
           const soon = ex ? daysBetween(today, ex.date) <= 7 : false;
           const ms = doneToday.get(s.id) ?? 0;
           return (
-            <button key={s.id} type="button" className="subject-tile" disabled={busy} onClick={() => study(s)} aria-label={`Start ${s.name}`}>
+            <button key={s.id} type="button" className="subject-tile" disabled={busy} onClick={() => study(s)} aria-label={`Study ${s.name}`}>
               <span className="tile-top">
                 <span className="tile-hex" style={{ background: subjectColor(s) }} aria-hidden="true" />
                 <span className={`tag${soon ? ' tag-honey' : ''}`}>{ex ? examBadge(ex.date, today) : 'No exam'}</span>
@@ -278,7 +278,7 @@ export function SubjectTiles({ today }: { today: string }) {
   );
 }
 
-/** Exams page: every subject as a one-tap "start studying" button, with the exam countdown. */
+/** Exams page: every subject as a button that opens its setup, with the exam countdown. */
 export function MySubjectsCard() {
   const { data } = useStore();
   const [open, setOpen] = useState(false);
@@ -286,7 +286,7 @@ export function MySubjectsCard() {
   const mine = data.subjects.filter((s) => !s.demo);
   const next = nextExamBySubject(data.exams, today);
   const busy = !!data.active;
-  const study = useQuickStart();
+  const study = useOpenSetup();
 
   return (
     <section className="card" aria-labelledby="mysub-h">
@@ -302,14 +302,14 @@ export function MySubjectsCard() {
       </div>
       {mine.length === 0 ? (
         <>
-          <p className="muted small">Add the subjects from your coursework once. Then start studying any of them with one tap, and add exam dates to get countdowns and a suggested weekly goal.</p>
+          <p className="muted small">Add the subjects from your coursework once. Then tap any of them to set up a session, and add exam dates to get countdowns and a suggested weekly goal.</p>
           <button type="button" className="btn btn-primary" onClick={() => setOpen(true)}>
             <Icon name="plus" size={18} /> Add my subjects
           </button>
         </>
       ) : (
         <>
-          <p className="muted small">{busy ? 'A session is in progress. Finish or return to it to start another.' : 'Tap a subject to start the timer straight away.'}</p>
+          <p className="muted small">{busy ? 'A session is in progress. Finish or return to it to start another.' : 'Tap a subject to choose your timer and start.'}</p>
           <div className="subject-grid">
             {mine.map((s) => {
               const ex = next.get(s.id);

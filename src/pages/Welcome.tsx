@@ -164,7 +164,7 @@ export default function Welcome() {
           <h1 id="ob-h" className="ob-title">
             What are you studying{first ? `, ${first}` : ''}?
           </h1>
-          <p className="muted">Pick a few. Each becomes a one-tap start button.</p>
+          <p className="muted">Pick a few. Each becomes a tile you tap to study it.</p>
           <div className="chips" role="group" aria-label="Subjects">
             {choices.map((c) => {
               const on = picked.some((p) => p.toLowerCase() === c.toLowerCase());

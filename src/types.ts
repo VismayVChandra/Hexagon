@@ -44,7 +44,7 @@ export interface TimerConfig {
   pomodoro?: PomodoroConfig;
 }
 
-/** How a subject was last studied, so the next session can start the same way in one tap. */
+/** How a subject was last studied, so the next session opens with the same choices. */
 export interface SetupMemory {
   config: TimerConfig;
   scene: Scene;

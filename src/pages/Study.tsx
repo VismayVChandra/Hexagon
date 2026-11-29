@@ -6,9 +6,8 @@ import { ROOMS, friendPresence } from '../data/friendsSim';
 import { useFriendRows } from '../cloud/useFriendRows';
 import { haptic, primeAudio, useNow } from '../hooks/hooks';
 import { formatDuration, MIN } from '../lib/time';
-import type { PomodoroConfig, Scene, TimerConfig, TimerMode } from '../types';
+import type { PomodoroConfig, Scene, TimerMode } from '../types';
 import { useSetupFor } from '../hooks/quickStart';
-import { SCENE_LABEL, describeConfig } from '../lib/setup';
 import Home from './Home';
 import { CARS, LETTERS, TIERS, brandLetter, buildMs, buildTimeLabel, carById, carsInTier, carsWithLetter, type Tier } from '../data/cars';
 import { CarArt } from '../components/CarArt';
@@ -218,10 +217,15 @@ export default function Study() {
 
   if (!customising) {
     const car = scene === 'car' ? carById(carId) : undefined;
-    const config = mode === 'countdown' ? { mode, targetMin: toNum(countdown) } : mode === 'pomodoro' ? { mode, pomodoro: { focusMin: toNum(pomo.focus), breakMin: toNum(pomo.brk), longBreakMin: toNum(pomo.long), cyclesBeforeLong: toNum(pomo.cycles) } } : { mode };
-    const sound = AMBIENT_SOUNDS.find((a) => a.id === data.settings.ambient);
-    const summary = [describeConfig(config as TimerConfig)];
-    const second = [SCENE_LABEL[scene] + (car ? ` · ${car.brand} ${car.model}` : ''), data.settings.ambient === 'off' ? 'No sound' : (sound?.label ?? 'Sound'), data.settings.sharePresence ? 'Friends see you’re studying' : 'Private'];
+    const carProgress = car ? Math.min(1, (data.builds[car.id] ?? 0) / buildMs(car)) : 0;
+    const cdNum = toNum(countdown);
+    const cdChoices = !Number.isInteger(cdNum) || PRESET_COUNTDOWNS.includes(cdNum) ? PRESET_COUNTDOWNS : [...PRESET_COUNTDOWNS, cdNum].sort((a, b) => a - b);
+    const pomoChoices = PRESETS.filter((p) => p.mode === 'pomodoro');
+    const customPomo = mode === 'pomodoro' && !pomoChoices.some(presetOn) ? `${pomo.focus} / ${pomo.brk}` : null;
+    const openMore = (jumpTo?: string) => {
+      setCustomising(true);
+      if (jumpTo) setTimeout(() => document.getElementById(jumpTo)?.scrollIntoView({ block: 'start' }), 60);
+    };
     return (
       <>
         <div className="qs-behind" aria-hidden="true" inert>
@@ -240,7 +244,7 @@ export default function Study() {
           <div className="qs-grabber" aria-hidden="true" />
           <div className="qs-head">
             <h1 id="qs-h" className="t-title">
-              Ready when you are
+              Set up your session
             </h1>
             <button type="button" className="icon-btn" aria-label="Close" onClick={() => navigate('/')}>
               <Icon name="x" />
@@ -254,15 +258,79 @@ export default function Study() {
               </button>
             ))}
           </div>
-          <div className="qs-summary">
-            <div className="qs-summary-text">
-              <strong>{summary[0]}</strong>
-              <span className="muted small">{second.join(' · ')}</span>
+
+          <div className="qs-block">
+            <p className="eyebrow" id="qs-timer">
+              Timer
+            </p>
+            <div role="radiogroup" aria-labelledby="qs-timer" className="segmented">
+              {MODES.map((m) => (
+                <button key={m.id} type="button" role="radio" aria-checked={mode === m.id} className={`segment${mode === m.id ? ' is-on' : ''}`} onClick={() => setMode(m.id)}>
+                  <span>{m.label}</span>
+                  <small>{m.blurb}</small>
+                </button>
+              ))}
             </div>
-            <button type="button" className="link-btn" onClick={() => setCustomising(true)}>
-              Customise
-            </button>
+            {mode === 'countdown' && (
+              <div className="chips" role="group" aria-label="Minutes">
+                {cdChoices.map((m) => (
+                  <button key={m} type="button" className={`chip${countdown === String(m) ? ' is-on' : ''}`} aria-pressed={countdown === String(m)} onClick={() => setCountdown(String(m))}>
+                    {m} min
+                  </button>
+                ))}
+              </div>
+            )}
+            {mode === 'pomodoro' && (
+              <div className="chips" role="group" aria-label="Focus and break">
+                {pomoChoices.map((p) => (
+                  <button key={p.id} type="button" className={`chip${presetOn(p) ? ' is-on' : ''}`} aria-pressed={presetOn(p)} onClick={() => applyPreset(p)}>
+                    {p.focus} / {p.brk} min
+                  </button>
+                ))}
+                {customPomo && (
+                  <button type="button" className="chip is-on" aria-pressed="true">
+                    {customPomo} min
+                  </button>
+                )}
+              </div>
+            )}
           </div>
+
+          <div className="qs-block">
+            <p className="eyebrow" id="qs-scene">
+              While you study
+            </p>
+            <div role="radiogroup" aria-labelledby="qs-scene" className="segmented">
+              <button type="button" role="radio" aria-checked={scene === 'honeycomb'} className={`segment${scene === 'honeycomb' ? ' is-on' : ''}`} onClick={() => setScene('honeycomb')}>
+                <span>Honeycomb</span>
+                <small>Fill honey cells</small>
+              </button>
+              <button type="button" role="radio" aria-checked={scene === 'car'} disabled={allCollected} className={`segment${scene === 'car' ? ' is-on' : ''}`} onClick={() => setScene('car')}>
+                <span>Build a car</span>
+                <small>{allCollected ? 'Garage full' : 'Collect cars'}</small>
+              </button>
+              <button type="button" role="radio" aria-checked={scene === 'minimal'} className={`segment${scene === 'minimal' ? ' is-on' : ''}`} onClick={() => setScene('minimal')}>
+                <span>Minimal</span>
+                <small>Just a ring</small>
+              </button>
+            </div>
+            {car && (
+              <div className="qs-summary">
+                <div className="qs-summary-text">
+                  <strong>
+                    {car.brand} {car.model}
+                  </strong>
+                  <span className="muted small">
+                    {carProgress > 0 ? `${Math.floor(carProgress * 100)}% built` : 'Not started'} · {buildTimeLabel(car)} to build
+                  </span>
+                </div>
+                <button type="button" className="link-btn" onClick={() => openMore('scene-h')}>
+                  Change car
+                </button>
+              </div>
+            )}
+          </div>
+
           {errors.form && (
             <p className="field-error" role="alert">
               {errors.form}
@@ -270,8 +338,14 @@ export default function Study() {
           )}
           <button type="button" className="btn btn-primary btn-lg btn-block" onClick={() => submit()} autoFocus disabled={!chosen}>
             <Icon name="play" size={18} /> Start {chosen?.name ?? ''}
+            {mode === 'countdown' && Number.isInteger(cdNum) && cdNum > 0 ? ` · ${formatDuration(cdNum * MIN)}` : ''}
           </button>
-          <p className="muted small qs-note">Remembers your last setup for each subject.</p>
+          <p className="muted small qs-note">
+            <button type="button" className="link-btn" onClick={() => openMore()}>
+              Topic, goal, sound, friends
+            </button>{' '}
+            · Remembers your choices for each subject.
+          </p>
         </section>
       </>
     );
