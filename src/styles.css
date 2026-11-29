@@ -166,6 +166,7 @@ body {
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior-y: none;
+  overflow-x: clip;
 }
 h1,
 h2,
@@ -2813,6 +2814,7 @@ svg.comb-hive {
   align-items: center;
 }
 .table-wrap {
+  position: relative;
   overflow-x: auto;
 }
 .admin-table table {
@@ -4113,6 +4115,7 @@ svg.comb-hive {
   justify-content: space-between;
 }
 .qs-subjects {
+  position: relative;
   display: flex;
   gap: 8px;
   overflow-x: auto;
@@ -5006,6 +5009,7 @@ svg.comb-hive {
   font-weight: 650;
 }
 .gr-chips {
+  position: relative;
   display: flex;
   gap: 6px;
   overflow-x: auto;
