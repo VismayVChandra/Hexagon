@@ -6,6 +6,7 @@ import { Bee, type BeePose } from '../components/Bee';
 import { CarPhoto } from '../components/CarPhoto';
 import { Icon } from '../components/Icon';
 import { Bar } from '../components/bits';
+import { ComeBackCard } from '../components/ComeBackCard';
 import { FOCUS_LABELS } from '../components/SessionExtras';
 import { shareSummary } from '../components/SummaryCard';
 import { carById } from '../data/cars';
@@ -137,6 +138,8 @@ export default function Reward() {
           {rating ? FOCUS_LABELS[rating] : 'Optional. It helps Progress show when you focus best.'}
         </p>
       </div>
+
+      <ComeBackCard />
 
       <div className="rw-actions">
         <button type="button" className="btn btn-secondary rw-another" onClick={() => leave('/study')}>

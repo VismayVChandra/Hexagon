@@ -4720,6 +4720,29 @@ svg.comb-hive {
 .rw-car-photo {
   max-height: 180px;
 }
+.rw-comeback {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.rw-cb-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.rw-cb-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.rw-cb-row .btn {
+  flex: none;
+}
+.rw-cb-skip {
+  align-self: center;
+}
 .rw-rate {
   display: flex;
   flex-direction: column;
