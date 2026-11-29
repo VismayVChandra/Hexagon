@@ -3,6 +3,9 @@ import type { Scene, SetupMemory, TimerConfig } from '../types';
 /** The most subjects we keep a remembered setup for. */
 export const MAX_REMEMBERED = 40;
 
+/** Length of the suggested first-ever session. One honey cell is 5 minutes, so it always earns the first cell. */
+export const FIRST_SESSION_MIN = 5;
+
 const int = (n: unknown, lo: number, hi: number): n is number => typeof n === 'number' && Number.isInteger(n) && n >= lo && n <= hi;
 
 /** Checks a timer config read from storage; returns undefined if it can't be trusted. */
@@ -53,9 +56,11 @@ export function setupFor(
   subjectId: string,
   fallbackScene: Scene,
   carAvailable: (carId: string) => boolean,
+  firstSession = false,
 ): SetupMemory {
   const m = remembered[subjectId];
-  if (!m) return { config: { mode: 'stopwatch' }, scene: fallbackScene === 'car' ? 'honeycomb' : fallbackScene };
+  // Someone's very first session is a short countdown: a clear finish line, and exactly one honey cell as the reward.
+  if (!m) return { config: firstSession ? { mode: 'countdown', targetMin: FIRST_SESSION_MIN } : { mode: 'stopwatch' }, scene: fallbackScene === 'car' ? 'honeycomb' : fallbackScene };
   if (m.scene === 'car' && !(m.carId && carAvailable(m.carId))) return { config: m.config, scene: 'honeycomb' };
   return m;
 }

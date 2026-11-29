@@ -159,7 +159,9 @@ export default function Session() {
   const tasks = active.tasks ?? [];
   const tasksDone = tasks.filter((t) => t.done).length;
   const cellsLine =
-    scene === 'honeycomb' ? `+${cellsNow} ${cellsNow === 1 ? 'cell' : 'cells'} so far` : scene === 'car' && car ? `${car.brand} ${car.model} · ${Math.min(100, Math.floor(carProgress * 100))}% built` : '';
+    scene === 'honeycomb'
+      ? `+${cellsNow} ${cellsNow === 1 ? 'cell' : 'cells'} so far${!view.done && !isBreak ? ` · next in ${formatClock(CELL_MS - (view.studiedMs % CELL_MS))}` : ''}`
+      : scene === 'car' && car ? `${car.brand} ${car.model} · ${Math.min(100, Math.floor(carProgress * 100))}% built` : '';
   const timerSub = [view.done ? 'Time’s up' : mode === 'stopwatch' ? 'studied' : 'left in focus', cellsLine].filter(Boolean).join(' · ');
   const nextFocusMin = active.config.pomodoro?.focusMin;
 

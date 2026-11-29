@@ -11,6 +11,11 @@ describe('setup memory', () => {
     expect(setupFor({}, 'a', 'car', () => true).scene).toBe('honeycomb');
   });
 
+  it('suggests a 5-minute countdown for someone’s very first session, but never over a remembered setup', () => {
+    expect(setupFor({}, 'a', 'honeycomb', () => true, true)).toEqual({ config: { mode: 'countdown', targetMin: 5 }, scene: 'honeycomb' });
+    expect(setupFor({ a: pomo }, 'a', 'honeycomb', () => true, true)).toEqual(pomo);
+  });
+
   it('returns what was remembered for that subject only', () => {
     const r = { a: pomo };
     expect(setupFor(r, 'a', 'honeycomb', () => true)).toEqual(pomo);

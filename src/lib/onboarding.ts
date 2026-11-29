@@ -3,7 +3,7 @@ import { anchorDayFor } from './notify';
 import { daysBetween, dayKey } from './time';
 import { isDemoMode } from '../store/store';
 
-export const PRESET_SUBJECTS = ['Physics', 'Mathematics', 'Chemistry', 'Biology', 'English', 'Computer Science', 'Economics', 'History', 'Accountancy', 'Hindi'];
+export const PRESET_SUBJECTS = ['Physics', 'Mathematics', 'Chemistry', 'Biology', 'English', 'Computer Science', 'Economics', 'History', 'Accountancy', 'Hindi', 'Engineering Mathematics', 'Engineering Mechanics', 'Thermodynamics', 'Fluid Mechanics', 'Strength of Materials', 'Heat Transfer', 'Machine Design', 'Manufacturing'];
 
 export const GOAL_STEP = 15;
 export const GOAL_MIN = 15;
