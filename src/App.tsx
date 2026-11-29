@@ -5,8 +5,8 @@ import { useApplyTheme, useResolvedTheme } from './lib/theme';
 import { initCloud } from './cloud/cloud';
 import { analytics, setAnalyticsEnabled } from './cloud/analytics';
 import { dismissToast, showToast, useNow, useToasts } from './hooks/hooks';
-import { computeView } from './lib/timer';
-import { dayKey, formatClock, formatTimeOfDay } from './lib/time';
+import { awayInfo, computeView } from './lib/timer';
+import { MIN, dayKey, formatClock, formatDuration, formatTimeOfDay } from './lib/time';
 import { comebackWanted, needsWelcome } from './lib/onboarding';
 import { Icon, Logo } from './components/Icon';
 import { Dialog } from './components/Dialog';
@@ -227,23 +227,54 @@ function Shell() {
       <ToastHost />
 
       <Dialog open={!!away} onClose={() => resolveAway('keep')} title="Welcome back" small dismissible={false}>
-        {away && active && (
-          <>
-            <p>
-              Your session was still running when you left at <strong>{formatTimeOfDay(away.lastSeenAt)}</strong>. How should we count the time since then?
-            </p>
-            <div className="dialog-actions dialog-actions-stack">
-              <button type="button" className="btn btn-primary" onClick={() => resolveAway('keep')}>
-                Keep counting — I was studying
-              </button>
-              <button type="button" className="btn btn-quiet" onClick={() => resolveAway('stop')}>
-                Stop at {formatTimeOfDay(away.lastSeenAt)}
-              </button>
-            </div>
-          </>
-        )}
+        {away && active && <AwayChoices lastSeenAt={away.lastSeenAt} onSaved={() => navigate('/done', { replace: true })} />}
       </Dialog>
     </div>
+  );
+}
+
+/** Shown when the app reopens and a session was left behind. Saving what was studied is the first choice, so time spent is never lost. */
+function AwayChoices({ lastSeenAt, onSaved }: { lastSeenAt: number; onSaved: () => void }) {
+  const { data } = useStore();
+  const active = data.active;
+  if (!active) return null;
+  const info = awayInfo(active, Date.now());
+  const worthSaving = info.studiedMs >= MIN;
+  const at = formatTimeOfDay(lastSeenAt);
+  const wasRunning = active.resumedAt != null;
+  return (
+    <>
+      <p>
+        Your session {wasRunning ? 'was still running' : 'was paused'} when you left at <strong>{at}</strong>.{' '}
+        {worthSaving ? `You had studied ${formatDuration(info.studiedMs)} by then.` : 'Less than a minute had been studied by then.'}
+      </p>
+      <div className="dialog-actions dialog-actions-stack">
+        {worthSaving && (
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => {
+              if (resolveAway('save')) onSaved();
+            }}
+          >
+            Save my {formatDuration(info.studiedMs)}
+          </button>
+        )}
+        {info.canKeep && (
+          <button type="button" className={`btn ${worthSaving ? 'btn-quiet' : 'btn-primary'}`} onClick={() => resolveAway('keep')}>
+            Keep counting — I was studying
+          </button>
+        )}
+        {!worthSaving && !info.canKeep && (
+          <button type="button" className="btn btn-primary" onClick={() => resolveAway('keep')}>
+            Keep this session
+          </button>
+        )}
+        <button type="button" className="btn btn-quiet btn-danger-text" onClick={() => resolveAway('discard')}>
+          Discard it
+        </button>
+      </div>
+    </>
   );
 }
 

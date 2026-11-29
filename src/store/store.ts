@@ -5,7 +5,7 @@ import { LocalStorageAdapter, MemoryAdapter, STORAGE_KEY, StorageError, parseApp
 import { createSeed, emptyData, SUBJECT_COLORS } from '../data/seed';
 import { makeSimFriend } from '../data/friendsSim';
 import { uid } from '../lib/id';
-import { AWAY_THRESHOLD_MS, computeView, extendCountdown, pause, resume, skipBreak, stopAtLastSeen } from '../lib/timer';
+import { computeView, isAway, extendCountdown, pause, resume, skipBreak, stopAtLastSeen } from '../lib/timer';
 import { dayKey as dayKeyOf, isValidDayKey } from '../lib/time';
 import { currentStreak, longestStreak, todayMs, weekMs } from '../lib/stats';
 import { GOLDEN_SESSION_MS, cellsFromMs, goldenDayKeys, rankFor, timedMs } from '../lib/hive';
@@ -115,7 +115,8 @@ function mutateLeavingDemo(fn: (d: AppData) => AppData, keepFriendIds: string[] 
 
 function detectAway(data: AppData, now: number): StoreState['away'] {
   const a = data.active;
-  if (a && a.resumedAt != null && now - a.lastSeenAt > AWAY_THRESHOLD_MS) return { lastSeenAt: a.lastSeenAt };
+  // A paused session left alone for a long time counts too: it would otherwise sit there unsaved forever.
+  if (a && isAway(a, now)) return { lastSeenAt: a.lastSeenAt };
   return null;
 }
 
@@ -305,15 +306,28 @@ export function heartbeat(now = Date.now()) {
   mutate((d) => (d.active ? { ...d, active: { ...d.active, lastSeenAt: now } } : d));
 }
 
-export function resolveAway(choice: 'keep' | 'stop', now = Date.now()) {
+/**
+ * What to do with a session that was left behind. "save" stops it where they left off and saves it (it counts, with its honey and car progress, as of that
+ * moment) and returns true so the caller can show the reward. "discard" throws it away.
+ */
+export function resolveAway(choice: 'keep' | 'stop' | 'save' | 'discard', now = Date.now()): boolean {
   const a = state.data.active;
+  let saved = false;
   if (a) {
-    mutate((d) => ({
-      ...d,
-      active: d.active ? (choice === 'stop' ? stopAtLastSeen(d.active) : { ...d.active, lastSeenAt: now }) : null,
-    }));
+    if (choice === 'save') {
+      mutate((d) => ({ ...d, active: d.active ? stopAtLastSeen(d.active) : null }));
+      saved = finishSession('', undefined, a.lastSeenAt).ok;
+    } else if (choice === 'discard') {
+      mutate((d) => ({ ...d, active: null }));
+    } else {
+      mutate((d) => ({
+        ...d,
+        active: d.active ? (choice === 'stop' ? stopAtLastSeen(d.active) : { ...d.active, lastSeenAt: now }) : null,
+      }));
+    }
   }
   set({ away: null });
+  return saved;
 }
 
 export function finishSession(notes: string, focus?: FocusRating, now = Date.now()): Result<StudySession> {

@@ -188,7 +188,7 @@ function Visitors({ s }: { s: AdminStats }) {
         <Tile label="Sessions finished" value={o.sessionsFinished} hint="A minute or more" />
         <Tile label="Cars built" value={o.carsBuilt} />
         <Tile label="Installed" value={o.installed} hint="Home-screen installs" />
-        <Tile label="Finished the welcome" value={o.welcomed} hint="New devices since the welcome screens launched" />
+        <Tile label="Finished the welcome" value={o.welcomed} hint="Finished or skipped it. New devices only, so it can read low" />
       </section>
     </>
   );

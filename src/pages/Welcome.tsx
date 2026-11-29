@@ -78,6 +78,7 @@ export default function Welcome() {
 
   function alreadyHaveAccount() {
     updateSettings({ onboarded: true });
+    analytics.track('welcome_done'); // they got past the welcome too, just by another door
     navigate('/settings#account', { replace: true });
   }
 

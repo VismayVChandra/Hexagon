@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ActiveSession, TimerConfig } from '../types';
-import { computeView, extendCountdown, pause, resume, runTotal, skipBreak, stopAtLastSeen } from './timer';
+import { awayInfo, computeView, extendCountdown, isAway, pause, resume, runTotal, skipBreak, stopAtLastSeen } from './timer';
 import { MIN } from './time';
 
 const T0 = 1_700_000_000_000;
@@ -129,6 +129,27 @@ describe('pomodoro', () => {
     const v = computeView(p, T0 + 500 * MIN);
     expect(v.phase).toBe('break');
     expect(v.breakMs).toBe(2 * MIN);
+  });
+});
+
+describe('a session left behind', () => {
+  it('counts only the time up to the last heartbeat, and only asks after a real gap', () => {
+    const s = make({ mode: 'stopwatch' }, { lastSeenAt: T0 + 12 * MIN });
+    expect(isAway(s, T0 + 12 * MIN + 19 * MIN)).toBe(false);
+    expect(isAway(s, T0 + 12 * MIN + 21 * MIN)).toBe(true);
+    expect(awayInfo(s, T0 + 300 * MIN)).toEqual({ studiedMs: 12 * MIN, canKeep: true });
+  });
+
+  it('asks about a paused session too, and does not offer to keep counting a stopped clock', () => {
+    const s = pause(make({ mode: 'stopwatch' }), T0 + 8 * MIN);
+    expect(isAway(s, T0 + 8 * MIN + 3 * 60 * MIN)).toBe(true);
+    expect(awayInfo(s, T0 + 600 * MIN)).toEqual({ studiedMs: 8 * MIN, canKeep: false });
+  });
+
+  it('does not offer to keep counting a countdown that has already run out', () => {
+    const s = make({ mode: 'countdown', targetMin: 5 }, { lastSeenAt: T0 + 4 * MIN });
+    expect(awayInfo(s, T0 + 2 * 60 * MIN)).toEqual({ studiedMs: 4 * MIN, canKeep: false });
+    expect(awayInfo(s, T0 + 4 * MIN + 30_000).canKeep).toBe(true);
   });
 });
 

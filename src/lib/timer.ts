@@ -186,6 +186,24 @@ export function stopAtLastSeen(s: ActiveSession): ActiveSession {
 
 export const AWAY_THRESHOLD_MS = 20 * MIN;
 
+/** Is a session that nobody has touched for a while worth asking about? True for running and paused sessions alike. */
+export function isAway(s: ActiveSession, now: number): boolean {
+  return now - s.lastSeenAt > AWAY_THRESHOLD_MS;
+}
+
+export interface AwayInfo {
+  /** Time studied up to the moment they left. */
+  studiedMs: number;
+  /** Whether "keep counting" still makes sense: the clock was running and a countdown hasn't already run out. */
+  canKeep: boolean;
+}
+
+/** What to offer when a session was left behind: how much was studied when they left, and whether the clock can carry on. */
+export function awayInfo(s: ActiveSession, now: number): AwayInfo {
+  const atLeft = computeView(stopAtLastSeen(s), s.lastSeenAt);
+  return { studiedMs: atLeft.studiedMs, canKeep: s.resumedAt != null && !computeView(s, now).done };
+}
+
 export function modeLabel(mode: ActiveSession['config']['mode']): string {
   return mode === 'stopwatch' ? 'Stopwatch' : mode === 'countdown' ? 'Countdown' : 'Pomodoro';
 }

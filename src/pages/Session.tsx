@@ -28,7 +28,7 @@ function encouragement(studiedMs: number, todayTotal: number, goalMs: number, is
 }
 
 export default function Session() {
-  const { data } = useStore();
+  const { data, summary } = useStore();
   const navigate = useNavigate();
   const active = data.active;
   const running = !!active && active.resumedAt != null;
@@ -83,7 +83,8 @@ export default function Session() {
 
   if (!active || !view) {
     if (leaving.current) return null;
-    return <Navigate to="/study" replace />;
+    // A session saved from the "Welcome back" prompt ends here with a reward waiting.
+    return <Navigate to={summary ? '/done' : '/study'} replace />;
   }
 
   const room = ROOMS.find((r) => r.id === active.roomId);

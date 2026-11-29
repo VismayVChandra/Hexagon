@@ -140,6 +140,7 @@ export interface FunnelStep {
 export function visitorFunnel(o: AdminStats['overview']): FunnelStep[] {
   const steps: Omit<FunnelStep, 'share'>[] = [
     { id: 'open', label: 'Opened the app', hint: 'Devices that opened Hexagon at least once.', count: o.visitorsTotal },
+    { id: 'welcome', label: 'Got through the welcome', hint: 'Finished or skipped the welcome screens. Only counts devices since this was added, so it can read low.', count: o.welcomed },
     { id: 'return', label: 'Came back on another day', hint: 'Opened it on two or more different days.', count: o.returningVisitors },
     { id: 'start', label: 'Started studying', hint: 'Began at least one session.', count: o.startedStudying },
     { id: 'finish', label: 'Finished a session', hint: 'Saved at least one session of a minute or more.', count: o.finishedSession },
