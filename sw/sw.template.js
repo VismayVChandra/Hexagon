@@ -34,14 +34,19 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
 
   if (req.mode === 'navigate') {
+    // Only the app itself refreshes the cached shell. Other pages (like privacy.html) must never replace it.
+    const scopePath = new URL(self.registration.scope).pathname;
+    const isApp = url.pathname === scopePath || url.pathname === scopePath + 'index.html';
     event.respondWith(
       fetch(req)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put('./', copy));
+          if (isApp && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE).then((c) => c.put('./', copy));
+          }
           return res;
         })
-        .catch(() => caches.match('./').then((r) => r || caches.match(req))),
+        .catch(() => (isApp ? caches.match('./') : caches.match(req).then((r) => r || caches.match('./')))),
     );
     return;
   }
