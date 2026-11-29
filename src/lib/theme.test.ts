@@ -12,8 +12,8 @@ describe('theme', () => {
     expect(resolveTheme('light', true)).toBe('light');
   });
 
-  it('defaults to system and rejects unknown values when loading saved data', () => {
-    expect(parseAppData(JSON.parse(JSON.stringify(emptyData())))!.settings.theme).toBe('system');
+  it('starts new visitors on the light theme, and falls back to system for unknown saved values', () => {
+    expect(parseAppData(JSON.parse(JSON.stringify(emptyData())))!.settings.theme).toBe('light');
     const d = JSON.parse(JSON.stringify(emptyData()));
     d.settings.theme = 'neon';
     expect(parseAppData(d)!.settings.theme).toBe('system');
@@ -21,10 +21,10 @@ describe('theme', () => {
     expect(parseAppData(d)!.settings.theme).toBe('dark');
   });
 
-  it('defaults the skin to Quiet Hive, keeps Honey Pop, and rejects unknown skins', () => {
+  it('starts new visitors on Honey Pop, keeps older saved data on Quiet Hive, and rejects unknown skins', () => {
     const d = JSON.parse(JSON.stringify(emptyData()));
-    expect(parseAppData(d)!.settings.skin).toBe('quiet');
-    delete d.settings.skin;
+    expect(parseAppData(d)!.settings.skin).toBe('pop');
+    delete d.settings.skin; // saved before skins existed
     expect(parseAppData(d)!.settings.skin).toBe('quiet');
     d.settings.skin = 'pop';
     expect(parseAppData(d)!.settings.skin).toBe('pop');

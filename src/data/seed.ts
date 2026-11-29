@@ -9,8 +9,9 @@ export const DEFAULT_SETTINGS: Settings = {
   dailyGoalMin: 90,
   weeklyGoalMin: 8 * 60,
   pomodoro: { focusMin: 25, breakMin: 5, longBreakMin: 15, cyclesBeforeLong: 4 },
-  theme: 'system',
-  skin: 'quiet',
+  // What a brand-new visitor starts with: Honey Pop, light. They can change both in the welcome flow or Settings.
+  theme: 'light',
+  skin: 'pop',
   readable: false,
   onboarded: false,
   scene: 'honeycomb',
