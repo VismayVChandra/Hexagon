@@ -10,7 +10,7 @@ export function useSetupFor() {
   const collected = new Set(data.garage.map((g) => g.carId));
   // Sample sessions don't count: a visitor who has only seen the demo is still on their first real session.
   const firstSession = !data.sessions.some((s) => !s.demo);
-  return (subjectId: string): SetupMemory => setupFor(data.settings.lastSetups, subjectId, data.settings.scene, (id) => !!carById(id) && !collected.has(id), firstSession);
+  return (subjectId: string): SetupMemory => setupFor(data.settings.lastSetups, subjectId, data.settings.scene, (id) => !!carById(id) && !collected.has(id), firstSession, (id) => collected.has(id));
 }
 
 /**

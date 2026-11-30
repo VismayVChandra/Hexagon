@@ -3,7 +3,7 @@ import { AMBIENT_IDS, CUE_TONES } from '../types';
 import { DEFAULT_SETTINGS } from '../data/seed';
 import { migrateCarId } from '../data/cars';
 import { parseSkin } from '../lib/skins';
-import { parseSetups } from '../lib/setup';
+import { parseSetups, sanitizeRaceCars } from '../lib/setup';
 
 /**
  * Storage boundary. The app only talks to this interface, so swapping localStorage
@@ -120,6 +120,14 @@ export function sanitizeTasks(v: unknown): PlanTask[] | undefined {
 
 const sanitizeFocus = (v: unknown): FocusRating | undefined => (v === 1 || v === 2 || v === 3 || v === 4 || v === 5 ? v : undefined);
 
+function sanitizeRace(v: unknown): StudySession['race'] {
+  if (!isObj(v)) return undefined;
+  const cars = sanitizeRaceCars(v.cars);
+  const w = Array.isArray(v.wins) ? v.wins : [];
+  if (!cars || !isNum(w[0]) || !isNum(w[1])) return undefined;
+  return { cars, wins: [Math.max(0, Math.floor(w[0])), Math.max(0, Math.floor(w[1]))] };
+}
+
 function sanitizeActive(v: unknown): ActiveSession | null {
   if (!isObj(v)) return null;
   const config = sanitizeConfig(v.config);
@@ -136,8 +144,9 @@ function sanitizeActive(v: unknown): ActiveSession | null {
     lastSeenAt: isNum(v.lastSeenAt) ? v.lastSeenAt : v.startedAt,
     friendIds: strArr(v.friendIds),
     roomId: isStr(v.roomId) ? v.roomId : undefined,
-    scene: v.scene === 'car' || v.scene === 'minimal' || v.scene === 'honeycomb' ? v.scene : undefined,
+    scene: v.scene === 'car' || v.scene === 'minimal' || v.scene === 'honeycomb' || v.scene === 'race' ? v.scene : undefined,
     carId: isStr(v.carId) ? migrateCarId(v.carId) : undefined,
+    raceCars: sanitizeRaceCars(v.raceCars),
     tasks: sanitizeTasks(v.tasks),
   };
 }
@@ -163,8 +172,9 @@ export function parseAppData(raw: unknown): AppData | null {
       breakMs: isNum(x.breakMs) ? Math.max(0, x.breakMs) : 0,
       friendIds: strArr(x.friendIds),
       roomId: isStr(x.roomId) ? x.roomId : undefined,
-      scene: x.scene === 'car' || x.scene === 'minimal' || x.scene === 'honeycomb' ? x.scene : undefined,
+      scene: x.scene === 'car' || x.scene === 'minimal' || x.scene === 'honeycomb' || x.scene === 'race' ? x.scene : undefined,
       carId: isStr(x.carId) ? migrateCarId(x.carId) : undefined,
+      race: sanitizeRace(x.race),
       manual: x.manual === true ? true : undefined,
       demo: x.demo === true ? true : undefined,
       tasks: sanitizeTasks(x.tasks),

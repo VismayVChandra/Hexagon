@@ -21,6 +21,7 @@ import Friends from './pages/Friends';
 import Exams from './pages/Exams';
 import SettingsPage from './pages/Settings';
 import Garage from './pages/Garage';
+import Race from './pages/Race';
 import AdminPage from './pages/Admin';
 import FriendProfile from './pages/FriendProfile';
 import Welcome from './pages/Welcome';
@@ -384,6 +385,7 @@ function Gate() {
         <Route path="exams" element={<Exams />} />
         <Route path="settings" element={<SettingsPage />} />
         <Route path="garage" element={<Garage />} />
+        <Route path="race" element={<Race />} />
         <Route path="admin" element={<AdminPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

@@ -28,6 +28,22 @@ describe('setup memory', () => {
     expect(setupFor({ a: car }, 'a', 'honeycomb', () => false)).toEqual({ config: { mode: 'countdown', targetMin: 45 }, scene: 'honeycomb' });
   });
 
+  it('remembers a race only while both cars are still in the garage', () => {
+    const race: SetupMemory = { config: { mode: 'stopwatch' }, scene: 'race', raceCars: ['tata-nano', 'porsche-911'] };
+    const owned = new Set(['tata-nano', 'porsche-911']);
+    expect(setupFor({ a: race }, 'a', 'honeycomb', () => true, false, (id) => owned.has(id))).toEqual(race);
+    expect(setupFor({ a: race }, 'a', 'honeycomb', () => true, false, (id) => id === 'tata-nano')).toEqual({ config: { mode: 'stopwatch' }, scene: 'honeycomb' });
+    // a race is never the plain default scene
+    expect(setupFor({}, 'a', 'race', () => true).scene).toBe('honeycomb');
+  });
+
+  it('reads a saved race setup, and drops one with the same car twice', () => {
+    const ok = parseSetups({ a: { config: { mode: 'stopwatch' }, scene: 'race', raceCars: ['tata-nano', 'porsche-911'] } });
+    expect(ok.a.raceCars).toEqual(['tata-nano', 'porsche-911']);
+    const same = parseSetups({ a: { config: { mode: 'stopwatch' }, scene: 'race', raceCars: ['tata-nano', 'tata-nano'] } });
+    expect(same.a.raceCars).toBeUndefined();
+  });
+
   it('describes timers in a few words', () => {
     expect(describeConfig(pomo.config)).toBe('Pomodoro 25 · 5');
     expect(describeConfig({ mode: 'countdown', targetMin: 45 })).toBe('Countdown 45 min');

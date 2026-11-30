@@ -13,6 +13,7 @@ import { Bee } from '../components/Bee';
 import { ConfirmDialog, Dialog } from '../components/Dialog';
 import { HoneycombScene } from '../components/CombView';
 import { CarScene } from '../components/CarArt';
+import { RaceScene } from '../components/RaceScene';
 import { buildMs, carById } from '../data/cars';
 import { CELL_MS } from '../lib/hive';
 import { PlanCard, SoundCard } from '../components/SessionExtras';
@@ -94,7 +95,11 @@ export default function Session() {
   const stateLabel = view.done ? 'Time’s up' : isBreak ? 'Break' : !view.running ? 'Paused' : active.config.mode === 'pomodoro' ? `Focus ${view.block}` : 'Studying';
   const ringProgress = view.progress ?? (view.totalRunMs % 60_000) / 60_000;
   const mode = active.config.mode;
-  const scene = active.scene === 'car' && car ? 'car' : active.scene === 'minimal' ? 'minimal' : 'honeycomb';
+  const raceA = active.scene === 'race' && active.raceCars ? carById(active.raceCars[0]) : undefined;
+  const raceB = active.scene === 'race' && active.raceCars ? carById(active.raceCars[1]) : undefined;
+  const scene = active.scene === 'car' && car ? 'car' : active.scene === 'race' && raceA && raceB ? 'race' : active.scene === 'minimal' ? 'minimal' : 'honeycomb';
+  // The cars race on the session clock, so they only move while the timer runs.
+  const raceView = raceA && raceB ? <RaceScene carA={raceA} carB={raceB} seed={active.id} tMs={view.totalRunMs} running={view.running} /> : null;
   const sceneState = view.done ? 'done' : isBreak ? 'break' : !view.running ? 'paused' : 'working';
 
   // Honeycomb: outline the cells that make up this session's goal (a countdown, or the current Pomodoro block).
@@ -160,7 +165,7 @@ export default function Session() {
   const tasks = active.tasks ?? [];
   const tasksDone = tasks.filter((t) => t.done).length;
   const cellsLine =
-    scene === 'honeycomb'
+    scene === 'honeycomb' || scene === 'race'
       ? `+${cellsNow} ${cellsNow === 1 ? 'cell' : 'cells'} so far${!view.done && !isBreak ? ` · next in ${formatClock(CELL_MS - (view.studiedMs % CELL_MS))}` : ''}`
       : scene === 'car' && car ? `${car.brand} ${car.model} · ${Math.min(100, Math.floor(carProgress * 100))}% built` : '';
   const timerSub = [view.done ? 'Time’s up' : mode === 'stopwatch' ? 'studied' : 'left in focus', cellsLine].filter(Boolean).join(' · ');
@@ -240,11 +245,15 @@ export default function Session() {
         <div className="fm-stage">
           {isBreak ? (
             <>
-              <div className="fm-break-pip">
-                <div className="pip-float">
-                  <Bee pose="sleepy" size={150} />
+              {scene === 'race' ? (
+                <div className="scene-wrap fm-scene">{raceView}</div>
+              ) : (
+                <div className="fm-break-pip">
+                  <div className="pip-float">
+                    <Bee pose="sleepy" size={150} />
+                  </div>
                 </div>
-              </div>
+              )}
               <div role="timer" aria-label="Break timer" className="fm-timer">
                 <span className="fm-digits fm-digits-sm">{formatClock(view.displayMs)}</span>
               </div>
@@ -266,7 +275,9 @@ export default function Session() {
                 </div>
               ) : (
                 <>
-                  <div className="scene-wrap fm-scene">{scene === 'car' && car ? <CarScene car={car} progress={carProgress} state={sceneState} /> : <HoneycombScene studiedMs={view.studiedMs} state={sceneState} goal={goalRange} />}</div>
+                  <div className="scene-wrap fm-scene">
+                    {scene === 'car' && car ? <CarScene car={car} progress={carProgress} state={sceneState} /> : scene === 'race' ? raceView : <HoneycombScene studiedMs={view.studiedMs} state={sceneState} goal={goalRange} />}
+                  </div>
                   <div role="timer" aria-label="Session timer" className="fm-timer">
                     <span className="fm-digits">{formatClock(view.displayMs)}</span>
                     <span className="fm-sub">{timerSub}</span>

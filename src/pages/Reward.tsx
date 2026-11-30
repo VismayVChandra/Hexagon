@@ -33,6 +33,9 @@ export default function Reward() {
   const short = summary.studiedMs < MIN;
   const milestone = summary.streakExtended && STREAK_MILESTONES.includes(summary.streakDays);
   const car = summary.car ? carById(summary.car.id) : undefined;
+  const raceCarsList = summary.race ? summary.race.cars.map((id) => carById(id)) : [];
+  const raceWinner = summary.race ? raceCarsList[summary.race.winner] : undefined;
+  const raceLoser = summary.race ? raceCarsList[1 - summary.race.winner] : undefined;
   const title = summary.car?.completed ? 'Car complete!' : summary.rankUp ? 'New bee rank!' : summary.goalReached ? 'Goal reached!' : short ? 'Saved.' : 'Nice focus.';
   const pose: BeePose = short ? 'idle' : 'celebrating';
 
@@ -80,6 +83,26 @@ export default function Reward() {
             </strong>
             {summary.goldenEarned && <span className="rw-golden">Incl. a golden cell · 25 min straight</span>}
           </div>
+        </section>
+      )}
+
+      {summary.race && raceWinner && raceLoser && (
+        <section className="card rw-race pop-in" aria-label="Race result">
+          <p className="eyebrow">Race result</p>
+          <p className="rw-race-title">
+            <span className="rw-race-flag" aria-hidden="true">
+              🏁
+            </span>{' '}
+            {raceWinner.name} wins
+            {summary.race.upset && <span className="race-upset">Upset</span>}
+          </p>
+          <p className="muted small">
+            {summary.race.wins[0] + summary.race.wins[1] === 0
+              ? `No Grand Prix finished this time. ${raceWinner.name} was ahead when you stopped.`
+              : summary.race.photoFinish
+                ? `Level on wins at ${summary.race.wins[0]} each, and ${raceWinner.name} was ahead on the track at the end.`
+                : `${raceWinner.name} won ${summary.race.wins[summary.race.winner]} of ${summary.race.wins[0] + summary.race.wins[1]} ${summary.race.wins[0] + summary.race.wins[1] === 1 ? 'Grand Prix' : 'Grands Prix'}. ${raceLoser.name} won ${summary.race.wins[1 - summary.race.winner]}.`}
+          </p>
         </section>
       )}
 

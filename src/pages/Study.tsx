@@ -86,7 +86,14 @@ export default function Study() {
     const c = carById(startCarId);
     return c ? brandLetter(c) : (LETTERS[0] ?? 'A');
   });
-  const [scene, setScene] = useState<Scene>(() => (initial.scene === 'car' && allCollected ? 'honeycomb' : initial.scene));
+  // The cars you have built, newest first: the race scene picks two of them.
+  const ownedCars = [...data.garage]
+    .sort((a, b) => b.at - a.at)
+    .map((g) => carById(g.carId))
+    .filter((c): c is NonNullable<typeof c> => !!c);
+  const canRace = ownedCars.length >= 2;
+  const [raceIds, setRaceIds] = useState<[string, string]>(() => initial.raceCars ?? [ownedCars[0]?.id ?? '', ownedCars[1]?.id ?? '']);
+  const [scene, setScene] = useState<Scene>(() => (initial.scene === 'car' && allCollected ? 'honeycomb' : initial.scene === 'race' && !canRace ? 'honeycomb' : initial.scene));
   const [addingSubject, setAddingSubject] = useState(data.subjects.length === 0);
   const [newSubject, setNewSubject] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -113,7 +120,8 @@ export default function Study() {
       long: String(s.config.pomodoro?.longBreakMin ?? data.settings.pomodoro.longBreakMin),
       cycles: String(s.config.pomodoro?.cyclesBeforeLong ?? data.settings.pomodoro.cyclesBeforeLong),
     });
-    setScene(s.scene === 'car' && allCollected ? 'honeycomb' : s.scene);
+    setScene(s.scene === 'car' && allCollected ? 'honeycomb' : s.scene === 'race' && !canRace ? 'honeycomb' : s.scene);
+    if (s.scene === 'race' && s.raceCars) setRaceIds(s.raceCars);
     const remembered = s.scene === 'car' ? carById(s.carId) : undefined;
     if (remembered) {
       setCarId(remembered.id);
@@ -162,6 +170,7 @@ export default function Study() {
     }
 
     if (scene === 'car' && !carId) errs.car = 'Choose a car to build.';
+    if (scene === 'race' && !(raceIds[0] && raceIds[1] && raceIds[0] !== raceIds[1] && collected.has(raceIds[0]) && collected.has(raceIds[1]))) errs.race = 'Choose two different cars from your garage.';
 
     setErrors(errs);
     if (Object.keys(errs).length) {
@@ -180,6 +189,7 @@ export default function Study() {
       config: mode === 'countdown' ? { mode, targetMin: cd } : mode === 'pomodoro' ? { mode, pomodoro } : { mode },
       scene,
       carId: scene === 'car' ? carId : undefined,
+      raceCars: scene === 'race' ? raceIds : undefined,
       friendIds: room || live ? [] : friendIds,
       roomId: room?.id,
       tasks,
@@ -214,6 +224,46 @@ export default function Study() {
   const roomMates = room ? rows.filter((r) => r.state === 'studying' && r.roomId === room.id) : [];
 
   const chosen = data.subjects.find((s) => s.id === subjectId);
+
+  /** Two selects for the race scene: which garage cars take part. */
+  const racePicker = (idSuffix: string) => (
+    <div className="qs-race">
+      {([0, 1] as const).map((i) => {
+        const other = raceIds[1 - i];
+        return (
+          <div className="field" key={i}>
+            <label htmlFor={`race-${idSuffix}-${i}`}>
+              <span className="race-dot" style={{ background: i === 0 ? '#ffd34d' : '#58c4aa' }} /> Car {i + 1}
+            </label>
+            <select
+              id={`race-${idSuffix}-${i}`}
+              value={raceIds[i]}
+              onChange={(e) => setRaceIds(i === 0 ? [e.target.value, raceIds[1]] : [raceIds[0], e.target.value])}
+            >
+              {ownedCars
+                .filter((c) => c.id !== other)
+                .map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+            </select>
+          </div>
+        );
+      })}
+    </div>
+  );
+  const raceSegment = (
+    <button type="button" role="radio" aria-checked={scene === 'race'} disabled={!canRace} className={`segment${scene === 'race' ? ' is-on' : ''}`}
+      onClick={() => {
+        setScene('race');
+        if (!(raceIds[0] !== raceIds[1] && collected.has(raceIds[0]) && collected.has(raceIds[1]))) setRaceIds([ownedCars[0].id, ownedCars[1].id]);
+      }}
+    >
+      <span>Race</span>
+      <small>{canRace ? 'Two of your cars' : 'Earn 2 cars first'}</small>
+    </button>
+  );
 
   if (!customising) {
     const car = scene === 'car' ? carById(carId) : undefined;
@@ -300,7 +350,7 @@ export default function Study() {
             <p className="eyebrow" id="qs-scene">
               While you study
             </p>
-            <div role="radiogroup" aria-labelledby="qs-scene" className="segmented">
+            <div role="radiogroup" aria-labelledby="qs-scene" className="segmented segmented-4">
               <button type="button" role="radio" aria-checked={scene === 'honeycomb'} className={`segment${scene === 'honeycomb' ? ' is-on' : ''}`} onClick={() => setScene('honeycomb')}>
                 <span>Honeycomb</span>
                 <small>Fill honey cells</small>
@@ -313,7 +363,14 @@ export default function Study() {
                 <span>Minimal</span>
                 <small>Just a ring</small>
               </button>
+              {raceSegment}
             </div>
+            {scene === 'race' && canRace && (
+              <>
+                {racePicker('q')}
+                <p className="muted small qs-note">The cars race laps while your timer runs. A new Grand Prix starts after each one.</p>
+              </>
+            )}
             {car && (
               <div className="qs-summary">
                 <div className="qs-summary-text">
@@ -581,7 +638,7 @@ export default function Study() {
           <h2 id="scene-h" className="card-title">
             While you study
           </h2>
-          <div role="radiogroup" aria-labelledby="scene-h" className="segmented">
+          <div role="radiogroup" aria-labelledby="scene-h" className="segmented segmented-4">
             <button type="button" role="radio" aria-checked={scene === 'honeycomb'} className={`segment${scene === 'honeycomb' ? ' is-on' : ''}`} onClick={() => setScene('honeycomb')}>
               <span>Honeycomb</span>
               <small>Fill honey cells</small>
@@ -594,8 +651,20 @@ export default function Study() {
               <span>Minimal</span>
               <small>Just a ring</small>
             </button>
+            {raceSegment}
           </div>
 
+          {scene === 'race' && canRace && (
+            <>
+              <p className="muted small">Two cars from your garage race laps while the timer runs. When a Grand Prix ends, the next one starts, and you see who won at the end.</p>
+              {racePicker('f')}
+              {errors.race && (
+                <p className="field-error" role="alert">
+                  {errors.race}
+                </p>
+              )}
+            </>
+          )}
           {scene === 'honeycomb' && <p className="muted small">Every 5 minutes of focus fills a honey cell, and your cells grow into your hive.</p>}
           {scene === 'minimal' && <p className="muted small">A plain progress ring. Honey from timed sessions still goes into your hive.</p>}
           {scene === 'car' && (

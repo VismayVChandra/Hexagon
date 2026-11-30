@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import type { ActiveSession, AppData, Exam, FocusRating, Friend, PlanTask, Scene, SessionSummary, Settings, SetupMemory, StudySession, Subject, TimerConfig } from '../types';
+import type { ActiveSession, AppData, Exam, FocusRating, Friend, PlanTask, RaceCars, Scene, SessionSummary, Settings, SetupMemory, StudySession, Subject, TimerConfig } from '../types';
 import { rememberSetup } from '../lib/setup';
 import { LocalStorageAdapter, MemoryAdapter, STORAGE_KEY, StorageError, parseAppData, type StudyStorage } from '../storage/adapter';
 import { createSeed, emptyData, SUBJECT_COLORS } from '../data/seed';
@@ -11,6 +11,7 @@ import { currentStreak, longestStreak, todayMs, weekMs } from '../lib/stats';
 import { GOLDEN_SESSION_MS, cellsFromMs, goldenDayKeys, rankFor, timedMs } from '../lib/hive';
 import { applyBuild, buildMs, carById } from '../data/cars';
 import { MIN } from '../lib/time';
+import { isUpset, raceResult } from '../lib/race';
 import { showToast } from '../hooks/hooks';
 import { analytics } from '../cloud/analytics';
 
@@ -202,6 +203,8 @@ export function deleteSubject(id: string): Result<null> {
 export interface StartParams {
   scene?: Scene;
   carId?: string;
+  /** The two garage cars to race, when scene is 'race'. */
+  raceCars?: RaceCars;
   subjectId: string;
   topic: string;
   goal: string;
@@ -244,9 +247,15 @@ export function startSession(p: StartParams, now = Date.now()): Result<ActiveSes
     roomId: p.roomId,
     scene: p.scene ?? state.data.settings.scene,
     carId: p.scene === 'car' ? p.carId : undefined,
+    raceCars: p.scene === 'race' ? p.raceCars : undefined,
     tasks: makeTasks(p.tasks),
   };
-  const setup: SetupMemory = { config: p.config, scene: active.scene ?? state.data.settings.scene, ...(active.scene === 'car' && active.carId ? { carId: active.carId } : {}) };
+  const setup: SetupMemory = {
+    config: p.config,
+    scene: active.scene ?? state.data.settings.scene,
+    ...(active.scene === 'car' && active.carId ? { carId: active.carId } : {}),
+    ...(active.scene === 'race' && active.raceCars ? { raceCars: active.raceCars } : {}),
+  };
   mutateLeavingDemo(
     (d) => ({
       ...d,
@@ -254,7 +263,8 @@ export function startSession(p: StartParams, now = Date.now()): Result<ActiveSes
       settings: {
         ...d.settings,
         lastSubjectId: p.subjectId,
-        scene: active.scene ?? d.settings.scene,
+        // a race isn't a default look: it needs two cars, so the scene setting stays as it was
+        scene: active.scene === 'race' ? d.settings.scene : (active.scene ?? d.settings.scene),
         lastSetups: rememberSetup(d.settings.lastSetups, p.subjectId, setup, d.subjects.map((s) => s.id)),
       },
     }),
@@ -334,6 +344,16 @@ export function finishSession(notes: string, focus?: FocusRating, now = Date.now
   const a = state.data.active;
   if (!a) return { ok: false, error: 'There is no session to save.' };
   const v = computeView(a, now);
+  // A race scene ends with a result: Grands Prix won by each car, and who was ahead.
+  let raceOutcome: StudySession['race'];
+  let raceSummary: SessionSummary['race'];
+  const raceA = a.scene === 'race' && a.raceCars ? carById(a.raceCars[0]) : undefined;
+  const raceB = a.scene === 'race' && a.raceCars ? carById(a.raceCars[1]) : undefined;
+  if (a.raceCars && raceA && raceB) {
+    const r = raceResult(a.id, raceA, raceB, v.totalRunMs);
+    raceOutcome = { cars: a.raceCars, wins: r.wins };
+    raceSummary = { cars: a.raceCars, wins: r.wins, winner: r.winner, photoFinish: r.photoFinish, upset: isUpset(raceA, raceB, r.winner) };
+  }
   const session: StudySession = {
     id: a.id,
     subjectId: a.subjectId,
@@ -349,6 +369,7 @@ export function finishSession(notes: string, focus?: FocusRating, now = Date.now
     roomId: a.roomId,
     scene: a.scene,
     carId: a.scene === 'car' ? a.carId : undefined,
+    race: raceOutcome,
     tasks: a.tasks,
     focus,
   };
@@ -386,6 +407,7 @@ export function finishSession(notes: string, focus?: FocusRating, now = Date.now
     rankUp: rankAfter.id !== rankBefore.id ? { from: rankBefore.name, to: rankAfter.name } : undefined,
     goldenEarned,
     car: car ? { id: car.id, name: car.name, completed: !!built.completed, progress: carProgress } : undefined,
+    race: raceSummary,
     tasks: a.tasks ? { done: a.tasks.filter((t) => t.done).length, total: a.tasks.length } : undefined,
   };
   mutate((d) => ({ ...d, sessions: after, active: null, builds: built.builds, garage: built.garage }));

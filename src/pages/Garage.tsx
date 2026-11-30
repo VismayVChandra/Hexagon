@@ -61,6 +61,9 @@ export default function Garage() {
             {owned.size} of {CARS.length} cars
           </p>
         </div>
+        <Link to="/race" className="btn btn-secondary btn-sm gr-race">
+          <Icon name="flag" size={16} /> Race
+        </Link>
       </header>
 
       {inShop && shopTier && (

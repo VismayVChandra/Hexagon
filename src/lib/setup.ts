@@ -1,4 +1,5 @@
-import type { Scene, SetupMemory, TimerConfig } from '../types';
+import type { RaceCars, Scene, SetupMemory, TimerConfig } from '../types';
+import { migrateCarId } from '../data/cars';
 
 /** The most subjects we keep a remembered setup for. */
 export const MAX_REMEMBERED = 40;
@@ -7,6 +8,14 @@ export const MAX_REMEMBERED = 40;
 export const FIRST_SESSION_MIN = 5;
 
 const int = (n: unknown, lo: number, hi: number): n is number => typeof n === 'number' && Number.isInteger(n) && n >= lo && n <= hi;
+
+/** Two different car ids, or nothing. Old ids are carried over to their new names. */
+export function sanitizeRaceCars(v: unknown): RaceCars | undefined {
+  if (!Array.isArray(v) || v.length !== 2 || typeof v[0] !== 'string' || typeof v[1] !== 'string') return undefined;
+  const a = migrateCarId(v[0]);
+  const b = migrateCarId(v[1]);
+  return a !== b ? [a, b] : undefined;
+}
 
 /** Checks a timer config read from storage; returns undefined if it can't be trusted. */
 export function parseConfig(c: unknown): TimerConfig | undefined {
@@ -31,9 +40,9 @@ export function parseSetups(raw: unknown): Record<string, SetupMemory> {
     if (!v || typeof v !== 'object') continue;
     const o = v as Record<string, unknown>;
     const config = parseConfig(o.config);
-    const scene: Scene | undefined = o.scene === 'honeycomb' || o.scene === 'car' || o.scene === 'minimal' ? o.scene : undefined;
+    const scene: Scene | undefined = o.scene === 'honeycomb' || o.scene === 'car' || o.scene === 'minimal' || o.scene === 'race' ? o.scene : undefined;
     if (!config || !scene) continue;
-    out[subjectId] = { config, scene, ...(scene === 'car' && typeof o.carId === 'string' ? { carId: o.carId } : {}) };
+    out[subjectId] = { config, scene, ...(scene === 'car' && typeof o.carId === 'string' ? { carId: o.carId } : {}), ...(scene === 'race' && sanitizeRaceCars(o.raceCars) ? { raceCars: sanitizeRaceCars(o.raceCars) as RaceCars } : {}) };
   }
   return out;
 }
@@ -57,11 +66,15 @@ export function setupFor(
   fallbackScene: Scene,
   carAvailable: (carId: string) => boolean,
   firstSession = false,
+  /** Whether a car is in the garage, for the race scene. */
+  isOwned: (carId: string) => boolean = () => false,
 ): SetupMemory {
   const m = remembered[subjectId];
   // Someone's very first session is a short countdown: a clear finish line, and exactly one honey cell as the reward.
-  if (!m) return { config: firstSession ? { mode: 'countdown', targetMin: FIRST_SESSION_MIN } : { mode: 'stopwatch' }, scene: fallbackScene === 'car' ? 'honeycomb' : fallbackScene };
+  if (!m) return { config: firstSession ? { mode: 'countdown', targetMin: FIRST_SESSION_MIN } : { mode: 'stopwatch' }, scene: fallbackScene === 'car' || fallbackScene === 'race' ? 'honeycomb' : fallbackScene };
   if (m.scene === 'car' && !(m.carId && carAvailable(m.carId))) return { config: m.config, scene: 'honeycomb' };
+  // a race needs both cars to still be in the garage
+  if (m.scene === 'race' && !(m.raceCars && isOwned(m.raceCars[0]) && isOwned(m.raceCars[1]))) return { config: m.config, scene: 'honeycomb' };
   return m;
 }
 
@@ -72,4 +85,4 @@ export function describeConfig(c: TimerConfig): string {
   return 'Stopwatch';
 }
 
-export const SCENE_LABEL: Record<Scene, string> = { honeycomb: 'Honeycomb', car: 'Build a car', minimal: 'Minimal' };
+export const SCENE_LABEL: Record<Scene, string> = { honeycomb: 'Honeycomb', car: 'Build a car', minimal: 'Minimal', race: 'Race' };

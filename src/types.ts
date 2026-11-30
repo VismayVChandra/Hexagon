@@ -1,7 +1,10 @@
 export type TimerMode = 'stopwatch' | 'countdown' | 'pomodoro';
 
-/** What plays while the timer runs: the honeycomb (default), a car being built, or just a ring. */
-export type Scene = 'honeycomb' | 'car' | 'minimal';
+/** What plays while the timer runs: the honeycomb (default), a car being built, a race between two cars you own, or just a ring. */
+export type Scene = 'honeycomb' | 'car' | 'minimal' | 'race';
+
+/** Two cars from the garage, racing while the timer runs. */
+export type RaceCars = [string, string];
 
 /** A background sound that can play during a session. */
 export type AmbientSound = 'off' | 'rain' | 'storm' | 'waves' | 'stream' | 'forest' | 'fire' | 'night' | 'wind' | 'brown' | 'white';
@@ -50,6 +53,8 @@ export interface SetupMemory {
   scene: Scene;
   /** Only for the car scene. */
   carId?: string;
+  /** Only for the race scene. */
+  raceCars?: RaceCars;
 }
 
 export interface Subject {
@@ -77,6 +82,8 @@ export interface StudySession {
   roomId?: string;
   scene?: Scene;
   carId?: string;
+  /** How a race scene ended: the two cars and the Grands Prix each won. */
+  race?: { cars: RaceCars; wins: [number, number] };
   /** Logged by hand rather than timed. */
   manual?: boolean;
   demo?: boolean;
@@ -104,6 +111,8 @@ export interface ActiveSession {
   scene?: Scene;
   /** The car being built, when scene is 'car'. */
   carId?: string;
+  /** The two cars racing, when scene is 'race'. */
+  raceCars?: RaceCars;
   /** What the student plans to get done; ticked off during the session. */
   tasks?: PlanTask[];
 }
@@ -241,6 +250,8 @@ export interface SessionSummary {
   /** This session earned today's golden cell. */
   goldenEarned: boolean;
   car?: { id: string; name: string; completed: boolean; progress: number };
+  /** A race scene's result: both cars, the Grands Prix each won, and the overall winner (0 or 1). */
+  race?: { cars: RaceCars; wins: [number, number]; winner: 0 | 1; photoFinish: boolean; upset: boolean };
   /** The session's plan, if it had one. */
   tasks?: { done: number; total: number };
 }
