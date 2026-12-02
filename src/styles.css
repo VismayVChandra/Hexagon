@@ -6151,3 +6151,195 @@ svg.comb-hive {
   font-size: 0.92rem;
   line-height: 1.3;
 }
+
+/* ---------- touch feel: selection, switches, cards, bursts ---------- */
+
+/* The soft honey ripple where a finger lands (see lib/touchFx.ts). It floats above everything and never takes a tap. */
+.touch-ripple {
+  position: fixed;
+  z-index: 9999;
+  width: 56px;
+  height: 56px;
+  margin: -28px 0 0 -28px;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--honey) 55%, transparent) 0%, color-mix(in srgb, var(--honey) 18%, transparent) 55%, transparent 72%);
+  pointer-events: none;
+  animation: touch-ripple 0.55s var(--ease-out) forwards;
+}
+@keyframes touch-ripple {
+  from {
+    transform: scale(0.3);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+
+/* Choosing something: a little spring, so a selection feels like it clicked into place. */
+@keyframes select-pop {
+  0% {
+    transform: scale(0.92);
+  }
+  55% {
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.chip.is-on,
+.chip[aria-pressed='true'],
+.chip[aria-checked='true'],
+.segment.is-on,
+.ob-car.is-on {
+  animation: select-pop 0.34s var(--ease-spring);
+}
+.ob-car {
+  transition: transform 0.14s var(--ease-out), border-color 0.15s ease, background 0.15s ease;
+}
+.ob-car:active {
+  transform: scale(0.96);
+}
+
+/* Switches: the knob squashes as you press and springs across. */
+.switch {
+  transition: background 0.2s ease;
+}
+.switch::after {
+  transition: transform 0.3s var(--ease-spring), width 0.15s ease;
+}
+.switch:active:not(:disabled)::after {
+  width: 32px;
+}
+.switch:checked:active:not(:disabled)::after {
+  transform: translateX(14px);
+}
+
+/* Cards that are links, and subject tiles: lift on hover, settle when pressed. */
+a.card,
+.subject-tile,
+.privacy-pill,
+.group-row-link {
+  transition: transform 0.18s var(--ease-out), box-shadow 0.2s ease, border-color 0.15s ease, background 0.15s ease;
+}
+@media (hover: hover) {
+  a.card:hover,
+  .subject-tile:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px rgba(30, 43, 38, 0.14);
+  }
+}
+a.card:active,
+.privacy-pill:active,
+.group-row-link:active {
+  transform: scale(0.985);
+}
+.subject-tile:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+/* The Study button in the middle of the bar gets a springier press. */
+.nav-study:active .nav-study-hex {
+  transform: scale(0.92);
+}
+.nav-study-hex {
+  transition: transform 0.2s var(--ease-spring);
+}
+
+/* The tab you land on springs up. */
+@keyframes nav-bob {
+  0% {
+    transform: translateY(0) scale(1);
+  }
+  45% {
+    transform: translateY(-5px) scale(1.2);
+  }
+  100% {
+    transform: translateY(-2px) scale(1.12);
+  }
+}
+.nav-link.active svg {
+  animation: nav-bob 0.38s var(--ease-spring);
+}
+
+/* Grids arrive one after another instead of all at once. */
+.subject-tiles > *,
+.garage-grid > *,
+.grid-cards > *,
+.ob-tiles > * {
+  animation: rise 0.45s var(--ease-out) backwards;
+}
+.subject-tiles > :nth-child(2),
+.garage-grid > :nth-child(2),
+.grid-cards > :nth-child(2) {
+  animation-delay: 0.05s;
+}
+.subject-tiles > :nth-child(3),
+.garage-grid > :nth-child(3),
+.grid-cards > :nth-child(3) {
+  animation-delay: 0.1s;
+}
+.subject-tiles > :nth-child(4),
+.garage-grid > :nth-child(4),
+.grid-cards > :nth-child(4) {
+  animation-delay: 0.15s;
+}
+.subject-tiles > :nth-child(5),
+.garage-grid > :nth-child(5),
+.grid-cards > :nth-child(5) {
+  animation-delay: 0.2s;
+}
+.subject-tiles > :nth-child(n + 6),
+.garage-grid > :nth-child(n + 6),
+.grid-cards > :nth-child(n + 6) {
+  animation-delay: 0.25s;
+}
+
+/* A burst of little hexagons (components/Burst.tsx). */
+.burst {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+.burst i {
+  position: absolute;
+  left: -6px;
+  top: -7px;
+  width: 12px;
+  height: 14px;
+  background: var(--c);
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  opacity: 0;
+  animation: burst-fly 0.95s var(--ease-out) var(--d) forwards;
+}
+@keyframes burst-fly {
+  0% {
+    transform: translate(0, 0) scale(0.2) rotate(0);
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--dx), var(--dy)) scale(var(--s)) rotate(var(--rot));
+    opacity: 0;
+  }
+}
+.rw-bee {
+  position: relative;
+  display: inline-block;
+}
+.hold-cell .burst {
+  z-index: 3;
+}
+
+/* A new line from Pip bounces in. */
+.pip-say {
+  animation: select-pop 0.4s var(--ease-spring);
+}

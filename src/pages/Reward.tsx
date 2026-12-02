@@ -3,6 +3,8 @@ import { Navigate, useNavigate } from 'react-router-dom';
 import { dismissSummary, setSessionFocus, useStore } from '../store/store';
 import { haptic } from '../hooks/hooks';
 import { Bee, type BeePose } from '../components/Bee';
+import { Burst } from '../components/Burst';
+import { useCountUp } from '../hooks/useCountUp';
 import { CarPhoto } from '../components/CarPhoto';
 import { Icon } from '../components/Icon';
 import { Bar } from '../components/bits';
@@ -27,6 +29,7 @@ export default function Reward() {
   const navigate = useNavigate();
   const session = summary ? data.sessions.find((s) => s.id === summary.sessionId) : undefined;
   const [rating, setRating] = useState<FocusRating | undefined>(session?.focus);
+  const cellsShown = useCountUp(summary?.cellsAdded ?? 0);
   if (!summary) return <Navigate to="/" replace />;
 
   const subject = data.subjects.find((s) => s.id === summary.subjectId);
@@ -65,8 +68,9 @@ export default function Reward() {
   return (
     <div className="rw">
       <header className="rw-head">
-        <div className="pop-in">
+        <div className="pop-in rw-bee">
           <Bee pose={pose} size={120} />
+          {!short && <Burst count={20} />}
         </div>
         <h1 className="rw-title">{title}</h1>
         <p className="muted">{detail}</p>
@@ -75,7 +79,7 @@ export default function Reward() {
       {summary.cellsAdded > 0 && (
         <section className="card rw-cells" aria-label="Honey earned">
           <span className="rw-hex pop-in" aria-hidden="true">
-            +{summary.cellsAdded}
+            +{cellsShown}
           </span>
           <div className="rw-cells-text">
             <strong>

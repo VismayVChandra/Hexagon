@@ -9,6 +9,7 @@ import { awayInfo, computeView } from './lib/timer';
 import { MIN, dayKey, formatClock, formatDuration, formatTimeOfDay } from './lib/time';
 import { comebackWanted } from './lib/onboarding';
 import { PipCompanion } from './components/PipCompanion';
+import { initTouchFx } from './lib/touchFx';
 import { Icon, Logo } from './components/Icon';
 import { Dialog } from './components/Dialog';
 import { AmbientHost } from './components/AmbientHost';
@@ -313,6 +314,11 @@ function Gate() {
     void initStore();
     return watchOtherTabs();
   }, []);
+
+  // Touch feel: a soft ripple and a light buzz on anything tappable (the buzz follows the Settings switch).
+  const hapticsOn = useRef(data.settings.haptics);
+  hapticsOn.current = data.settings.haptics;
+  useEffect(() => initTouchFx(() => hapticsOn.current), []);
 
   // Anonymous usage counts: follow the Settings switch, count one "open", and note when the app gets installed.
   const analyticsOn = data.settings.analytics;
