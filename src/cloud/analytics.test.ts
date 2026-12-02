@@ -175,8 +175,10 @@ describe('dashboard numbers', () => {
   it('builds the visitor funnel against all visitors', () => {
     const o = parseAdminStats({ overview: { visitors_total: 200, welcomed: 150, returning_visitors: 80, started_studying: 120, finished_session: 90, signed_in_devices: 40, friend_devices: 20 } }).overview;
     const steps = visitorFunnel(o);
-    expect(steps.map((s) => s.id)).toEqual(['open', 'welcome', 'return', 'start', 'finish', 'login', 'friend']);
-    expect(steps.map((s) => s.share)).toEqual([100, 75, 40, 60, 45, 20, 10]);
+    expect(steps.map((s) => s.id)).toEqual(['open', 'interact', 'shown', 'welcome', 'return', 'start', 'finish', 'login', 'friend']);
+    expect(steps.map((s) => s.share)).toEqual([100, 0, 0, 75, 40, 60, 45, 20, 10]);
+    const withFirstRun = visitorFunnel(parseAdminStats({ overview: { visitors_total: 100, interacted: 60, welcome_shown: 30, welcomed: 20 } }).overview);
+    expect(withFirstRun.slice(0, 4).map((s) => s.count)).toEqual([100, 60, 30, 20]);
   });
 
   it('adds up a daily series', () => {

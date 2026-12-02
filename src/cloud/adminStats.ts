@@ -38,6 +38,10 @@ export interface AdminStats {
     sessionsFinished: number;
     /** Devices that finished the first-run welcome (counted from the version that added it). */
     welcomed: number;
+    /** Devices that touched, scrolled or typed in the app (counted from the version that added it). */
+    interacted: number;
+    /** Devices that reached the welcome screens. */
+    welcomeShown: number;
     carsBuilt: number;
     signedInDevices: number;
     friendDevices: number;
@@ -94,6 +98,8 @@ export function parseAdminStats(raw: unknown): AdminStats {
       sessionsStarted: num(o.sessions_started),
       sessionsFinished: num(o.sessions_finished),
       welcomed: num(o.welcomed),
+      interacted: num(o.interacted),
+      welcomeShown: num(o.welcome_shown),
       carsBuilt: num(o.cars_built),
       signedInDevices: num(o.signed_in_devices),
       friendDevices: num(o.friend_devices),
@@ -140,6 +146,8 @@ export interface FunnelStep {
 export function visitorFunnel(o: AdminStats['overview']): FunnelStep[] {
   const steps: Omit<FunnelStep, 'share'>[] = [
     { id: 'open', label: 'Opened the app', hint: 'Devices that opened Hexagon at least once.', count: o.visitorsTotal },
+    { id: 'interact', label: 'Touched or scrolled', hint: 'Used the app in some way after it opened, which a scanner or bot wouldn’t. Counted from the version that added this, so it can read low.', count: o.interacted },
+    { id: 'shown', label: 'Opened the welcome', hint: 'Tapped something that needs the welcome (like Add my subjects), so the welcome came up.', count: o.welcomeShown },
     { id: 'welcome', label: 'Got through the welcome', hint: 'Finished or skipped the welcome screens. Only counts devices since this was added, so it can read low.', count: o.welcomed },
     { id: 'return', label: 'Came back on another day', hint: 'Opened it on two or more different days.', count: o.returningVisitors },
     { id: 'start', label: 'Started studying', hint: 'Began at least one session.', count: o.startedStudying },

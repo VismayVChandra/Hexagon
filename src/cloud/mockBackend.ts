@@ -114,6 +114,8 @@ function fakeStats(events: string[]): unknown {
       sessions_started: Math.round(visitorsTotal * 2.4) + count('session_start'),
       sessions_finished: Math.round(visitorsTotal * 1.7) + count('session_finish'),
       welcomed: Math.round(visitorsTotal * 0.2) + count('welcome_done'),
+      interacted: Math.round(visitorsTotal * 0.6),
+      welcome_shown: Math.round(visitorsTotal * 0.3),
       cars_built: Math.round(visitorsTotal * 0.3) + count('car_built'),
       signed_in_devices: Math.round(accountsTotal * 1.1),
       friend_devices: Math.round(accountsTotal * 0.6),

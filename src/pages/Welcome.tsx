@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { addSubject, getState, saveExam, updateSettings, useStore } from '../store/store';
 import { showToast } from '../hooks/hooks';
@@ -47,6 +47,11 @@ export default function Welcome() {
   const [carPick, setCarPick] = useState<string>();
   const goalTouched = useRef(false);
   const committed = useRef(false);
+
+  // Someone reached the welcome: one more step on the way from "opened" to "started".
+  useEffect(() => {
+    analytics.track('welcome_shown');
+  }, []);
 
   const today = dayKey(Date.now());
   const examValid = isValidDayKey(examDate) && examDate >= today;

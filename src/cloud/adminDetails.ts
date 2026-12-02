@@ -212,6 +212,8 @@ export const EVENT_LABEL: Record<string, string> = {
   car_built: 'Finished building a car',
   app_installed: 'Installed the app',
   welcome_done: 'Finished the welcome',
+  welcome_shown: 'Opened the welcome',
+  app_interact: 'Touched or scrolled the app',
 };
 
 export const eventLabel = (name: string) => EVENT_LABEL[name] ?? name;
