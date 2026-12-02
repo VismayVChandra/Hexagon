@@ -86,6 +86,32 @@ function RaceFlat({ cars, s }: { cars: [Car, Car]; s: RaceState }) {
   );
 }
 
+/** A small top-down race for the workshop screen: two cars from the garage lap while a car is being built. */
+export function RaceStrip({ carA, carB, seed, tMs }: { carA: Car; carB: Car; seed: string; tMs: number }) {
+  const race = useMemo(() => createRace(seed, carA, carB), [seed, carA, carB]);
+  const s = race.at(tMs);
+  const cars: [Car, Car] = [carA, carB];
+  return (
+    <div className="race-strip" role="img" aria-label={`Pit lane: ${carA.name} and ${carB.name} are racing. Score ${s.wins[0]} to ${s.wins[1]}.`}>
+      <div className="race-strip-track">
+        <RaceFlat cars={cars} s={s} />
+      </div>
+      <div className="race-strip-info" aria-hidden="true">
+        <span className="race-strip-title">Pit lane</span>
+        <span>
+          <i style={{ background: ACCENT[0] }} /> {carA.model}
+        </span>
+        <span>
+          <i style={{ background: ACCENT[1] }} /> {carB.model}
+        </span>
+        <b>
+          {s.wins[0]} – {s.wins[1]}
+        </b>
+      </div>
+    </div>
+  );
+}
+
 /** Two cars racing while you study. Falls back to a flat track where 3D isn't available. */
 export function RaceScene({ carA, carB, seed, tMs, running }: RaceSceneProps) {
   const race = useMemo(() => createRace(seed, carA, carB), [seed, carA, carB]);

@@ -111,7 +111,7 @@ export interface ActiveSession {
   scene?: Scene;
   /** The car being built, when scene is 'car'. */
   carId?: string;
-  /** The two cars racing, when scene is 'race'. */
+  /** The two cars racing, when scene is 'race'. For a car being built, the car and its rival for the debut race (the car built before it). */
   raceCars?: RaceCars;
   /** What the student plans to get done; ticked off during the session. */
   tasks?: PlanTask[];
@@ -251,7 +251,7 @@ export interface SessionSummary {
   goldenEarned: boolean;
   car?: { id: string; name: string; completed: boolean; progress: number };
   /** A race scene's result: both cars, the Grands Prix each won, and the overall winner (0 or 1). */
-  race?: { cars: RaceCars; wins: [number, number]; winner: 0 | 1; photoFinish: boolean; upset: boolean };
+  race?: { cars: RaceCars; wins: [number, number]; winner: 0 | 1; photoFinish: boolean; upset: boolean; /** The race of a car that was finished in this session against the one before it. */ debut?: boolean };
   /** The session's plan, if it had one. */
   tasks?: { done: number; total: number };
 }

@@ -88,12 +88,18 @@ export default function Reward() {
 
       {summary.race && raceWinner && raceLoser && (
         <section className="card rw-race pop-in" aria-label="Race result">
-          <p className="eyebrow">Race result</p>
+          <p className="eyebrow">{summary.race.debut ? 'Debut race' : 'Race result'}</p>
           <p className="rw-race-title">
             <span className="rw-race-flag" aria-hidden="true">
               🏁
             </span>{' '}
-            {raceWinner.name} wins
+            {summary.race.wins[0] + summary.race.wins[1] === 0
+              ? `${raceWinner.name} was leading`
+              : summary.race.debut
+                ? summary.race.winner === 0
+                  ? `${raceWinner.name} wins its debut`
+                  : `${raceWinner.name} wins the debut`
+                : `${raceWinner.name} wins`}
             {summary.race.upset && <span className="race-upset">Upset</span>}
           </p>
           <p className="muted small">

@@ -284,3 +284,21 @@ export function isUpset(a: Pick<Car, 'tier' | 'style'>, b: Pick<Car, 'tier' | 's
   if (Math.abs(ra - rb) < 0.02) return false;
   return winner === 0 ? ra < rb : rb < ra;
 }
+
+// ---------- the debut race ----------
+
+/** After a car is finished, how long its completed picture stays before it rolls out onto the track. */
+export const DEBUT_DELAY_MS = 5000;
+/** A debut that ran for less than this isn't worth a result card. */
+export const DEBUT_MIN_RESULT_MS = 15_000;
+
+/**
+ * The race clock for a car's debut: how long it has been racing since it was finished. A car being built finishes once enough focus time
+ * has gone in (what carried over from earlier sessions plus this session's study time). Returns null while the car is still being built
+ * or is still showing its finished picture.
+ */
+export function debutClock(studiedMs: number, builtBeforeMs: number, buildNeededMs: number): number | null {
+  const toFinish = Math.max(0, buildNeededMs - builtBeforeMs);
+  const clock = studiedMs - toFinish - DEBUT_DELAY_MS;
+  return clock >= 0 ? clock : null;
+}

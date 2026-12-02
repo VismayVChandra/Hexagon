@@ -13,7 +13,8 @@ import { Bee } from '../components/Bee';
 import { ConfirmDialog, Dialog } from '../components/Dialog';
 import { HoneycombScene } from '../components/CombView';
 import { CarScene } from '../components/CarArt';
-import { RaceScene } from '../components/RaceScene';
+import { RaceScene, RaceStrip } from '../components/RaceScene';
+import { debutClock } from '../lib/race';
 import { buildMs, carById } from '../data/cars';
 import { CELL_MS } from '../lib/hive';
 import { PlanCard, SoundCard } from '../components/SessionExtras';
@@ -99,6 +100,25 @@ export default function Session() {
   const raceB = active.scene === 'race' && active.raceCars ? carById(active.raceCars[1]) : undefined;
   const scene = active.scene === 'car' && car ? 'car' : active.scene === 'race' && raceA && raceB ? 'race' : active.scene === 'minimal' ? 'minimal' : 'honeycomb';
   // The cars race on the session clock, so they only move while the timer runs.
+  // A car that has just been finished rolls out onto the track and races the car built before it, for the rest of the session.
+  const rivalCar = active.scene === 'car' && active.raceCars ? carById(active.raceCars[1]) : undefined;
+  const debutMs = car && rivalCar ? debutClock(view.studiedMs, data.builds[car.id] ?? 0, buildMs(car)) : null;
+  const debuting = !!(car && rivalCar && debutMs != null);
+  const debutView =
+    car && rivalCar && debutMs != null ? (
+      <div className="debut-wrap">
+        <RaceScene carA={car} carB={rivalCar} seed={`${active.id}:debut`} tMs={debutMs} running={view.running} />
+        <p className="scene-caption">
+          {car.name} is finished and racing your {rivalCar.name}. Keep studying to keep the race going.
+        </p>
+      </div>
+    ) : null;
+  // While a car is still being built, two cars from the garage race in a small pit lane above the workshop.
+  const pitCars = [...data.garage]
+    .sort((x, y) => y.at - x.at)
+    .map((g) => carById(g.carId))
+    .filter((c): c is NonNullable<typeof c> => !!c && c.id !== car?.id)
+    .slice(0, 2);
   const raceView = raceA && raceB ? <RaceScene carA={raceA} carB={raceB} seed={active.id} tMs={view.totalRunMs} running={view.running} /> : null;
   const sceneState = view.done ? 'done' : isBreak ? 'break' : !view.running ? 'paused' : 'working';
 
@@ -245,8 +265,8 @@ export default function Session() {
         <div className="fm-stage">
           {isBreak ? (
             <>
-              {scene === 'race' ? (
-                <div className="scene-wrap fm-scene">{raceView}</div>
+              {scene === 'race' || debuting ? (
+                <div className="scene-wrap fm-scene">{debuting ? debutView : raceView}</div>
               ) : (
                 <div className="fm-break-pip">
                   <div className="pip-float">
@@ -276,7 +296,16 @@ export default function Session() {
               ) : (
                 <>
                   <div className="scene-wrap fm-scene">
-                    {scene === 'car' && car ? <CarScene car={car} progress={carProgress} state={sceneState} /> : scene === 'race' ? raceView : <HoneycombScene studiedMs={view.studiedMs} state={sceneState} goal={goalRange} />}
+                    {scene === 'car' && car && debuting ? (
+                      debutView
+                    ) : scene === 'car' && car ? (
+                      <div className="workshop-wrap">
+                        {pitCars.length === 2 && <RaceStrip carA={pitCars[0]} carB={pitCars[1]} seed={`${active.id}:pit`} tMs={view.totalRunMs} />}
+                        <CarScene car={car} progress={carProgress} state={sceneState} />
+                      </div>
+                    ) : scene === 'race' ? (
+                      raceView
+                    ) : <HoneycombScene studiedMs={view.studiedMs} state={sceneState} goal={goalRange} />}
                   </div>
                   <div role="timer" aria-label="Session timer" className="fm-timer">
                     <span className="fm-digits">{formatClock(view.displayMs)}</span>
