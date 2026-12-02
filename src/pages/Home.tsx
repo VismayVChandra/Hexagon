@@ -8,6 +8,7 @@ import { SubjectTiles } from '../components/Courses';
 import { NotifyPrompt } from '../components/AlertSettings';
 import { CarOfDayCard } from '../components/CarOfDayCard';
 import { LeagueCard } from '../components/LeagueCard';
+import { homeInstallWanted } from '../lib/comeback';
 import { Bee, type BeePose } from '../components/Bee';
 import { HiveMini, MINI_CELLS } from '../components/HiveMini';
 import { FriendAvatar } from '../components/bits';
@@ -58,7 +59,7 @@ export default function Home() {
   const nStudying = studyingNow.filter((r) => r.state === 'studying').length;
   const miniFilled = hive.inCurrent === 0 ? 0 : Math.max(1, Math.round((hive.inCurrent / COMB_CAPACITY) * MINI_CELLS));
 
-  const showInstall = !install.standalone && !settings.installHintDismissed && (install.canPrompt || install.ios);
+  const showInstall = homeInstallWanted({ realSessions: sessions.filter((s) => !s.demo).length, standalone: install.standalone, canPrompt: install.canPrompt, ios: install.ios, installDismissed: settings.installHintDismissed });
 
   return (
     <div className="page home">
