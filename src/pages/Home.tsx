@@ -8,6 +8,7 @@ import { SubjectTiles } from '../components/Courses';
 import { NotifyPrompt } from '../components/AlertSettings';
 import { CarOfDayCard } from '../components/CarOfDayCard';
 import { LeagueCard } from '../components/LeagueCard';
+import { ShopCard } from '../components/ShopCard';
 import { homeInstallWanted } from '../lib/comeback';
 import { Bee, type BeePose } from '../components/Bee';
 import { HiveMini, MINI_CELLS } from '../components/HiveMini';
@@ -107,6 +108,8 @@ export default function Home() {
       <SubjectTiles today={today} />
 
       <LeagueCard />
+
+      <ShopCard />
 
       <CarOfDayCard />
 

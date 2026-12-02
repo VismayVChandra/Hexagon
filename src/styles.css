@@ -6381,3 +6381,94 @@ a.card:active,
   color: #1d5f86;
   font-weight: 600;
 }
+
+/* ---------- honey shop ---------- */
+.shop-balance {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 16px;
+}
+.shop-balance p {
+  margin: 0;
+}
+.shop-hex {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 76px;
+  background: var(--honey);
+  color: #2b2000;
+  font-weight: 800;
+  font-size: 1.35rem;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+}
+.shop-hex-sm {
+  width: 46px;
+  height: 52px;
+  font-size: 1rem;
+}
+.shop-balance-title {
+  font-size: 1.1rem;
+}
+.shop-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.shop-row-text {
+  flex: 1;
+  min-width: 0;
+}
+.shop-row-text p {
+  margin: 2px 0 0;
+}
+.shop-ice {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: color-mix(in srgb, #7ec8f0 28%, var(--surface));
+  color: #1d5f86;
+  font-size: 1.5rem;
+}
+.shop-buy {
+  position: relative;
+  flex: none;
+}
+.shop-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+@media (min-width: 640px) {
+  .shop-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+.shop-item {
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+  padding: 14px 10px;
+}
+.shop-item.is-worn {
+  border-color: var(--honey);
+  background: var(--honey-soft);
+}
+.shop-preview {
+  position: relative;
+  min-height: 100px;
+  display: grid;
+  place-items: center;
+}
+.shop-item .btn {
+  width: 100%;
+  margin-top: 4px;
+}
