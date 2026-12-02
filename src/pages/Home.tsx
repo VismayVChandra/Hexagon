@@ -8,6 +8,7 @@ import { SubjectTiles } from '../components/Courses';
 import { NotifyPrompt } from '../components/AlertSettings';
 import { CarOfDayCard } from '../components/CarOfDayCard';
 import { LeagueCard } from '../components/LeagueCard';
+import { LeagueResultCard } from '../components/LeagueResultCard';
 import { ShopCard } from '../components/ShopCard';
 import { QuestsCard } from '../components/QuestsCard';
 import { RecapCard } from '../components/RecapCard';
@@ -122,6 +123,7 @@ export default function Home() {
 
       <QuestsCard />
 
+      <LeagueResultCard />
       <LeagueCard />
 
       <ShopCard />

@@ -46,6 +46,39 @@ export interface LeagueEntry {
   cells: number | null;
 }
 
+/** One person in my class-league group this week. */
+export interface DivisionMember {
+  id: string;
+  name: string;
+  cells: number;
+  me: boolean;
+}
+
+/** How a finished week went for me in the class league. */
+export interface DivisionResult {
+  /** The Monday of that week (YYYY-MM-DD). */
+  week: string;
+  /** The division I was in that week (0 is the first). */
+  division: number;
+  rank: number;
+  size: number;
+  result: 'up' | 'stay' | 'down';
+  cells: number;
+}
+
+/** My class-league standing: not joined, or my division, my group this week and the last week that was settled. */
+export type DivisionState =
+  | { joined: false; members: number }
+  | {
+      joined: true;
+      division: number;
+      week: string;
+      /** Last week isn't settled yet, so there is no group for this week yet. */
+      pending: boolean;
+      group: DivisionMember[] | null;
+      last: DivisionResult | null;
+    };
+
 /** A friendship that began with an invite: both people can collect spare honey for it, once. */
 export interface Referral {
   friendshipId: string;
@@ -132,6 +165,12 @@ export interface CloudBackend {
   setShowcase(cells: number, cars: { id: string; at: number }[], week: { start: string; cells: number }): Promise<void>;
   /** The weekly league: friends who share their hive, with the honey they filled in the week starting `weekStart`. */
   getLeague(weekStart: string): Promise<LeagueEntry[]>;
+  /** Join the class league (opt-in). */
+  joinLeague(): Promise<void>;
+  /** Leave the class league and delete everything it holds about me. */
+  leaveLeague(): Promise<void>;
+  /** My class league: sends this week's honey and last week's final count, and returns my division, my group and my last result. */
+  leagueState(week: { start: string; cells: number }, prev: { start: string; cells: number }): Promise<DivisionState>;
   /** Friendships that began with an invite (the oldest five). */
   getReferrals(): Promise<Referral[]>;
   /** A friend's honey count and cars, with like counts. */

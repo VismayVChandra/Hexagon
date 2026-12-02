@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom';
 import { useLeague } from '../cloud/useLeague';
+import { DivisionCard } from '../components/DivisionCard';
 import { GrandFinal } from '../components/GrandFinal';
+import { LeagueResultCard } from '../components/LeagueResultCard';
 import { Icon } from '../components/Icon';
 import { EmptyState, FriendAvatar } from '../components/bits';
 import { CELL_MS } from '../lib/hive';
@@ -48,7 +50,12 @@ export default function League() {
         </div>
       </header>
 
-      <section className="card league-hero" aria-label="Your league this week">
+      <LeagueResultCard />
+
+      <DivisionCard daysLeft={left} />
+
+      <section className="card league-hero" aria-label="Your week">
+        <p className="eyebrow">Your week</p>
         <p className="league-name">{league.name}</p>
         <p className="muted">{league.blurb}</p>
         <p className="league-cells num">{cellsLabel(mine)}</p>
@@ -130,7 +137,7 @@ export default function League() {
 
       <section className="card" aria-labelledby="lad-h">
         <h2 id="lad-h" className="card-title">
-          The leagues
+          Weekly levels
         </h2>
         <ul className="league-ladder">
           {LEAGUES.map((l) => (
