@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CELEBRATE_S, LAPS, LAP_S, TRACK_LEN, createRace, isUpset, rating, raceResult, trackAt, trackPoints } from './race';
+import { CELEBRATE_S, DEBUT_DELAY_MS, LAPS, LAP_S, TRACK_LEN, createRace, debutClock, isUpset, rating, raceResult, trackAt, trackPoints } from './race';
 
 const hatch = { tier: 1 as const, style: 'hatch' as const };
 const hyper = { tier: 6 as const, style: 'supercar' as const };
@@ -135,5 +135,26 @@ describe('the result', () => {
     expect(isUpset(hatch, hyper, 0)).toBe(true);
     expect(isUpset(hatch, hyper, 1)).toBe(false);
     expect(isUpset(sedan, suv, 1)).toBe(false); // close in rating: not an upset
+  });
+});
+
+describe('the debut clock', () => {
+  const MIN = 60_000;
+  it('stays null until the car is finished and its finished picture has been shown', () => {
+    // 25-minute car, nothing built before: finished after 25 minutes of study
+    expect(debutClock(10 * MIN, 0, 25 * MIN)).toBeNull();
+    expect(debutClock(25 * MIN, 0, 25 * MIN)).toBeNull();
+    expect(debutClock(25 * MIN + DEBUT_DELAY_MS - 1, 0, 25 * MIN)).toBeNull();
+    expect(debutClock(25 * MIN + DEBUT_DELAY_MS, 0, 25 * MIN)).toBe(0);
+  });
+
+  it('counts what was built in earlier sessions', () => {
+    // 3 hours needed, 2h50 already in: finishes 10 minutes into this session
+    expect(debutClock(10 * MIN, 170 * MIN, 180 * MIN)).toBeNull();
+    expect(debutClock(10 * MIN + DEBUT_DELAY_MS + 2000, 170 * MIN, 180 * MIN)).toBe(2000);
+  });
+
+  it('is already running for a car that was finished before the session started', () => {
+    expect(debutClock(DEBUT_DELAY_MS + 500, 999 * MIN, 25 * MIN)).toBe(500);
   });
 });

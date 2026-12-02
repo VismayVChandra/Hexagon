@@ -11,7 +11,7 @@ import { currentStreak, longestStreak, todayMs, weekMs } from '../lib/stats';
 import { GOLDEN_SESSION_MS, cellsFromMs, goldenDayKeys, rankFor, timedMs } from '../lib/hive';
 import { applyBuild, buildMs, carById } from '../data/cars';
 import { MIN } from '../lib/time';
-import { isUpset, raceResult } from '../lib/race';
+import { DEBUT_MIN_RESULT_MS, debutClock, isUpset, raceResult } from '../lib/race';
 import { showToast } from '../hooks/hooks';
 import { analytics } from '../cloud/analytics';
 
@@ -200,6 +200,13 @@ export function deleteSubject(id: string): Result<null> {
 
 // ---------- active session ----------
 
+/** For a car being built: it and the car built most recently before it, which it will race once it is finished. None if the garage is empty. */
+function debutRaceCars(carId: string | undefined, garage: AppData['garage']): RaceCars | undefined {
+  if (!carId) return undefined;
+  const rival = [...garage].sort((a, b) => b.at - a.at).find((g) => g.carId !== carId && !!carById(g.carId));
+  return rival ? [carId, rival.carId] : undefined;
+}
+
 export interface StartParams {
   scene?: Scene;
   carId?: string;
@@ -247,7 +254,7 @@ export function startSession(p: StartParams, now = Date.now()): Result<ActiveSes
     roomId: p.roomId,
     scene: p.scene ?? state.data.settings.scene,
     carId: p.scene === 'car' ? p.carId : undefined,
-    raceCars: p.scene === 'race' ? p.raceCars : undefined,
+    raceCars: p.scene === 'race' ? p.raceCars : debutRaceCars(p.scene === 'car' ? p.carId : undefined, state.data.garage),
     tasks: makeTasks(p.tasks),
   };
   const setup: SetupMemory = {
@@ -353,6 +360,17 @@ export function finishSession(notes: string, focus?: FocusRating, now = Date.now
     const r = raceResult(a.id, raceA, raceB, v.totalRunMs);
     raceOutcome = { cars: a.raceCars, wins: r.wins };
     raceSummary = { cars: a.raceCars, wins: r.wins, winner: r.winner, photoFinish: r.photoFinish, upset: isUpset(raceA, raceB, r.winner) };
+  }
+  // A car finished in this session raced the one before it for the rest of the time.
+  const debutNew = a.scene === 'car' ? carById(a.carId) : undefined;
+  const debutRival = a.scene === 'car' && a.raceCars ? carById(a.raceCars[1]) : undefined;
+  if (a.raceCars && debutNew && debutRival) {
+    const clock = debutClock(v.studiedMs, state.data.builds[debutNew.id] ?? 0, buildMs(debutNew));
+    if (clock != null && clock >= DEBUT_MIN_RESULT_MS) {
+      const r = raceResult(`${a.id}:debut`, debutNew, debutRival, clock);
+      raceOutcome = { cars: a.raceCars, wins: r.wins };
+      raceSummary = { cars: a.raceCars, wins: r.wins, winner: r.winner, photoFinish: r.photoFinish, upset: isUpset(debutNew, debutRival, r.winner), debut: true };
+    }
   }
   const session: StudySession = {
     id: a.id,
