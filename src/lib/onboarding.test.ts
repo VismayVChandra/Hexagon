@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GOAL_MAX, GOAL_MIN, addCustomName, comebackWanted, daysAway, isOnboarded, stepGoal, suggestDailyMin, toggleName } from './onboarding';
+import { GOAL_MAX, GOAL_MIN, addCustomName, comebackWanted, daysAway, isOnboarded, quickStartSubjects, stepGoal, suggestDailyMin, toggleName } from './onboarding';
 import { emptyData, createSeed } from '../data/seed';
 import { dayKey } from './time';
 import type { AppData, StudySession } from '../types';
@@ -71,5 +71,12 @@ describe('welcome and come-back', () => {
     expect(comebackWanted(withSessions([]), NOW, false)).toBe(false);
     expect(comebackWanted({ ...d, active: { id: 'x' } as AppData['active'] }, NOW, false)).toBe(false);
     expect(dayKey(NOW)).toBe('2026-11-28');
+  });
+});
+
+describe('the quick start', () => {
+  it('uses what was picked, or a plain "Study" when nothing was', () => {
+    expect(quickStartSubjects(['Physics', 'Maths'])).toEqual(['Physics', 'Maths']);
+    expect(quickStartSubjects([])).toEqual(['Study']);
   });
 });

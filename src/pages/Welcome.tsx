@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { addSubject, getState, saveExam, updateSettings, useStore } from '../store/store';
+import { addSubject, getState, saveExam, startSession, updateSettings, useStore } from '../store/store';
 import { showToast } from '../hooks/hooks';
 import { analytics } from '../cloud/analytics';
 import { useCloud } from '../cloud/cloud';
@@ -14,7 +14,7 @@ import { HiveMini } from '../components/HiveMini';
 import { HoldCell } from '../components/HoldCell';
 import { Icon } from '../components/Icon';
 import { FIRST_SESSION_MIN } from '../lib/setup';
-import { PRESET_SUBJECTS, addCustomName, stepGoal, suggestDailyMin, toggleName } from '../lib/onboarding';
+import { PRESET_SUBJECTS, addCustomName, quickStartSubjects, stepGoal, suggestDailyMin, toggleName } from '../lib/onboarding';
 import { dayKey, daysBetween, formatDuration, isValidDayKey, MIN } from '../lib/time';
 import type { SetupMemory } from '../types';
 
@@ -34,6 +34,9 @@ export default function Welcome() {
   const navigate = useNavigate();
   const loc = useLocation();
   const from = (loc.state as { from?: string } | null)?.from;
+  /** Came from "Start my first 5 minutes" on Home: two quick questions, then the timer starts. */
+  const quick = !!(loc.state as { quick?: boolean } | null)?.quick;
+  const total = quick ? 2 : STEPS;
   const [step, setStep] = useState(1);
   const [name, setName] = useState(data.settings.displayName);
   const [picked, setPicked] = useState<string[]>([]);
@@ -129,6 +132,22 @@ export default function Welcome() {
     if (firstId && getState().data.settings.lastSubjectId == null) updateSettings({ lastSubjectId: firstId });
   }
 
+  /** The quick start: save the name and subject, and begin a five-minute session straight away. Sign-in and the rest can wait. */
+  function quickStart() {
+    if (committed.current) return;
+    committed.current = true;
+    const ids: string[] = [];
+    for (const n of quickStartSubjects(picked)) {
+      const r = addSubject(n);
+      if (r.ok) ids.push(r.value.id);
+    }
+    updateSettings({ onboarded: true, displayName: first.slice(0, 30), ...(ids[0] ? { lastSubjectId: ids[0] } : {}) });
+    analytics.track('welcome_done');
+    analytics.setName(first);
+    const r = ids[0] ? startSession({ subjectId: ids[0], topic: '', goal: '', config: { mode: 'countdown', targetMin: FIRST_SESSION_MIN }, scene: 'honeycomb', friendIds: [] }) : null;
+    navigate(r?.ok ? '/session' : '/', { replace: true });
+  }
+
   function leave() {
     if (picked.length > 0) showToast('Your hive is ready. Tap a subject to start.');
     navigate(from && from !== '/welcome' ? from : '/', { replace: true });
@@ -139,7 +158,7 @@ export default function Welcome() {
     setStep(STEPS);
   }
 
-  const next = () => (step >= STEPS - 1 ? toSignIn() : setStep((s) => s + 1));
+  const next = () => (quick && step === 2 ? quickStart() : step >= STEPS - 1 ? toSignIn() : setStep((s) => s + 1));
   const back = () => (step === 1 ? navigate(from && from !== '/welcome' ? from : '/', { replace: true }) : setStep((s) => s - 1));
 
   const last = step === STEPS;
@@ -154,8 +173,8 @@ export default function Welcome() {
             <Icon name="chevron" className="flip-x" />
           </button>
         )}
-        <div className="ob-steps" role="progressbar" aria-valuenow={step} aria-valuemin={1} aria-valuemax={STEPS} aria-label={`Step ${step} of ${STEPS}`}>
-          {Array.from({ length: STEPS }, (_, i) => (
+        <div className="ob-steps" role="progressbar" aria-valuenow={step} aria-valuemin={1} aria-valuemax={total} aria-label={`Step ${step} of ${total}`}>
+          {Array.from({ length: total }, (_, i) => (
             <span key={i} className={i < step ? 'on' : ''} />
           ))}
         </div>
@@ -355,7 +374,7 @@ export default function Welcome() {
           </button>
         ) : (
           <button type="button" className="btn btn-lg btn-block btn-primary" onClick={next}>
-            Continue
+            {quick && step === 2 ? 'Start my 5 minutes' : 'Continue'}
           </button>
         )}
       </div>
