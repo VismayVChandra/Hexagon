@@ -198,6 +198,14 @@ export default function Friends() {
         <span className="privacy-edit">Edit</span>
       </Link>
 
+      <Link to="/league" className="card league-card" aria-label="Weekly league. See who has filled the most honey this week.">
+        <span className="league-text">
+          <span className="eyebrow">Weekly league</span>
+          <strong>Who filled the most honey this week?</strong>
+        </span>
+        <Icon name="chevron" size={20} />
+      </Link>
+
       {live && rows.length > 0 && <p className="hint">{cloud.syncError ? 'Offline. Showing the last update we got.' : 'Updates about every 20 seconds while the app is open.'}</p>}
       {rows.length === 0 ? (
         <section className="card" aria-labelledby="list-h">

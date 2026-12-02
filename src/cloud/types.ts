@@ -37,6 +37,13 @@ export interface FriendShowcase {
   cars: ShowcaseCar[];
 }
 
+/** One friend's place in the weekly league: their name and this week's honey cells. */
+export interface LeagueEntry {
+  id: string;
+  name: string;
+  cells: number;
+}
+
 /** The quick, preset ways to cheer a friend on. No free text. */
 export type CheerKind = 'nice' | 'keep_going' | 'fire';
 
@@ -110,8 +117,10 @@ export interface CloudBackend {
   setSharing(sharePresence: boolean, shareSubject: boolean): Promise<void>;
   /** Turn on or off friends seeing my honey count and cars. Off deletes the shared copy. */
   setShowcaseSharing(on: boolean): Promise<void>;
-  /** Publish my honey count and built cars (ignored unless sharing is on). */
-  setShowcase(cells: number, cars: { id: string; at: number }[]): Promise<void>;
+  /** Publish my honey count, this week's honey (`week` is its Monday, YYYY-MM-DD) and built cars (ignored unless sharing is on). */
+  setShowcase(cells: number, cars: { id: string; at: number }[], week: { start: string; cells: number }): Promise<void>;
+  /** The weekly league: friends who share their hive, with the honey they filled in the week starting `weekStart`. */
+  getLeague(weekStart: string): Promise<LeagueEntry[]>;
   /** A friend's honey count and cars, with like counts. */
   getFriendShowcase(friendId: string): Promise<FriendShowcase>;
   /** Like or unlike a friend's car. Resolves to the new like count. */

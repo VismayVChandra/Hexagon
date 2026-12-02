@@ -5613,3 +5613,138 @@ svg.comb-hive {
   font-size: 1.15rem;
   font-weight: 700;
 }
+
+/* ---------- weekly league ---------- */
+.league-card {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  color: inherit;
+  text-decoration: none;
+}
+.league-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.league-text .eyebrow {
+  margin: 0;
+}
+.league-text strong {
+  font-size: 1.05rem;
+  line-height: 1.25;
+}
+.league-bar {
+  height: 8px;
+  margin: 2px 0;
+}
+.league-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.league-hero p {
+  margin: 0;
+}
+.league-name {
+  font-family: var(--serif);
+  font-size: 1.9rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.league-cells {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--honey-ink);
+}
+.league-move {
+  font-weight: 600;
+}
+.league-board,
+.league-weeks,
+.league-ladder {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.league-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 8px;
+  border-radius: 12px;
+}
+.league-row + .league-row {
+  border-top: 1px solid var(--line);
+}
+.league-row.is-me {
+  background: var(--honey-soft);
+  border-top-color: transparent;
+}
+.league-row.is-me + .league-row {
+  border-top-color: transparent;
+}
+.league-place {
+  width: 22px;
+  text-align: center;
+  font-weight: 700;
+  color: var(--muted);
+}
+.league-who {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.league-who strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.league-count {
+  font-weight: 700;
+  white-space: nowrap;
+}
+.league-week {
+  display: grid;
+  grid-template-columns: 74px 1fr 34px auto;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 0;
+}
+.league-week-bar {
+  height: 8px;
+}
+.league-week-cells {
+  text-align: right;
+}
+.league-week-tag {
+  min-width: 82px;
+  justify-content: center;
+}
+.league-ladder li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: 10px;
+}
+.league-ladder li.is-current {
+  background: var(--honey-soft);
+  color: var(--honey-ink);
+}
+.league-bar,
+.league-week-bar {
+  display: block;
+}
+.league-bar .bar-fill,
+.league-week-bar .bar-fill {
+  display: block;
+}

@@ -40,7 +40,7 @@ function wrap(e: unknown): CloudError {
   if (/not allowed/i.test(msg) && err?.code === 'P0001') return new CloudError('Only the app’s owner can open the dashboard.', 'validation');
   if (/admin_stats|is_admin|log_event/i.test(msg) && /could not find the function|schema cache/i.test(msg)) return new CloudError('The dashboard needs the latest setup SQL. Run supabase/schema.sql again in Supabase.', 'server');
   if (/sync_get|sync_put|sync_delete|user_data/i.test(msg) && /could not find|schema cache|does not exist/i.test(msg)) return new CloudError('Syncing needs the latest setup SQL. The app’s owner needs to run supabase/schema.sql again in Supabase.', 'server');
-  if (/showcase|car_likes|like_car|send_cheer|get_cheers|share_garage/i.test(msg) && /could not find|schema cache|does not exist/i.test(msg)) return new CloudError('Friend profiles need the latest setup SQL. The app’s owner needs to run supabase/schema.sql again in Supabase.', 'server');
+  if (/showcase|car_likes|like_car|send_cheer|get_cheers|share_garage|get_league|week_cells/i.test(msg) && /could not find|schema cache|does not exist/i.test(msg)) return new CloudError('Friend profiles need the latest setup SQL. The app’s owner needs to run supabase/schema.sql again in Supabase.', 'server');
   if (/could not find the function|schema cache/i.test(msg)) return new CloudError('The friends database isn’t set up yet. The app’s owner needs to run the setup SQL in Supabase.', 'server');
   // Messages raised by our own SQL functions are already friendly (e.g. "Name must be 1 to 30 characters").
   if (err?.code === 'P0001') return new CloudError(msg, 'validation');
@@ -130,8 +130,19 @@ export async function createSupabaseBackend(): Promise<CloudBackend> {
     async setShowcaseSharing(on) {
       await run(sb.rpc('set_showcase_sharing', { p_on: on }));
     },
-    async setShowcase(cells, cars) {
-      await run(sb.rpc('set_showcase', { p_cells: Math.max(0, Math.round(cells)), p_cars: cars }));
+    async setShowcase(cells, cars, week) {
+      const base = { p_cells: Math.max(0, Math.round(cells)), p_cars: cars };
+      try {
+        await run(sb.rpc('set_showcase', { ...base, p_week: week.start, p_week_cells: Math.max(0, Math.round(week.cells)) }));
+      } catch (e) {
+        // The database may not have the league update yet: publish the honey and cars the old way, so friends still see those.
+        if (!(e instanceof CloudError) || e.kind !== 'server') throw e;
+        await run(sb.rpc('set_showcase', base));
+      }
+    },
+    async getLeague(weekStart) {
+      const rows = await run<{ friend_id: string; name: string; cells: number | string }[]>(sb.rpc('get_league', { p_week: weekStart }));
+      return (rows ?? []).map((r) => ({ id: r.friend_id, name: r.name, cells: Number(r.cells) }));
     },
     async getFriendShowcase(friendId) {
       const r = await run<{ name?: string; shared?: boolean; cells?: number | string; cars?: { id: string; at: number | string; likes: number | string; liked: boolean }[] }>(sb.rpc('get_friend_showcase', { p_friend: friendId }));

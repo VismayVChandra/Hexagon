@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { USE_MOCK, cloudConfigured } from './config';
-import { CloudError, type CheerKind, type CloudBackend, type CloudProfile, type CloudUser, type FriendShowcase, type RemoteFriend } from './types';
+import { CloudError, type CheerKind, type CloudBackend, type CloudProfile, type CloudUser, type FriendShowcase, type LeagueEntry, type RemoteFriend } from './types';
 import { cheerOf, showcaseFromData, showcaseKey } from '../lib/showcase';
 import { HEARTBEAT_MS, desiredPresence, normalizeFriendCode, type PresenceInputs } from './presence';
 import { isValidEmail, passwordProblem } from './validate';
@@ -510,6 +510,12 @@ async function refreshExtras(b: CloudBackend) {
 
 // ---------- friend profiles: hive, cars, likes, cheers ----------
 
+/** The weekly league table: friends who share their hive, and the honey they filled in the week starting `weekStart`. */
+export async function loadLeague(weekStart: string): Promise<LeagueEntry[]> {
+  const b = await loadBackend();
+  return b.getLeague(weekStart);
+}
+
 export async function loadFriendShowcase(friendId: string): Promise<FriendShowcase> {
   const b = await loadBackend();
   return b.getFriendShowcase(friendId);
@@ -621,7 +627,7 @@ async function pushShowcase() {
       lastShowcaseSharing = on;
     }
     if (on) {
-      await b.setShowcase(sh.cells, sh.cars);
+      await b.setShowcase(sh.cells, sh.cars, { start: sh.weekStart, cells: sh.weekCells });
       if (!m.settings.showcaseNoticeSeen) {
         updateSettings({ showcaseNoticeSeen: true });
         showToast('Friends can now see your hive and cars. Turn that off in Settings, under Privacy.', 'info', { ms: 7000 });
@@ -654,7 +660,10 @@ function startSync() {
     if (document.visibilityState === 'visible') void refresh();
   }, POLL_MS);
   beatTimer = window.setInterval(() => {
-    if (document.visibilityState === 'visible') void pushPresence(true);
+    if (document.visibilityState === 'visible') {
+      void pushPresence(true);
+      void pushShowcase(); // does nothing unless something changed, such as a new week starting
+    }
   }, HEARTBEAT_MS);
   unsubMain = subscribeMain(onLocalChange);
   if (state.profile && backendRef) startDataSync(backendRef, state.profile.id, (m) => void handleAccountLost(m));

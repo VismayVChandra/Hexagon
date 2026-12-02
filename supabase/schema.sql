@@ -552,7 +552,7 @@ end $$;
 -- A friend can open your profile and see your honey count, your bee rank and the cars you have built, and can like a car
 -- or send you a one-tap "cheer". Everything is limited to accepted friends:
 --   * Sharing is on by default and has one switch (profiles.share_garage). Switching it off deletes the shared copy.
---   * The shared copy (public.showcase) holds only the honey cell count and the list of built car ids. Never sessions,
+--   * The shared copy (public.showcase) holds only the honey cell count (in all and this week) and the list of built car ids. Never sessions,
 --     subjects, topics or notes.
 --   * Likes are one row per (car owner, car, friend). Cheers are preset (no free text) and only the latest one from each
 --     friend is kept, so there is nothing to moderate and almost no storage.
@@ -565,6 +565,10 @@ create table if not exists public.showcase (
   cars       jsonb not null default '[]'::jsonb,
   updated_at timestamptz not null default now()
 );
+
+-- The weekly league: this week's honey cells, and which week (its Monday) that is. Nothing else is added.
+alter table public.showcase add column if not exists week_start text check (week_start is null or week_start ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+alter table public.showcase add column if not exists week_cells integer not null default 0 check (week_cells >= 0);
 
 create table if not exists public.car_likes (
   owner_id   uuid not null references public.profiles (id) on delete cascade,
@@ -610,8 +614,10 @@ begin
   if not coalesce(p_on, false) then delete from public.showcase where user_id = uid; end if;
 end $$;
 
--- Publish my honey count and built cars. Ignored unless sharing is on. Only ids and dates are kept, and the list is capped.
-create or replace function public.set_showcase(p_cells integer, p_cars jsonb)
+-- Publish my honey count, this week's honey (for the league) and built cars. Ignored unless sharing is on.
+-- Only ids and dates are kept, and the list is capped. The old two-argument version is replaced.
+drop function if exists public.set_showcase(integer, jsonb);
+create or replace function public.set_showcase(p_cells integer, p_cars jsonb, p_week text default null, p_week_cells integer default 0)
 returns void
 language plpgsql security definer set search_path = public as $$
 declare
@@ -632,10 +638,30 @@ begin
     from jsonb_array_elements(p_cars) e
    where jsonb_typeof(e) = 'object' and char_length(coalesce(e->>'id', '')) between 1 and 40;
 
-  insert into public.showcase (user_id, cells, cars, updated_at)
-  values (uid, least(greatest(coalesce(p_cells, 0), 0), 10000000), clean, now())
+  insert into public.showcase (user_id, cells, cars, week_start, week_cells, updated_at)
+  values (uid, least(greatest(coalesce(p_cells, 0), 0), 10000000), clean,
+          case when p_week ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' then p_week else null end,
+          least(greatest(coalesce(p_week_cells, 0), 0), 100000), now())
   on conflict (user_id) do update
-    set cells = excluded.cells, cars = excluded.cars, updated_at = now();
+    set cells = excluded.cells, cars = excluded.cars, week_start = excluded.week_start,
+        week_cells = excluded.week_cells, updated_at = now();
+end $$;
+
+-- The weekly league table: my friends who share their hive, and the honey they have filled in week p_week (its Monday).
+-- A friend whose last update was for another week has filled nothing this week as far as the app knows, so they show 0.
+create or replace function public.get_league(p_week text)
+returns table (friend_id uuid, name text, cells integer)
+language plpgsql security definer stable set search_path = public as $$
+declare uid uuid := auth.uid();
+begin
+  if uid is null then raise exception 'Not signed in'; end if;
+  return query
+    select p.id, p.display_name,
+           case when s.week_start = p_week then s.week_cells else 0 end
+      from public.friendships f
+      join public.profiles p on p.id = case when f.requester = uid then f.addressee else f.requester end
+      join public.showcase s on s.user_id = p.id
+     where f.status = 'accepted' and (f.requester = uid or f.addressee = uid) and p.share_garage;
 end $$;
 
 -- A friend's profile: name, honey count and built cars with like counts. {"shared": false} if they keep it private.
@@ -784,14 +810,16 @@ grant execute on function public.sync_delete()                                  
 revoke all on public.showcase, public.car_likes, public.cheers from anon, authenticated;
 revoke execute on function public.are_friends(uuid, uuid)                         from public, anon, authenticated;
 revoke execute on function public.set_showcase_sharing(boolean)                   from public, anon;
-revoke execute on function public.set_showcase(integer, jsonb)                    from public, anon;
+revoke execute on function public.set_showcase(integer, jsonb, text, integer)       from public, anon;
+revoke execute on function public.get_league(text)                                 from public, anon;
 revoke execute on function public.get_friend_showcase(uuid)                       from public, anon;
 revoke execute on function public.like_car(uuid, text, boolean)                   from public, anon;
 revoke execute on function public.my_car_likes()                                  from public, anon;
 revoke execute on function public.send_cheer(uuid, text)                          from public, anon;
 revoke execute on function public.get_cheers()                                    from public, anon;
 grant execute on function public.set_showcase_sharing(boolean)                    to authenticated;
-grant execute on function public.set_showcase(integer, jsonb)                     to authenticated;
+grant execute on function public.set_showcase(integer, jsonb, text, integer)        to authenticated;
+grant execute on function public.get_league(text)                                  to authenticated;
 grant execute on function public.get_friend_showcase(uuid)                        to authenticated;
 grant execute on function public.like_car(uuid, text, boolean)                    to authenticated;
 grant execute on function public.my_car_likes()                                   to authenticated;
