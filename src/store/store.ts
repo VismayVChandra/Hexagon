@@ -9,7 +9,8 @@ import { computeView, isAway, extendCountdown, pause, resume, skipBreak, stopAtL
 import { dayKey as dayKeyOf, isValidDayKey } from '../lib/time';
 import { currentStreak, longestStreak, todayMs, weekMs } from '../lib/stats';
 import { streakState } from '../lib/streak';
-import { buyFreeze, buyItem, equip, itemById, spareHoney, type ShopItem, type Slot } from '../lib/shop';
+import { buyFreeze, buyItem, collect, equip, itemById, spareHoney, type ShopItem, type Slot } from '../lib/shop';
+import { CHEST_ID, claimKey, claimReward, questBoard, questContext } from '../lib/quests';
 import { GOLDEN_SESSION_MS, cellsFromMs, goldenDayKeys, rankFor, timedMs } from '../lib/hive';
 import { applyBuild, buildMs, carById } from '../data/cars';
 import { MIN } from '../lib/time';
@@ -640,4 +641,17 @@ export function purchaseFreeze(): Result<null> {
 /** Put something on Pip, or take it off (id = null). */
 export function wear(slot: Slot, id: string | null) {
   mutate((d) => ({ ...d, shop: equip(d.shop, slot, id) }));
+}
+
+/** Collect a finished daily quest's honey (or the bonus for finishing all three). It can only be collected once, and only when it's really done. */
+export function claimQuest(id: string): Result<number> {
+  const d = state.data;
+  const now = Date.now();
+  const day = dayKeyOf(now);
+  const board = questBoard(day, questContext(d, now), d.shop.claimed);
+  const ready = id === CHEST_ID ? board.chestClaimable : !!board.rows.find((r) => r.quest.id === id)?.claimable;
+  if (!ready) return { ok: false, error: 'That one isn’t ready to collect.' };
+  const key = claimKey(day, id);
+  mutate((x) => ({ ...x, shop: collect(x.shop, key) }));
+  return { ok: true, value: claimReward(key) };
 }
