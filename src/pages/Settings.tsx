@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { exportJson, getState, hasDemoData, removeDemoData, resetEverything, updateSettings, useStore } from '../store/store';
+import { exportJson, getState, resetEverything, updateSettings, useStore } from '../store/store';
 import { hapticsSupported, showToast, useInstall, wakeLockSupported } from '../hooks/hooks';
 import { Field, Toggle } from '../components/bits';
 import { cloudConfigured } from '../cloud/config';
@@ -209,7 +209,7 @@ export default function SettingsPage() {
             description="Counts things like opening the app or starting a session, tied to a random id on this device. Never your name, subjects, topics or notes. Turning it off also deletes the counts already sent from this device."
           />
         )}
-        <Toggle id="s-presence" checked={settings.sharePresence} onChange={(v) => updateSettings({ sharePresence: v, presencePromptDismissed: true, ...(v ? {} : { shareSubject: false }) })} label="Let friends see when I’m studying" description={live ? 'On by default. Friends you’ve accepted can see when you’re studying, and never what you study unless you also turn on the next switch. Turn this off to study privately.' : cloudConfigured ? 'On by default. Once you sign in, friends you’ve accepted can see when you’re studying. Turn this off to stay private. Until then it only affects simulated rooms.' : 'On by default. In this demo it only affects how you appear in simulated rooms on this device.'} />
+        <Toggle id="s-presence" checked={settings.sharePresence} onChange={(v) => updateSettings({ sharePresence: v, presencePromptDismissed: true, ...(v ? {} : { shareSubject: false }) })} label="Let friends see when I’m studying" description={live ? 'On by default. Friends you’ve accepted can see when you’re studying, and never what you study unless you also turn on the next switch. Turn this off to study privately.' : 'On by default. Once you sign in, friends you’ve accepted can see when you’re studying. Turn this off to stay private.'} />
         <Toggle id="s-showcase" checked={settings.shareShowcase} onChange={(v) => updateSettings({ shareShowcase: v })} label="Let friends see my hive and cars" description={live ? 'On by default. Friends you’ve accepted can open your profile to see your honey count, bee rank and the cars you’ve built, and can like a car. They never see your sessions, subjects or notes. Turning this off removes the shared copy.' : 'On by default. Once you sign in, friends you’ve accepted can open your profile to see your honey count and built cars.'} />
         <Toggle id="s-subject" checked={settings.shareSubject} disabled={!settings.sharePresence} onChange={(v) => updateSettings({ shareSubject: v })} label="Also show my subject" description="Only available if the setting above is on." />
         <p className="hint">
@@ -317,11 +317,6 @@ export default function SettingsPage() {
           <button type="button" className="btn btn-secondary" onClick={download}>
             <Icon name="download" size={18} /> Export as JSON
           </button>
-          {hasDemoData(data) && (
-            <button type="button" className="btn btn-secondary" onClick={() => { removeDemoData(); showToast('Demo data removed.'); }}>
-              Remove demo data
-            </button>
-          )}
           <button type="button" className="btn btn-quiet btn-danger-text" onClick={() => setConfirmReset(true)}>
             Delete everything
           </button>
@@ -336,7 +331,7 @@ export default function SettingsPage() {
         </h2>
         <ul className="facts">
           <li>Timers use real timestamps, so they stay correct if the page is backgrounded, refreshed or reopened.</li>
-          <li>{cloudConfigured ? 'One account for friends and your study history on every device. Shared focus rooms are simulated demos.' : 'Friends, rooms and presence are simulated demos — no server is connected.'}</li>
+          <li>{cloudConfigured ? 'One account for friends and your study history on every device.' : 'Friends need an account service, which isn’t connected to this copy of the app.'}</li>
           <li>Notifications and sounds are made on your device, with no push server. Timer alerts work while the app is running; come-back reminders need the installed app on Android Chrome and are best-effort.</li>
           <li>Works offline after the first load.</li>
         </ul>

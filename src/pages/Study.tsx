@@ -1,18 +1,18 @@
-import { useMemo, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { addSubject, startSession, useStore, validateSubjectName } from '../store/store';
 import { PRESET_COUNTDOWNS } from '../data/seed';
-import { ROOMS, friendPresence } from '../data/friendsSim';
+import { ROOMS } from '../data/friendsSim';
 import { useFriendRows } from '../cloud/useFriendRows';
 import { haptic, primeAudio, useNow } from '../hooks/hooks';
 import { formatDuration, MIN } from '../lib/time';
 import type { PomodoroConfig, Scene, TimerMode } from '../types';
-import { useSetupFor } from '../hooks/quickStart';
+import { useSetupFor, useWelcomeGate } from '../hooks/quickStart';
 import Home from './Home';
 import { CARS, LETTERS, TIERS, brandLetter, buildMs, buildTimeLabel, carById, carsInTier, carsWithLetter, type Tier } from '../data/cars';
 import { CarArt } from '../components/CarArt';
 import { CarPhoto } from '../components/CarPhoto';
-import { Bar, DemoBadge, Field, FriendAvatar, StateBadge, SubjectDot } from '../components/bits';
+import { Bar, Field, FriendAvatar, SubjectDot } from '../components/bits';
 import { Icon } from '../components/Icon';
 import { SoundPicker } from '../components/SessionExtras';
 import { AMBIENT_SOUNDS } from '../lib/ambient';
@@ -43,6 +43,7 @@ const PRESETS: { id: string; label: string; mode: TimerMode; min?: number; focus
 
 export default function Study() {
   const { data } = useStore();
+  const gate = useWelcomeGate();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const now = useNow(true, 30_000);
@@ -69,7 +70,6 @@ export default function Study() {
     long: String(initial.config.pomodoro?.longBreakMin ?? data.settings.pomodoro.longBreakMin),
     cycles: String(initial.config.pomodoro?.cyclesBeforeLong ?? data.settings.pomodoro.cyclesBeforeLong),
   });
-  const [friendIds, setFriendIds] = useState<string[]>([]);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [tasks, setTasks] = useState<string[]>([]);
   const [taskText, setTaskText] = useState('');
@@ -105,7 +105,6 @@ export default function Study() {
   const formRef = useRef<HTMLFormElement>(null);
 
   const { live, rows } = useFriendRows(now);
-  const presences = useMemo(() => data.friends.map((f) => ({ f, p: friendPresence(f, now) })), [data.friends, now]);
 
   if (data.active) return <Navigate to="/session" replace />;
 
@@ -137,6 +136,7 @@ export default function Study() {
   }
 
   function createSubject() {
+    if (!gate()) return;
     const err = validateSubjectName(newSubject, data.subjects);
     if (err) {
       setErrors((e) => ({ ...e, newSubject: err }));
@@ -153,6 +153,7 @@ export default function Study() {
 
   function submit(e?: React.FormEvent) {
     e?.preventDefault();
+    if (!gate()) return;
     const errs: Record<string, string> = {};
     if (!subjectId) errs.subject = 'Choose a subject, or add a new one.';
     if (topic.length > 80) errs.topic = 'Keep the topic under 80 characters.';
@@ -196,7 +197,7 @@ export default function Study() {
       scene,
       carId: scene === 'car' ? carId : undefined,
       raceCars: scene === 'race' ? raceIds : undefined,
-      friendIds: room || live ? [] : friendIds,
+      friendIds: [],
       roomId: room?.id,
       tasks,
     });
@@ -226,7 +227,6 @@ export default function Study() {
   const presetOn = (p: (typeof PRESETS)[number]) =>
     mode === p.mode && (p.mode === 'stopwatch' || (p.mode === 'countdown' && countdown === String(p.min)) || (p.mode === 'pomodoro' && pomo.focus === String(p.focus) && pomo.brk === String(p.brk)));
 
-  const toggleFriend = (id: string) => setFriendIds((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
   const roomMates = room ? rows.filter((r) => r.state === 'studying' && r.roomId === room.id) : [];
 
   const chosen = data.subjects.find((s) => s.id === subjectId);
@@ -434,7 +434,7 @@ export default function Study() {
             <Icon name="users" />
             <div>
               <p>
-                <strong>{room.name}</strong> <DemoBadge>Demo room</DemoBadge>
+                <strong>{room.name}</strong>
               </p>
               <p className="muted">
                 {room.blurb} The timer settings come from the room.{' '}
@@ -790,41 +790,11 @@ export default function Study() {
           </section>
         )}
 
-        {!room && !live && (
-          <section className="card" aria-labelledby="fr-h">
-            <div className="card-head">
-              <h2 id="fr-h" className="card-title">
-                Study with friends
-              </h2>
-              <DemoBadge>Demo</DemoBadge>
-            </div>
-            {presences.length === 0 ? (
-              <p className="muted">Add friends on the Friends tab to study alongside them.</p>
-            ) : (
-              <>
-                <p className="muted small">Chosen friends show next to your timer. They’re simulated on this device — nobody is invited or notified.</p>
-                <ul className="pick-list">
-                  {presences.map(({ f, p }) => (
-                    <li key={f.id}>
-                      <label className="pick">
-                        <input type="checkbox" checked={friendIds.includes(f.id)} onChange={() => toggleFriend(f.id)} />
-                        <FriendAvatar friend={f} state={p.state} size={34} />
-                        <span className="pick-name">{f.name}</span>
-                        <StateBadge state={p.state} />
-                      </label>
-                    </li>
-                  ))}
-                </ul>
-              </>
-            )}
-          </section>
-        )}
-
         {room && (
           <section className="card" aria-label="Friends in this room">
             <h2 className="card-title">In the room now</h2>
             {roomMates.length === 0 ? (
-              <p className="muted">{live ? 'None of your friends are in this room right now.' : 'No simulated friends are in this room right now. You’ll have it to yourself.'}</p>
+              <p className="muted">{live ? 'None of your friends are in this room right now.' : 'Nobody else is in this room right now. You’ll have it to yourself.'}</p>
             ) : (
               <ul className="avatar-row">
                 {roomMates.map((r) => (

@@ -1,7 +1,9 @@
-import { useNavigate } from 'react-router-dom';
+import { useCallback } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useStore } from '../store/store';
 import { carById } from '../data/cars';
 import { setupFor } from '../lib/setup';
+import { isOnboarded } from '../lib/onboarding';
 import type { SetupMemory, Subject } from '../types';
 
 /** The setup a subject would be offered right now: what it was last studied with, minus a car that is already in the garage. */
@@ -20,4 +22,22 @@ export function useSetupFor() {
 export function useOpenSetup() {
   const navigate = useNavigate();
   return (subject: Subject) => navigate(`/study?subject=${encodeURIComponent(subject.id)}`);
+}
+
+/**
+ * The app is open to look around from the very first launch. The welcome (a name, subjects, a goal and sign-in) appears the first time
+ * someone tries to use something. Call the returned function before doing it: it returns true when they have already been through the
+ * welcome, and otherwise sends them there (and back to this page afterwards) and returns false.
+ */
+export function useWelcomeGate() {
+  const { data } = useStore();
+  const navigate = useNavigate();
+  const loc = useLocation();
+  const done = isOnboarded(data);
+  const from = `${loc.pathname}${loc.search}`;
+  return useCallback(() => {
+    if (done) return true;
+    navigate('/welcome', { state: { from } });
+    return false;
+  }, [done, navigate, from]);
 }

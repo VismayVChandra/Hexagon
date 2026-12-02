@@ -1,7 +1,6 @@
 import type { AppData } from '../types';
 import { anchorDayFor } from './notify';
 import { daysBetween, dayKey } from './time';
-import { isDemoMode } from '../store/store';
 
 export const PRESET_SUBJECTS = ['Physics', 'Mathematics', 'Chemistry', 'Biology', 'English', 'Computer Science', 'Economics', 'History', 'Accountancy', 'Hindi', 'Engineering Mathematics', 'Engineering Mechanics', 'Thermodynamics', 'Fluid Mechanics', 'Strength of Materials', 'Heat Transfer', 'Machine Design', 'Manufacturing'];
 
@@ -38,9 +37,12 @@ export function addCustomName(list: string[], raw: string): { list: string[]; er
   return { list: [...list, t] };
 }
 
-/** A brand-new student: still on the sample data from first launch and has not been through the welcome yet. */
-export function needsWelcome(d: AppData): boolean {
-  return !d.settings.onboarded && isDemoMode(d);
+/**
+ * Has this person been through the welcome (or clearly used the app already, like someone from an older version)?
+ * Until then the app is open to look around, and the welcome appears the first time they try to use something.
+ */
+export function isOnboarded(d: AppData): boolean {
+  return d.settings.onboarded || d.sessions.some((s) => !s.demo) || d.subjects.some((s) => !s.demo) || d.exams.some((e) => !e.demo);
 }
 
 /** Whole days since the last real study session, or null when there has never been one. */

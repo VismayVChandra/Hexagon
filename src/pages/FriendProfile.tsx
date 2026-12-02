@@ -8,7 +8,7 @@ import { carById } from '../data/cars';
 import { CELL_MS, rankFor } from '../lib/hive';
 import { CHEERS, miniFillFromCells } from '../lib/showcase';
 import { CarPhoto } from '../components/CarPhoto';
-import { DemoBadge, EmptyState, FriendAvatar } from '../components/bits';
+import { EmptyState, FriendAvatar } from '../components/bits';
 import { HiveMini } from '../components/HiveMini';
 import { Icon } from '../components/Icon';
 
@@ -77,12 +77,6 @@ export default function FriendProfile() {
           </p>
         </div>
       </header>
-
-      {!live && (
-        <p>
-          <DemoBadge>Simulated friend</DemoBadge>
-        </p>
-      )}
 
       {error ? (
         <section className="card" role="alert">

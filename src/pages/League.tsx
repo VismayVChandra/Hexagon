@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { useLeague } from '../cloud/useLeague';
 import { GrandFinal } from '../components/GrandFinal';
 import { Icon } from '../components/Icon';
-import { DemoBadge, EmptyState, FriendAvatar } from '../components/bits';
+import { EmptyState, FriendAvatar } from '../components/bits';
 import { CELL_MS } from '../lib/hive';
 import { LEAGUES, daysLeftInWeek, leagueFor, movement, trimHistory, weekHistory } from '../lib/league';
 import { HOUR, formatDuration, formatShortDate } from '../lib/time';
@@ -67,7 +67,6 @@ export default function League() {
           <h2 id="lb-h" className="card-title">
             Friends this week
           </h2>
-          {!live && hasFriends && <DemoBadge>Simulated friends</DemoBadge>}
         </div>
         {loading ? (
           <p className="muted" aria-busy="true">

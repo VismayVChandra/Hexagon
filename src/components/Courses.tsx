@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { addSubject, saveExam, useStore, validateSubjectName } from '../store/store';
 import { showToast } from '../hooks/hooks';
-import { useOpenSetup } from '../hooks/quickStart';
+import { useOpenSetup, useWelcomeGate } from '../hooks/quickStart';
 import { dayKey, daysBetween, formatDuration, isValidDayKey, relativeDays } from '../lib/time';
 import { sessionDay } from '../lib/stats';
 import type { Exam, Subject } from '../types';
@@ -210,6 +210,7 @@ export function examBadge(date: string, today: string): string {
 export function SubjectTiles({ today }: { today: string }) {
   const { data } = useStore();
   const study = useOpenSetup();
+  const gate = useWelcomeGate();
   const [open, setOpen] = useState(false);
   const mine = data.subjects.filter((s) => !s.demo);
   const next = nextExamBySubject(data.exams, today);
@@ -230,7 +231,7 @@ export function SubjectTiles({ today }: { today: string }) {
           </h2>
           <p className="muted small">Add them once, then tap any of them to set up a session. Exam dates are optional and give you a countdown.</p>
         </div>
-        <button type="button" className="btn btn-primary" onClick={() => setOpen(true)}>
+        <button type="button" className="btn btn-primary" onClick={() => gate() && setOpen(true)}>
           <Icon name="plus" size={18} /> Add my subjects
         </button>
         {open && <CourseSetupDialog open onClose={() => setOpen(false)} />}
@@ -282,6 +283,7 @@ export function SubjectTiles({ today }: { today: string }) {
 export function MySubjectsCard() {
   const { data } = useStore();
   const [open, setOpen] = useState(false);
+  const gate = useWelcomeGate();
   const today = dayKey(Date.now());
   const mine = data.subjects.filter((s) => !s.demo);
   const next = nextExamBySubject(data.exams, today);
@@ -303,7 +305,7 @@ export function MySubjectsCard() {
       {mine.length === 0 ? (
         <>
           <p className="muted small">Add the subjects from your coursework once. Then tap any of them to set up a session, and add exam dates to get countdowns and a suggested weekly goal.</p>
-          <button type="button" className="btn btn-primary" onClick={() => setOpen(true)}>
+          <button type="button" className="btn btn-primary" onClick={() => gate() && setOpen(true)}>
             <Icon name="plus" size={18} /> Add my subjects
           </button>
         </>

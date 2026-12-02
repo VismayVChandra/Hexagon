@@ -170,7 +170,7 @@ export async function initCloud() {
         redirect.error = 'That email link didn’t work. Try signing in with your email and password.';
       }
       if (user && redirect.type === 'recovery') return set({ email: user.email, phase: 'reset-password' });
-      if (user) set({ notice: 'Email confirmed. You’re signed in.' });
+      if (user && redirect.type === 'signup') set({ notice: 'Email confirmed. You’re signed in.' });
     } else {
       user = await b.getUser();
     }
@@ -196,8 +196,23 @@ async function enterAccount(b: CloudBackend, user: CloudUser) {
   }
   set({ email: user.email });
   void checkAdmin(b);
-  const profile = await b.getProfile();
-  if (!profile) return set({ phase: 'needs-name', error: null });
+  let profile = await b.getProfile();
+  if (!profile) {
+    // Someone who already gave their name in the welcome doesn't have to type it again: it becomes their friends name.
+    const given = getMain().data.settings.displayName.trim();
+    if (given.length >= 1 && given.length <= 30) {
+      try {
+        profile = await b.saveProfile(given);
+        set({ profile, phase: 'signed-in', notice: null, error: null });
+        writeCache();
+        startSync();
+        return;
+      } catch {
+        /* fall back to asking for a name */
+      }
+    }
+    return set({ phase: 'needs-name', error: null });
+  }
   // A device that has never been signed in to this account takes the privacy choices already made on it (they are kept on the server).
   if (isNewHere(profile.id)) updateSettings({ sharePresence: profile.sharePresence, shareSubject: profile.shareSubject, shareShowcase: profile.shareShowcase });
   set({ phase: 'signed-in', profile, error: null });
@@ -244,6 +259,15 @@ async function guarded(fn: () => Promise<void>) {
   } finally {
     set({ busy: false });
   }
+}
+
+/** Sign in with Google. In a browser this goes to Google and comes back signed in. */
+export async function signInWithGoogle() {
+  await guarded(async () => {
+    const b = await loadBackend();
+    const user = await b.signInWithGoogle(redirectTo());
+    if (user) await enterAccount(b, user); // a stand-in backend signs in on the spot
+  });
 }
 
 export async function signUp(emailRaw: string, password: string) {

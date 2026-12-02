@@ -7,7 +7,7 @@ import { dayKey, formatClock, formatDuration, spokenDuration, MIN } from '../lib
 import { todayMs } from '../lib/stats';
 import { ROOMS, friendPresence } from '../data/friendsSim';
 import { useFriendRows } from '../cloud/useFriendRows';
-import { Bar, DemoBadge, FriendAvatar, ProgressRing, StateBadge, SubjectDot, Toggle } from '../components/bits';
+import { Bar, FriendAvatar, ProgressRing, StateBadge, SubjectDot, Toggle } from '../components/bits';
 import { Icon } from '../components/Icon';
 import { Bee } from '../components/Bee';
 import { ConfirmDialog, Dialog } from '../components/Dialog';
@@ -198,7 +198,6 @@ export default function Session() {
           <h3 id="with-h" className="card-title">
             {live ? 'Friends studying now' : 'Studying alongside'}
           </h3>
-          {!live && <DemoBadge>Simulated</DemoBadge>}
         </div>
         {live ? (
           liveStudying.length === 0 ? (

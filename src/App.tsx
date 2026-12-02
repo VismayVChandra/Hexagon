@@ -1,13 +1,13 @@
 import { useEffect, useRef } from 'react';
 import { HashRouter, Link, NavLink, Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import { dismissSummary, heartbeat, initStore, isDemoMode, removeDemoData, resolveAway, startFresh, updateSettings, useStore, watchOtherTabs } from './store/store';
+import { dismissSummary, heartbeat, initStore, resolveAway, startFresh, updateSettings, useStore, watchOtherTabs } from './store/store';
 import { useApplyTheme, useResolvedTheme } from './lib/theme';
 import { initCloud } from './cloud/cloud';
 import { analytics, setAnalyticsEnabled } from './cloud/analytics';
-import { dismissToast, showToast, useNow, useToasts } from './hooks/hooks';
+import { dismissToast, useNow, useToasts } from './hooks/hooks';
 import { awayInfo, computeView } from './lib/timer';
 import { MIN, dayKey, formatClock, formatDuration, formatTimeOfDay } from './lib/time';
-import { comebackWanted, needsWelcome } from './lib/onboarding';
+import { comebackWanted } from './lib/onboarding';
 import { Icon, Logo } from './components/Icon';
 import { Dialog } from './components/Dialog';
 import { AmbientHost } from './components/AmbientHost';
@@ -196,22 +196,6 @@ function Shell() {
       </nav>
 
       <main id="main" ref={mainRef} tabIndex={-1} className="main">
-        {isDemoMode(data) && !inSession && (
-          <div className="demo-strip" role="note">
-            <span className="badge badge-demo">Demo</span>
-            <p>Sample data to explore. Your first session, subject or exam starts a fresh space of your own.</p>
-            <button
-              type="button"
-              className="link-btn"
-              onClick={() => {
-                removeDemoData();
-                showToast('Sample data cleared. This is your own fresh space now.', 'info');
-              }}
-            >
-              Start fresh now
-            </button>
-          </div>
-        )}
         {persistFailed && (
           <div className="banner banner-warn" role="alert">
             <Icon name="alert" />
@@ -366,10 +350,8 @@ function Gate() {
       </Splash>
     );
   }
-  // First launch: the welcome comes first. After a few days away: one warm screen, once a day, never a count of missed days.
-  const welcome = needsWelcome(data);
-  if (welcome && loc.pathname !== '/welcome') return <Navigate to="/welcome" replace />;
-  if (!welcome && loc.pathname === '/' && comebackWanted(data, Date.now(), comebackShownToday())) return <Navigate to="/back" replace />;
+  // After a few days away: one warm screen, once a day, never a count of missed days.
+  if (loc.pathname === '/' && comebackWanted(data, Date.now(), comebackShownToday())) return <Navigate to="/back" replace />;
 
   return (
     <Routes>

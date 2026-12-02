@@ -101,6 +101,8 @@ export interface CloudBackend {
   /** Create an account. If the project requires email confirmation, resolves to 'confirm-email' and sends the link. */
   signUp(email: string, password: string, redirectTo: string): Promise<SignUpResult>;
   signIn(email: string, password: string): Promise<CloudUser>;
+  /** Sign in with a Google account. In a browser this leaves the page for Google and comes back signed in (resolves to null); a stand-in may sign in on the spot. */
+  signInWithGoogle(redirectTo: string): Promise<CloudUser | null>;
   resendConfirmation(email: string, redirectTo: string): Promise<void>;
   sendPasswordReset(email: string, redirectTo: string): Promise<void>;
   /** Sign in with tokens from an email link (confirmation or password reset). */

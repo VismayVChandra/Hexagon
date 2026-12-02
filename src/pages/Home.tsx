@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { updateSettings, useStore } from '../store/store';
 import { useInstall, useNow } from '../hooks/hooks';
-import { AdminLink, UsageNotice } from '../components/AdminLink';
+import { AdminLink } from '../components/AdminLink';
 import { AccountPrompt, PresencePrompt } from '../components/AccountCard';
 import { SubjectTiles } from '../components/Courses';
 import { NotifyPrompt } from '../components/AlertSettings';
@@ -130,7 +130,6 @@ export default function Home() {
         <AccountPrompt />
         <PresencePrompt />
         <NotifyPrompt />
-        <UsageNotice />
       </div>
 
       <Link to="/friends" className="card strip friends-strip">
