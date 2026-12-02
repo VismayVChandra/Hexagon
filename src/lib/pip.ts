@@ -60,7 +60,7 @@ export function pipSay(c: PipContext): PipLine | null {
 
   switch (page) {
     case '': {
-      if (!c.hasSubjects) return { pose: 'waving', text: pick(['Add your subjects and I’ll keep you company.', 'Tell me what you’re studying and we’ll begin.'], c.variant) };
+      if (!c.hasSubjects) return { pose: 'waving', text: pick(['Tap the big button. Five minutes fills your first honey cell.', 'Ready when you are: your first honey cell is five minutes away.'], c.variant) };
       if (c.realSessions === 0) return { pose: 'waving', text: pick(['Tap a subject below. Five minutes fills your first honey cell.', 'Your first cell is five minutes away. Tap a subject to start.'], c.variant) };
       if (c.questsToCollect > 0) return { pose: 'cheering', text: `You have ${c.questsToCollect} quest ${c.questsToCollect === 1 ? 'reward' : 'rewards'} waiting. Tap ${c.questsToCollect === 1 ? 'it' : 'them'} on Home to collect the honey.` };
       if (goalReached) return { pose: 'cheering', text: `Daily goal done${nameBit(c.name)}! Anything more is a bonus.` };

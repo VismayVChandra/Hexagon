@@ -7,7 +7,7 @@ const say = (patch: Partial<PipContext>) => pipSay({ ...base, ...patch });
 
 describe('Pip on Home', () => {
   it('asks for subjects first, then for a first session', () => {
-    expect(say({ hasSubjects: false })?.text).toMatch(/subjects|studying/i);
+    expect(say({ hasSubjects: false })?.text).toMatch(/five minutes|first honey cell/i);
     expect(say({ realSessions: 0 })?.text).toMatch(/five minutes|first cell/i);
   });
 

@@ -11,6 +11,8 @@ import { LeagueCard } from '../components/LeagueCard';
 import { ShopCard } from '../components/ShopCard';
 import { QuestsCard } from '../components/QuestsCard';
 import { RecapCard } from '../components/RecapCard';
+import { FirstRunHero } from '../components/FirstRunHero';
+import { isOnboarded } from '../lib/onboarding';
 import { homeInstallWanted } from '../lib/comeback';
 import { Bee, type BeePose } from '../components/Bee';
 import { HiveMini, MINI_CELLS } from '../components/HiveMini';
@@ -65,6 +67,9 @@ export default function Home() {
   const nStudying = studyingNow.filter((r) => r.state === 'studying').length;
   const miniFilled = hive.inCurrent === 0 ? 0 : Math.max(1, Math.round((hive.inCurrent / COMB_CAPACITY) * MINI_CELLS));
 
+  // Someone who hasn't done anything yet gets one clear thing to do instead of an empty dashboard.
+  const fresh = !isOnboarded(data);
+
   const showInstall = homeInstallWanted({ realSessions: sessions.filter((s) => !s.demo).length, standalone: install.standalone, canPrompt: install.canPrompt, ios: install.ios, installDismissed: settings.installHintDismissed });
 
   return (
@@ -82,32 +87,36 @@ export default function Home() {
         </Link>
       </header>
 
-      <section className="card today-card" aria-label="Today’s progress">
-        <HexRing value={dailyGoal > 0 ? todayStudied / dailyGoal : 0} pose={pose} label={ringLabel} />
-        <div className="today-copy">
-          <p className="eyebrow">Today</p>
-          <p className="today-num num">{formatDuration(todayStudied)}</p>
-          <p className="muted small">{goalReached ? `Goal reached · ${formatDuration(dailyGoal)}` : `of your ${formatDuration(dailyGoal)} goal · ${pct}%`}</p>
-          <div className="today-badges">
-            {streak.days > 0 && (
-              <span className="tag tag-honey">
-                <Icon name="flame" size={14} /> {streak.days} {streak.days === 1 ? 'day' : 'days'}
+      {fresh ? (
+        <FirstRunHero />
+      ) : (
+        <section className="card today-card" aria-label="Today’s progress">
+          <HexRing value={dailyGoal > 0 ? todayStudied / dailyGoal : 0} pose={pose} label={ringLabel} />
+          <div className="today-copy">
+            <p className="eyebrow">Today</p>
+            <p className="today-num num">{formatDuration(todayStudied)}</p>
+            <p className="muted small">{goalReached ? `Goal reached · ${formatDuration(dailyGoal)}` : `of your ${formatDuration(dailyGoal)} goal · ${pct}%`}</p>
+            <div className="today-badges">
+              {streak.days > 0 && (
+                <span className="tag tag-honey">
+                  <Icon name="flame" size={14} /> {streak.days} {streak.days === 1 ? 'day' : 'days'}
+                </span>
+              )}
+              {freezes.freezes > 0 && (
+                <span className="tag tag-ice" title="A streak freeze covers a missed day for you. You earn one for every 24 honey cells.">
+                  <span aria-hidden="true">❄</span> {freezes.freezes} {freezes.freezes === 1 ? 'freeze' : 'freezes'}
+                </span>
+              )}
+              <span className="tag tag-green">
+                {hive.cells} {hive.cells === 1 ? 'cell' : 'cells'}
               </span>
-            )}
-            {freezes.freezes > 0 && (
-              <span className="tag tag-ice" title="A streak freeze covers a missed day for you. You earn one for every 24 honey cells.">
-                <span aria-hidden="true">❄</span> {freezes.freezes} {freezes.freezes === 1 ? 'freeze' : 'freezes'}
-              </span>
-            )}
-            <span className="tag tag-green">
-              {hive.cells} {hive.cells === 1 ? 'cell' : 'cells'}
-            </span>
+            </div>
+            {freezes.savedYesterday && <p className="small streak-saved">A freeze covered yesterday, so your streak is safe. Study today to keep it.</p>}
           </div>
-          {freezes.savedYesterday && <p className="small streak-saved">A freeze covered yesterday, so your streak is safe. Study today to keep it.</p>}
-        </div>
-      </section>
+        </section>
+      )}
 
-      <SubjectTiles today={today} />
+      {!fresh && <SubjectTiles today={today} />}
 
       <RecapCard />
 

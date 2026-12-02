@@ -58,3 +58,8 @@ export function comebackWanted(d: AppData, now: number, shownToday: boolean): bo
   const away = daysAway(d, now);
   return away != null && away >= 2;
 }
+
+/** The subjects a quick start creates: the ones picked, or a plain "Study" so nobody is stopped for not picking. */
+export function quickStartSubjects(picked: string[]): string[] {
+  return picked.length > 0 ? picked : ['Study'];
+}

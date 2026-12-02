@@ -6646,3 +6646,30 @@ a.card:active,
   position: relative;
   flex: none;
 }
+
+/* ---------- first screen for a new visitor ---------- */
+.first-run {
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  padding: 26px 20px 20px;
+  border-color: color-mix(in srgb, var(--honey) 55%, var(--line));
+  background: linear-gradient(170deg, color-mix(in srgb, var(--honey) 16%, var(--surface)) 0%, var(--surface) 60%);
+}
+.first-run-pip {
+  display: grid;
+  place-items: center;
+}
+.first-run-title {
+  margin: 4px 0 0;
+  font-family: var(--serif);
+  font-size: 1.85rem;
+  line-height: 1.12;
+}
+.first-run-sub {
+  margin: 0 0 8px;
+  max-width: 28ch;
+}
+.first-run-aside {
+  margin: 4px 0 0;
+}
