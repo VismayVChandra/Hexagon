@@ -53,9 +53,9 @@ export default function Progress() {
   const activeDays = [...dayTotals.values()].filter((ms) => ms >= MIN).length;
   const avgPerDay = total / Math.max(1, spanDays);
 
-  const streak = currentStreak(sessions, now);
-  const freezeInfo = streakState(sessions, now);
-  const best = longestStreak(sessions);
+  const streak = currentStreak(sessions, now, data.shop.freezeBuys);
+  const freezeInfo = streakState(sessions, now, data.shop.freezeBuys);
+  const best = longestStreak(sessions, data.shop.freezeBuys);
   const week = weekMs(sessions, now);
   const cells = useMemo(() => calendarCells(sessions, now, 12), [sessions, now]);
   const insights = useMemo(() => focusInsights(filtered), [filtered]);

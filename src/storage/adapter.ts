@@ -4,6 +4,7 @@ import { DEFAULT_SETTINGS } from '../data/seed';
 import { migrateCarId } from '../data/cars';
 import { parseSkin } from '../lib/skins';
 import { parseSetups, sanitizeRaceCars } from '../lib/setup';
+import { sanitizeShop } from '../lib/shop';
 
 /**
  * Storage boundary. The app only talks to this interface, so swapping localStorage
@@ -217,7 +218,7 @@ export function parseAppData(raw: unknown): AppData | null {
     .filter((g, i, all) => all.findIndex((o) => o.carId === g.carId) === i);
   const builds: Record<string, number> = {};
   if (isObj(raw.builds)) for (const [k, v] of Object.entries(raw.builds)) if (isNum(v) && v > 0) builds[migrateCarId(k)] = (builds[migrateCarId(k)] ?? 0) + v;
-  return { version: 1, settings: sanitizeSettings(raw.settings), subjects, sessions, exams, friends, active: sanitizeActive(raw.active), garage, builds };
+  return { version: 1, settings: sanitizeSettings(raw.settings), subjects, sessions, exams, friends, active: sanitizeActive(raw.active), garage, builds, shop: sanitizeShop(raw.shop) };
 }
 
 export class LocalStorageAdapter implements StudyStorage {

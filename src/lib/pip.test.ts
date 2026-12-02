@@ -59,7 +59,7 @@ describe('Pip on other pages', () => {
   });
 
   it('stays quiet on pages that need attention or have their own mascot', () => {
-    for (const route of ['/session', '/done', '/welcome', '/back', '/admin']) {
+    for (const route of ['/session', '/done', '/welcome', '/back', '/admin', '/shop']) {
       expect(pipHiddenOn(route)).toBe(true);
       expect(say({ route })).toBeNull();
     }

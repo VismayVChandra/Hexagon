@@ -1,5 +1,7 @@
 import { useId } from 'react';
 import { BEE_BACK, BEE_BODY, BEE_DEFS } from './beeArt';
+import { Face, Hat } from './outfits';
+import { useStore } from '../store/store';
 
 /** Gradient and clip ids must be unique per drawing: a copy inside a hidden element (the header on Home) would otherwise break every other bee. */
 const scoped = (markup: string, uid: string) => markup.replace(/hx(Bg|Glow|Honey|Clip)/g, `hx$1${uid}`);
@@ -89,7 +91,7 @@ function Mouth({ pose }: { pose: BeePose }) {
 }
 
 /** Arms, confetti, a flame or sleepy z's: whatever the pose adds around the hexagon. */
-function Extras({ pose }: { pose: BeePose }) {
+function Extras({ pose, hat }: { pose: BeePose; hat: boolean }) {
   const hand = (cx: number, cy: number) => <circle cx={cx} cy={cy} r="17" fill={HONEY} stroke={INK} strokeWidth="9" />;
   if (pose === 'waving') {
     return (
@@ -121,7 +123,7 @@ function Extras({ pose }: { pose: BeePose }) {
       </>
     );
   }
-  if (pose === 'streak') {
+  if (pose === 'streak' && !hat) {
     return (
       <>
         <path d="M256 14 C274 44 292 58 278 88 C268 104 244 104 234 88 C222 64 246 52 256 14Z" fill="#E0702E" />
@@ -148,8 +150,11 @@ function Extras({ pose }: { pose: BeePose }) {
  * Pip, the Hexagon bee: the same honey-hexagon character as the app icon, with a face for each mood. Wings, antennae and body come from
  * scripts/logo.mjs (see beeArt.ts), so the mascot and the logo are always the same bee.
  */
-export function Bee({ pose = 'idle', size = 96, className }: { pose?: BeePose; size?: number; className?: string }) {
+export function Bee({ pose = 'idle', size = 96, className, outfit }: { pose?: BeePose; size?: number; className?: string; outfit?: { hat?: string; face?: string } }) {
   const uid = useId().replace(/\W/g, '');
+  // Pip wears what was bought and put on in the honey shop, unless a drawing (the shop's own previews) says otherwise.
+  const worn = useStore().data.shop.equipped;
+  const on = outfit ?? worn;
   return (
     <svg viewBox="36 20 440 450" width={size} height={size * (450 / 440)} role="img" aria-label={`Pip the bee, ${pose}`} className={className} style={{ flex: 'none', overflow: 'visible' }}>
       <g dangerouslySetInnerHTML={{ __html: scoped(BEE_DEFS, uid) }} />
@@ -157,7 +162,9 @@ export function Bee({ pose = 'idle', size = 96, className }: { pose?: BeePose; s
       <g dangerouslySetInnerHTML={{ __html: scoped(BEE_BODY, uid) }} />
       <Eyes pose={pose} />
       <Mouth pose={pose} />
-      <Extras pose={pose} />
+      <Extras pose={pose} hat={!!on.hat} />
+      <Face id={on.face} />
+      <Hat id={on.hat} />
     </svg>
   );
 }

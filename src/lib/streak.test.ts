@@ -102,3 +102,27 @@ describe('streak freezes', () => {
     expect(streakState(history, NOW)).toEqual(streakState([...history].reverse(), NOW));
   });
 });
+
+describe('freezes bought in the shop', () => {
+  // Studied 6 and 5 days ago (12 cells: nothing earned yet), missed 4 days ago, studied again on 3, 2 and 1.
+  const history = [...days([6, 5], 30), ...days([3, 2, 1], 30)];
+
+  it('cover a missed day if they were bought before it', () => {
+    const bought = [addDays(TODAY, -5)];
+    const s = streakState(history, NOW, bought);
+    expect(s.days).toBe(5);
+    expect(s.frozenDays).toEqual([addDays(TODAY, -4)]);
+  });
+
+  it('do nothing for a day that was already missed when they were bought', () => {
+    expect(streakState(history, NOW, [addDays(TODAY, -3)]).days).toBe(3);
+    expect(streakState(history, NOW).days).toBe(3);
+  });
+
+  it('never take the stock above two, and show up in the count', () => {
+    const s = streakState(days([2, 1], 30), NOW, [addDays(TODAY, -2), addDays(TODAY, -2), addDays(TODAY, -2)]);
+    expect(s.freezes).toBe(2);
+    expect(streakState(days([2, 1], 30), NOW, [addDays(TODAY, -1)]).freezes).toBe(1);
+  });
+});
+

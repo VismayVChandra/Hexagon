@@ -95,7 +95,7 @@ export function pipSay(c: PipContext): PipLine | null {
 }
 
 /** Pages where Pip is not shown at all: they need full attention or have their own mascot. */
-export const PIP_HIDDEN_ON = ['session', 'done', 'welcome', 'back', 'admin', 'race', 'duel'];
+export const PIP_HIDDEN_ON = ['session', 'done', 'welcome', 'back', 'admin', 'race', 'duel', 'shop'];
 
 export const pipHiddenOn = (route: string) => PIP_HIDDEN_ON.includes(route.split('?')[0].split('/')[1] ?? '');
 

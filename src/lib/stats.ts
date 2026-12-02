@@ -50,15 +50,15 @@ export function weekMs(sessions: StudySession[], now: number): number {
 
 /** Consecutive qualifying days ending today (or yesterday if today has not qualified yet). */
 /** Consecutive qualifying days ending today (or yesterday if today has not qualified yet), with streak freezes covering missed days. */
-export function currentStreak(sessions: StudySession[], now: number): { days: number; todayDone: boolean } {
-  const { days, todayDone } = streakState(sessions, now);
+export function currentStreak(sessions: StudySession[], now: number, boughtFreezeDays: string[] = []): { days: number; todayDone: boolean } {
+  const { days, todayDone } = streakState(sessions, now, boughtFreezeDays);
   return { days, todayDone };
 }
 
-export function longestStreak(sessions: StudySession[]): number {
+export function longestStreak(sessions: StudySession[], boughtFreezeDays: string[] = []): number {
   // Replayed up to the last session's day, so a streak that is over doesn't depend on when this is asked.
   const last = sessions.reduce((m, x) => Math.max(m, x.startedAt), 0);
-  return streakState(sessions, last || Date.now()).longest;
+  return streakState(sessions, last || Date.now(), boughtFreezeDays).longest;
 }
 
 export function subjectTotals(sessions: StudySession[]): { subjectId: string; ms: number; count: number }[] {

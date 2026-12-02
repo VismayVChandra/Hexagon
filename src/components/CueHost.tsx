@@ -202,7 +202,7 @@ export function CueHost() {
     const d = getState().data;
     const wanted = d.settings.notify && d.settings.notifyNudges;
     // Push reminders (a real notification on a closed phone) come first. When they're active the on-device reminder stands down, so nobody gets two.
-    void syncPush({ enabled: wanted, hour: d.settings.nudgeHour, name: d.settings.displayName, sessions: d.sessions }).then((pushed) =>
+    void syncPush({ enabled: wanted, hour: d.settings.nudgeHour, name: d.settings.displayName, sessions: d.sessions, freezeBuys: d.shop.freezeBuys }).then((pushed) =>
       syncNudges({ enabled: wanted && !pushed, hour: d.settings.nudgeHour, name: d.settings.displayName.trim(), sessions: d.sessions, exams: d.exams, subjectName: (id) => d.subjects.find((x) => x.id === id)?.name }),
     );
   }, [settings.notify, settings.notifyNudges, settings.nudgeHour, settings.displayName, realSessions, examCount]);

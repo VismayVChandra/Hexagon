@@ -37,7 +37,10 @@ export interface StreakState {
 
 const sessionDayKey = (s: StudySession) => dayKey(s.startedAt);
 
-export function streakState(sessions: StudySession[], now: number): StreakState {
+/** `boughtFreezeDays`: the day each streak freeze was bought in the shop (one entry per freeze). They join the stock that day, like earned ones. */
+export function streakState(sessions: StudySession[], now: number, boughtFreezeDays: string[] = []): StreakState {
+  const bought = new Map<string, number>();
+  for (const d of boughtFreezeDays) bought.set(d, (bought.get(d) ?? 0) + 1);
   const studied = new Map<string, number>();
   const timed = new Map<string, number>();
   for (const s of sessions) {
@@ -75,7 +78,7 @@ export function streakState(sessions: StudySession[], now: number): StreakState 
       // Focus earns freezes, after the day's study, ready for the days that follow.
       timedMs += timed.get(k) ?? 0;
       const totalEarned = Math.floor(timedMs / CELL_MS / FREEZE_EVERY_CELLS);
-      stock = Math.min(MAX_FREEZES, stock + (totalEarned - earned));
+      stock = Math.min(MAX_FREEZES, stock + (totalEarned - earned) + (bought.get(k) ?? 0));
       earned = totalEarned;
     }
   }
