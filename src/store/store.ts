@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import type { ActiveSession, AppData, Exam, FocusRating, Friend, PlanTask, RaceCars, Scene, SessionSummary, Settings, SetupMemory, StudySession, Subject, TimerConfig } from '../types';
 import { rememberSetup } from '../lib/setup';
 import { LocalStorageAdapter, MemoryAdapter, STORAGE_KEY, StorageError, parseAppData, type StudyStorage } from '../storage/adapter';
-import { createSeed, emptyData, SUBJECT_COLORS } from '../data/seed';
+import { emptyData, SUBJECT_COLORS } from '../data/seed';
 import { makeSimFriend } from '../data/friendsSim';
 import { uid } from '../lib/id';
 import { computeView, isAway, extendCountdown, pause, resume, skipBreak, stopAtLastSeen } from '../lib/timer';
@@ -131,7 +131,12 @@ export async function initStore(): Promise<void> {
   try {
     let data = await storage.load();
     if (data == null) {
-      data = createSeed();
+      // A brand-new visitor gets a clean app, not sample data: everything is there to look at, and the welcome comes when they first use something.
+      data = emptyData();
+      await storage.save(data).catch(() => set({ persistFailed: true }));
+    } else if (isDemoMode(data) || data.friends.length > 0) {
+      // Earlier versions started everyone on sample sessions and simulated friends. Clear them (anything the person made is kept).
+      data = stripDemo(data);
       await storage.save(data).catch(() => set({ persistFailed: true }));
     }
     set({ status: 'ready', data, away: detectAway(data, Date.now()) });

@@ -1,22 +1,30 @@
 import { useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { addSubject, getState, removeDemoData, saveExam, updateSettings, useStore } from '../store/store';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { addSubject, getState, saveExam, updateSettings, useStore } from '../store/store';
 import { showToast } from '../hooks/hooks';
 import { analytics } from '../cloud/analytics';
+import { useCloud } from '../cloud/cloud';
+import { cloudConfigured } from '../cloud/config';
 import { Bee } from '../components/Bee';
-import { HiveMini } from '../components/HiveMini';
-import { SkinPicker } from '../components/SkinPicker';
+import { CloudSignIn } from '../components/CloudSignIn';
 import { Icon } from '../components/Icon';
 import { PRESET_SUBJECTS, addCustomName, stepGoal, suggestDailyMin, toggleName } from '../lib/onboarding';
 import { dayKey, daysBetween, formatDuration, isValidDayKey, MIN } from '../lib/time';
 
-const STEPS = 4; // look, name, subjects, pace
+const STEPS = 4; // name, subjects, pace, sign in
 
-/** First run: a short welcome, then four quick questions. Everything can be skipped and changed later. */
+/**
+ * The welcome. It is not a gate in front of the app: people look around first, and this appears the first time they try to use something.
+ * Three quick questions (everything can be skipped), then a last card to sign in so their hive is safe and friends work. Their answers are saved
+ * before that card, so nothing is lost if they leave for Google and come back.
+ */
 export default function Welcome() {
   const { data } = useStore();
+  const cloud = useCloud();
   const navigate = useNavigate();
-  const [step, setStep] = useState(0);
+  const loc = useLocation();
+  const from = (loc.state as { from?: string } | null)?.from;
+  const [step, setStep] = useState(1);
   const [name, setName] = useState(data.settings.displayName);
   const [picked, setPicked] = useState<string[]>([]);
   const [adding, setAdding] = useState(false);
@@ -26,6 +34,7 @@ export default function Welcome() {
   const [examDate, setExamDate] = useState('');
   const [goal, setGoal] = useState(data.settings.dailyGoalMin);
   const goalTouched = useRef(false);
+  const committed = useRef(false);
 
   const today = dayKey(Date.now());
   const examValid = isValidDayKey(examDate) && examDate >= today;
@@ -33,6 +42,7 @@ export default function Welcome() {
   const examFor = picked.includes(examSubject) ? examSubject : (picked[0] ?? '');
   const first = name.trim();
   const choices = [...PRESET_SUBJECTS, ...picked.filter((p) => !PRESET_SUBJECTS.some((x) => x.toLowerCase() === p.toLowerCase()))];
+  const signedIn = cloud.phase === 'signed-in';
 
   function addOwn() {
     const r = addCustomName(picked, custom);
@@ -56,10 +66,10 @@ export default function Welcome() {
     setGoal((g) => stepGoal(g, dir));
   }
 
-  function finish() {
-    // The sample data goes once the student has told us something real. Their subjects replace it.
-    const toldUsSomething = first !== '' || picked.length > 0 || (examFor !== '' && examValid);
-    if (toldUsSomething) removeDemoData();
+  /** Save what they told us. Runs once, before the sign-in card. */
+  function commit() {
+    if (committed.current) return;
+    committed.current = true;
     const ids = new Map<string, string>();
     for (const n of picked) {
       const r = addSubject(n);
@@ -72,81 +82,50 @@ export default function Welcome() {
     // Make the first tap on Home land on the first subject.
     const firstId = [...ids.values()][0];
     if (firstId && getState().data.settings.lastSubjectId == null) updateSettings({ lastSubjectId: firstId });
+  }
+
+  function leave() {
     if (picked.length > 0) showToast('Your hive is ready. Tap a subject to start.');
-    navigate('/', { replace: true });
+    navigate(from && from !== '/welcome' ? from : '/', { replace: true });
   }
 
-  function alreadyHaveAccount() {
-    updateSettings({ onboarded: true });
-    analytics.track('welcome_done'); // they got past the welcome too, just by another door
-    navigate('/settings#account', { replace: true });
+  function toSignIn() {
+    commit();
+    setStep(4);
   }
 
-  const next = () => setStep((s) => Math.min(STEPS, s + 1));
-  const back = () => setStep((s) => Math.max(0, s - 1));
-
-  if (step === 0) {
-    return (
-      <div className="ob ob-welcome">
-        <div className="ob-hero">
-          <div className="ob-art">
-            <div className="ob-hive">
-              <HiveMini filled={9} width={240} golden={false} />
-            </div>
-            <div className="pip-float ob-bee">
-              <Bee pose="waving" size={130} />
-            </div>
-          </div>
-          <h1 className="ob-brand">Hexagon</h1>
-          <p className="ob-tagline">study, together and quietly.</p>
-          <p className="muted ob-lead">Every 5 focused minutes fills a honey cell. Watch your hive grow.</p>
-        </div>
-        <div className="ob-actions">
-          <button type="button" className="btn btn-primary btn-lg btn-block" onClick={next} autoFocus>
-            Get started
-          </button>
-          <button type="button" className="btn btn-quiet btn-block" onClick={alreadyHaveAccount}>
-            I already have an account
-          </button>
-        </div>
-      </div>
-    );
-  }
+  const next = () => (step >= 3 ? toSignIn() : setStep((s) => s + 1));
+  const back = () => (step === 1 ? navigate(from && from !== '/welcome' ? from : '/', { replace: true }) : setStep((s) => s - 1));
 
   const last = step === STEPS;
   return (
     <div className="ob">
       <div className="ob-top">
-        <button type="button" className="icon-btn" aria-label="Back" onClick={back}>
-          <Icon name="chevron" className="flip-x" />
-        </button>
+        {last ? (
+          <span className="ob-top-gap" aria-hidden="true" />
+        ) : (
+          <button type="button" className="icon-btn" aria-label="Back" onClick={back}>
+            <Icon name="chevron" className="flip-x" />
+          </button>
+        )}
         <div className="ob-steps" role="progressbar" aria-valuenow={step} aria-valuemin={1} aria-valuemax={STEPS} aria-label={`Step ${step} of ${STEPS}`}>
           {Array.from({ length: STEPS }, (_, i) => (
             <span key={i} className={i < step ? 'on' : ''} />
           ))}
         </div>
-        <button type="button" className="ob-skip" onClick={last ? finish : next}>
-          Skip
-        </button>
+        {last ? (
+          <span className="ob-top-gap" aria-hidden="true" />
+        ) : (
+          <button type="button" className="ob-skip" onClick={next}>
+            Skip
+          </button>
+        )}
       </div>
 
       {step === 1 && (
         <section className="ob-body" aria-labelledby="ob-h">
-          <h1 id="ob-h" className="ob-title">
-            How should Hexagon feel?
-          </h1>
-          <p className="muted">You can change this any time in Settings.</p>
-          <p id="ob-skin" className="sr-only">
-            Style
-          </p>
-          <SkinPicker labelledBy="ob-skin" />
-        </section>
-      )}
-
-      {step === 2 && (
-        <section className="ob-body" aria-labelledby="ob-h">
           <div className="ob-pip">
-            <Bee pose="idle" size={64} />
+            <Bee pose="waving" size={72} />
             <p className="ob-bubble">Hi! I’m Pip. I’ll keep you company.</p>
           </div>
           <h1 id="ob-h" className="ob-title">
@@ -157,10 +136,22 @@ export default function Welcome() {
             <input id="ob-name" autoComplete="given-name" maxLength={30} value={name} autoFocus onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && next()} />
           </div>
           <p className="muted small">Only you and friends you add see this.</p>
+          {cloudConfigured && (
+            <button
+              type="button"
+              className="link-btn"
+              onClick={() => {
+                commit();
+                setStep(4);
+              }}
+            >
+              I already have an account
+            </button>
+          )}
         </section>
       )}
 
-      {step === 3 && (
+      {step === 2 && (
         <section className="ob-body" aria-labelledby="ob-h">
           <h1 id="ob-h" className="ob-title">
             What are you studying{first ? `, ${first}` : ''}?
@@ -203,7 +194,7 @@ export default function Welcome() {
         </section>
       )}
 
-      {step === 4 && (
+      {step === 3 && (
         <section className="ob-body" aria-labelledby="ob-h">
           <h1 id="ob-h" className="ob-title">
             Pace yourself.
@@ -246,10 +237,41 @@ export default function Welcome() {
         </section>
       )}
 
+      {step === 4 && (
+        <section className="ob-body" aria-labelledby="ob-h">
+          <div className="ob-pip">
+            <Bee pose={signedIn ? 'cheering' : 'idle'} size={64} />
+            <p className="ob-bubble">{signedIn ? 'You’re in!' : 'Last thing!'}</p>
+          </div>
+          <h1 id="ob-h" className="ob-title">
+            {signedIn ? 'Your hive is safe.' : 'Keep your hive safe'}
+          </h1>
+          {signedIn ? (
+            <p className="muted">Your progress now follows you to any phone. Find your friend code under Friends to add your classmates.</p>
+          ) : cloudConfigured ? (
+            <>
+              <p className="muted">Sign in to save your progress on any device, add friends and join the weekly league.</p>
+              <CloudSignIn />
+              <p className="muted small">
+                By signing in you agree to the <a href="privacy.html" target="_blank" rel="noreferrer">privacy page</a>.
+              </p>
+            </>
+          ) : (
+            <p className="muted">Your hive is saved on this device.</p>
+          )}
+        </section>
+      )}
+
       <div className="ob-actions">
-        <button type="button" className={`btn btn-lg btn-block ${last ? 'btn-honey' : 'btn-primary'}`} onClick={last ? finish : next}>
-          {last ? 'Start my hive' : 'Continue'}
-        </button>
+        {last ? (
+          <button type="button" className={`btn btn-lg btn-block ${signedIn ? 'btn-honey' : 'btn-quiet'}`} onClick={leave}>
+            {signedIn ? 'Start my hive' : cloudConfigured ? 'Maybe later' : 'Start my hive'}
+          </button>
+        ) : (
+          <button type="button" className="btn btn-lg btn-block btn-primary" onClick={next}>
+            Continue
+          </button>
+        )}
       </div>
     </div>
   );

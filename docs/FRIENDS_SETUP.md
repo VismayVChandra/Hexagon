@@ -106,6 +106,18 @@ setup SQL" message and everything else keeps working.
   to moderate. There is deliberately no chat.
 - **Try it without Supabase:** in `?mockcloud=1`, sign up, add code `482913` (Ava), then tap her in the list.
 
+## 6. Sign in with Google (optional, a few minutes)
+
+The "Continue with Google" button is already in the app. It works as soon as Google is switched on in Supabase:
+
+1. In the [Google Cloud console](https://console.cloud.google.com/) create a project (or use one you have), open **APIs & Services → OAuth consent screen**, choose **External**, give the app a name (Hexagon), your email as the support email, and save. Publish it ("In production") so anyone can sign in, not only test users.
+2. Open **APIs & Services → Credentials → Create credentials → OAuth client ID**, choose **Web application**, and add this under **Authorised redirect URIs**: `https://<your-project-ref>.supabase.co/auth/v1/callback` (Supabase shows the exact address on its Google provider page).
+3. Copy the **Client ID** and **Client secret** Google gives you.
+4. In Supabase open **Authentication → Providers → Google**, switch it on and paste the Client ID and secret, then save.
+5. In Supabase **Authentication → URL Configuration**, make sure your live address (for example `https://hexagon-gilt.vercel.app`) is in **Redirect URLs**. It already is if email links work.
+
+Nothing else changes in the app. A Google sign-in creates the same kind of account as an email one (same friends, same dashboard row), and the name typed in the welcome becomes the friends name. If the button says Google sign-in "isn't switched on yet", step 4 isn't done.
+
 ## Keys: what is safe
 
 | Key | Where it lives | Safe in the app? |

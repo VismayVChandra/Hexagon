@@ -34,6 +34,7 @@ function wrap(e: unknown): CloudError {
   if (/password should be|weak password|password.*(short|least)/i.test(msg)) return new CloudError('Choose a longer password (at least 8 characters).', 'validation');
   if (/unable to validate email|invalid.*email/i.test(msg)) return new CloudError('That email address doesn’t look right.', 'validation');
   if (/not authorized|not allowed|not in.*(team|organi[sz]ation)/i.test(msg)) return new CloudError('This app’s email sender can only email approved addresses right now. The app’s owner needs to finish the email setup.', 'server');
+  if (/provider is not enabled|unsupported provider/i.test(msg)) return new CloudError('Google sign-in isn’t switched on yet. Use your email for now.', 'server');
   if (/error sending (confirmation|recovery|magic)/i.test(msg)) return new CloudError('We couldn’t send the email just now. Wait a minute and try again.', 'server');
   if (err?.status === 429 || /rate limit|too many/i.test(msg)) return new CloudError('Too many attempts. Please wait a few minutes and try again.', 'rate-limit');
   if (/failed to fetch|network|load failed/i.test(msg)) return new CloudError('Can’t reach the server. Check your connection and try again.', 'network');
@@ -81,6 +82,11 @@ export async function createSupabaseBackend(): Promise<CloudBackend> {
       const { data, error } = await sb.auth.signInWithPassword({ email, password });
       if (error) throw wrap(error);
       return userOf(data.user);
+    },
+    async signInWithGoogle(redirectTo) {
+      const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo } });
+      if (error) throw wrap(error);
+      return null; // the browser is on its way to Google, and comes back to the app signed in
     },
     async resendConfirmation(email, redirectTo) {
       const { error } = await sb.auth.resend({ type: 'signup', email, options: { emailRedirectTo: redirectTo } });

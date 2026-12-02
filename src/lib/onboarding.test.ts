@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GOAL_MAX, GOAL_MIN, addCustomName, comebackWanted, daysAway, needsWelcome, stepGoal, suggestDailyMin, toggleName } from './onboarding';
+import { GOAL_MAX, GOAL_MIN, addCustomName, comebackWanted, daysAway, isOnboarded, stepGoal, suggestDailyMin, toggleName } from './onboarding';
 import { emptyData, createSeed } from '../data/seed';
 import { dayKey } from './time';
 import type { AppData, StudySession } from '../types';
@@ -48,12 +48,13 @@ describe('subject picking', () => {
 });
 
 describe('welcome and come-back', () => {
-  it('welcomes only a new student who is still on the sample data', () => {
-    expect(needsWelcome(createSeed())).toBe(true);
-    const done = createSeed();
+  it('counts someone as welcomed once they finish it, or have clearly used the app', () => {
+    expect(isOnboarded(emptyData())).toBe(false); // a new visitor can look around, and gets the welcome when they first use something
+    const done = emptyData();
     done.settings.onboarded = true;
-    expect(needsWelcome(done)).toBe(false);
-    expect(needsWelcome(emptyData())).toBe(false); // an empty space is not first launch
+    expect(isOnboarded(done)).toBe(true);
+    expect(isOnboarded(withSessions([session(NOW - DAY)]))).toBe(true); // an older install that never saw the welcome
+    expect(isOnboarded(createSeed())).toBe(false); // sample data alone is not use
   });
 
   it('counts days away from real sessions only', () => {

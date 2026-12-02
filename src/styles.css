@@ -5903,3 +5903,34 @@ svg.comb-hive {
 .gf-card > p {
   margin: 0;
 }
+
+.ob-top-gap {
+  display: block;
+  width: 44px;
+  height: 44px;
+}
+
+.friend-code.is-blurred {
+  filter: blur(9px);
+  user-select: none;
+  pointer-events: none;
+}
+.btn-google {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.or-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+}
+.or-line::before,
+.or-line::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}

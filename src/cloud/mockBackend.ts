@@ -262,6 +262,15 @@ export function createMockBackend(): CloudBackend {
       save();
       return userOf(a);
     },
+    async signInWithGoogle() {
+      // Development stand-in: there is no Google here, so a made-up Google account is signed in on the spot.
+      await wait();
+      const email = 'google.student@example.com';
+      db.accounts[email] ??= { id: 'u-google', email, password: '', confirmed: true, profile: null, friendIds: [], wrongGuesses: 0 };
+      db.session = email;
+      save();
+      return userOf(db.accounts[email]);
+    },
     async resendConfirmation() {
       await wait();
     },
