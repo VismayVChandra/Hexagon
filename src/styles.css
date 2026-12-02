@@ -6673,3 +6673,112 @@ a.card:active,
 .first-run-aside {
   margin: 4px 0 0;
 }
+
+/* ---------- the class league (divisions) ---------- */
+.division-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.division-card p {
+  margin: 0;
+}
+.division-card .eyebrow {
+  margin: 0;
+}
+.division-title {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1.9rem;
+  line-height: 1.1;
+}
+.division-place {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--honey-ink);
+}
+.division-zone {
+  font-weight: 600;
+}
+.division-zone.is-up,
+.zone-note.is-up {
+  color: var(--primary-ink);
+}
+.division-zone.is-down,
+.zone-note.is-down {
+  color: var(--danger);
+}
+.division-board {
+  margin-top: 4px;
+}
+.zone-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 8px 8px 4px;
+}
+.zone-label-up {
+  color: var(--primary-ink);
+}
+.zone-label-down {
+  color: var(--danger);
+  margin-top: 6px;
+  border-top: 1px dashed var(--line-strong);
+}
+.league-row.zone-up {
+  background: color-mix(in srgb, var(--primary-soft) 70%, transparent);
+}
+.league-row.zone-down {
+  background: color-mix(in srgb, var(--danger-soft) 60%, transparent);
+}
+.league-row.is-me {
+  box-shadow: inset 0 0 0 2px var(--honey);
+}
+.division-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+.division-leave {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 6px;
+}
+.division-leave-link {
+  align-self: flex-start;
+  margin-top: 4px;
+}
+.league-result {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+  border-color: color-mix(in srgb, var(--honey) 55%, var(--line));
+  background: linear-gradient(170deg, color-mix(in srgb, var(--honey) 16%, var(--surface)) 0%, var(--surface) 70%);
+}
+.league-result.is-down {
+  border-color: var(--line-strong);
+  background: var(--surface);
+}
+.league-result-pip {
+  flex: none;
+}
+.league-result-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.league-result-text p {
+  margin: 0;
+}
+.league-result-title {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1.35rem;
+  line-height: 1.15;
+}

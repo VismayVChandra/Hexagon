@@ -16,7 +16,7 @@ import { parseAdminDetails } from './adminDetails';
 import { CARS } from '../data/cars';
 import { mulberry32 } from '../lib/id';
 import { demoWeekCells } from '../lib/league';
-import { CloudError, type AddFriendResult, type CloudBackend, type CloudProfile, type CloudUser, type FriendShowcase, type RemoteFriend } from './types';
+import { CloudError, type AddFriendResult, type CloudBackend, type CloudProfile, type CloudUser, type DivisionResult, type FriendShowcase, type RemoteFriend } from './types';
 
 const KEY = 'hexagon.mockcloud2';
 
@@ -46,11 +46,16 @@ interface Account {
   liked?: string[];
   /** What I published about my own hive and cars. */
   showcase?: { cells: number; cars: { id: string; at: number }[]; week?: { start: string; cells: number } };
+  /** Set once I have joined the class league. */
+  league?: { division: number };
 }
 interface Db {
   accounts: Record<string, Account>;
   session: string | null;
 }
+
+/** Pretend classmates for the class league. */
+const CLASSMATES = ['Riya', 'Arjun', 'Meera', 'Kabir', 'Isha', 'Dev', 'Anaya', 'Rohan', 'Tara', 'Vikram', 'Nisha', 'Aarav', 'Zoya', 'Kunal', 'Diya', 'Sameer', 'Pooja'];
 
 const PEOPLE: Person[] = [
   { friendshipId: 'f-ava', id: 'u-ava', name: 'Ava', code: '482913', state: 'studying', subject: 'Organic chemistry', sessionMs: 41 * 60_000, roomId: 'quiet-library', cells: 412, cars: [{ id: 'bmw-x1', at: Date.now() - 2 * 86_400_000 }, { id: 'mahindra-thar', at: Date.now() - 6 * 86_400_000 }, { id: 'toyota-fortuner', at: Date.now() - 9 * 86_400_000 }, { id: 'maruti-swift', at: Date.now() - 14 * 86_400_000 }, { id: 'tata-nano', at: Date.now() - 20 * 86_400_000 }] },
@@ -130,6 +135,8 @@ function fakeStats(events: string[]): unknown {
       sharing_subject: Math.round(accountsTotal * 0.15),
       sharing_showcase: Math.round(accountsTotal * 0.85),
       showcase_published: Math.round(accountsTotal * 0.6),
+      league_members: Math.round(accountsTotal * 0.4),
+      league_active: Math.round(accountsTotal * 0.25),
       car_likes: Math.round(accountsTotal * 1.8),
       cars_liked: Math.round(accountsTotal * 0.9),
       cheers: Math.round(accountsTotal * 0.7),
@@ -364,6 +371,35 @@ export function createMockBackend(): CloudBackend {
       await wait(150);
       // The pretend friends have a steady, made-up week, so the table has something to show.
       return PEOPLE.filter((p) => a.friendIds.includes(p.id)).map((p) => ({ id: p.id, name: p.name, cells: demoWeekCells(p.id, Date.now()) }));
+    },
+    async joinLeague() {
+      const a = me();
+      await wait(150);
+      if (!a.profile) throw new CloudError('Create your profile first', 'validation');
+      a.league ??= { division: 0 };
+      save();
+    },
+    async leaveLeague() {
+      const a = me();
+      await wait(150);
+      delete a.league;
+      save();
+    },
+    async leagueState(week) {
+      const a = me();
+      await wait(200);
+      if (!a.league) return { joined: false, members: CLASSMATES.length };
+      const mates = CLASSMATES.map((name) => ({ id: `c-${name}`, name, cells: demoWeekCells(`c-${name}`, Date.now()), me: false }));
+      const group = [...mates, { id: a.id, name: a.profile?.displayName ?? 'You', cells: week.cells, me: true }].sort((x, y) => y.cells - x.cells);
+      // A dev stand-in for last week's result, so the celebration card can be seen: localStorage hexagon.mock.leagueLast = 'up' | 'down' | 'stay'.
+      let result: string | null = null;
+      try {
+        result = localStorage.getItem('hexagon.mock.leagueLast');
+      } catch {
+        /* optional */
+      }
+      const last: DivisionResult | null = result === 'up' || result === 'down' || result === 'stay' ? { week: week.start.replace(/\d\d$/, '01'), division: a.league.division, rank: result === 'up' ? 2 : result === 'down' ? 17 : 9, size: 18, result, cells: 31 } : null;
+      return { joined: true, division: a.league.division, week: week.start, pending: false, group, last };
     },
     async getFriendShowcase(friendId): Promise<FriendShowcase> {
       const a = me();

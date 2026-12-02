@@ -59,6 +59,10 @@ export interface AdminStats {
     sharingShowcase: number;
     /** Accounts whose app has actually sent a hive and cars. Fewer than sharing means some haven't updated yet. */
     showcasePublished: number;
+    /** Accounts that joined the class league. */
+    leagueMembers: number;
+    /** League members who filled at least one honey cell this week. */
+    leagueActive: number;
     carLikes: number;
     /** Different cars that at least one friend has liked. */
     carsLiked: number;
@@ -114,6 +118,8 @@ export function parseAdminStats(raw: unknown): AdminStats {
       sharingSubject: num(a.sharing_subject),
       sharingShowcase: num(a.sharing_showcase),
       showcasePublished: num(a.showcase_published),
+      leagueMembers: num(a.league_members),
+      leagueActive: num(a.league_active),
       carLikes: num(a.car_likes),
       carsLiked: num(a.cars_liked),
       cheers: num(a.cheers),

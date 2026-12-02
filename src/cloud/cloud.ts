@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { USE_MOCK, cloudConfigured } from './config';
-import { CloudError, type CheerKind, type CloudBackend, type CloudProfile, type CloudUser, type FriendShowcase, type LeagueEntry, type RemoteFriend } from './types';
+import { CloudError, type CheerKind, type CloudBackend, type CloudProfile, type CloudUser, type DivisionState, type FriendShowcase, type LeagueEntry, type RemoteFriend } from './types';
 import { cheerOf, showcaseFromData, showcaseKey } from '../lib/showcase';
 import { HEARTBEAT_MS, desiredPresence, normalizeFriendCode, type PresenceInputs } from './presence';
 import { isValidEmail, passwordProblem } from './validate';
@@ -12,6 +12,8 @@ import type { AdminDetails } from './adminDetails';
 import { getState as getMain, subscribe as subscribeMain, updateSettings } from '../store/store';
 import { showToast } from '../hooks/hooks';
 import { computeView } from '../lib/timer';
+import { weekCells } from '../lib/league';
+import { addDays, dayKey, weekStartKey } from '../lib/time';
 
 /**
  * Friends with a real account: email + password (Supabase Auth), so a student keeps their 6-digit code and friends when
@@ -39,6 +41,8 @@ export interface CloudState {
   pendingInvite: string | null;
   /** This account is the app's owner and can open the dashboard. */
   isAdmin: boolean;
+  /** My class-league standing, once the server has said (null until then, and when signed out). */
+  league: DivisionState | null;
 }
 
 const CACHE_KEY = 'hexagon.cloud.cache';
@@ -58,6 +62,7 @@ let state: CloudState = {
   lastSyncAt: null,
   pendingInvite: readInvite(),
   isAdmin: false,
+  league: null,
 };
 const listeners = new Set<() => void>();
 const set = (patch: Partial<CloudState>) => {
@@ -370,14 +375,14 @@ export async function signOut() {
     await b.clearPresence().catch(() => undefined);
     await b.signOut();
     clearCache();
-    set({ phase: 'signed-out', profile: null, friends: [], carLikes: {}, email: '', notice: null, isAdmin: false });
+    set({ phase: 'signed-out', profile: null, friends: [], carLikes: {}, email: '', notice: null, isAdmin: false, league: null });
   });
 }
 
 async function handleAccountLost(message?: string) {
   stopSync();
   clearCache();
-  set({ phase: 'signed-out', profile: null, friends: [], carLikes: {}, syncError: false, error: message ?? null, notice: null, isAdmin: false });
+  set({ phase: 'signed-out', profile: null, friends: [], carLikes: {}, syncError: false, error: message ?? null, notice: null, isAdmin: false, league: null });
 }
 
 /** Remove my name, code, friendships and status from the server, and sign out. (The email account itself can be reused.) */
@@ -389,7 +394,7 @@ export async function deleteCloudData() {
     await b.deleteMyData();
     await b.signOut();
     clearCache();
-    set({ phase: 'signed-out', profile: null, friends: [], carLikes: {}, email: '', notice: null, isAdmin: false });
+    set({ phase: 'signed-out', profile: null, friends: [], carLikes: {}, email: '', notice: null, isAdmin: false, league: null });
   });
 }
 
@@ -691,6 +696,73 @@ async function pushShowcase() {
   }
 }
 
+// ---------- the class league ----------
+
+let lastLeagueKey = '';
+let lastLeagueAt = 0;
+let leagueBusy = false;
+const LEAGUE_REFRESH_MS = 5 * 60_000;
+
+/** This week's and last week's honey from this device, which is what the league is sent. */
+function leagueInputs() {
+  const m = getMain().data;
+  const start = weekStartKey(dayKey(Date.now()));
+  const prevStart = addDays(start, -7);
+  return { week: { start, cells: weekCells(m.sessions, start) }, prev: { start: prevStart, cells: weekCells(m.sessions, prevStart) } };
+}
+
+/**
+ * Send my honey to the class league and take back my standing. Quietly does nothing unless I have joined (or have not been asked yet),
+ * and does nothing when nothing changed, unless `force` or the standing is getting old.
+ */
+export async function syncLeague(force = false): Promise<void> {
+  const b = backendRef;
+  if (!b || state.phase !== 'signed-in' || leagueBusy) return;
+  if (state.league && !state.league.joined && !force) return; // not in the league: nothing to send
+  const { week, prev } = leagueInputs();
+  const key = `${week.start}|${week.cells}|${prev.cells}`;
+  if (!force && key === lastLeagueKey && Date.now() - lastLeagueAt < LEAGUE_REFRESH_MS) return;
+  leagueBusy = true;
+  try {
+    const league = await b.leagueState(week, prev);
+    if (state.phase === 'signed-in') set({ league });
+    lastLeagueKey = key;
+    lastLeagueAt = Date.now();
+  } catch (e) {
+    if (e instanceof CloudError && e.kind === 'auth') void handleAccountLost(e.message);
+    // Otherwise try again in a few minutes (also when the setup SQL is older: the league just stays out of sight).
+    lastLeagueKey = key;
+    lastLeagueAt = Date.now();
+  } finally {
+    leagueBusy = false;
+  }
+}
+
+/** Join the class league (opt-in) and show the first group. */
+export async function joinClassLeague(): Promise<ActionResult> {
+  try {
+    const b = await loadBackend();
+    await b.joinLeague();
+    leagueBusy = false;
+    await syncLeague(true);
+    return state.league?.joined ? { ok: true } : { ok: false, error: 'Couldn’t open the league just now. Try again in a moment.' };
+  } catch (e) {
+    return { ok: false, error: messageOf(e) };
+  }
+}
+
+/** Leave the class league. Everything it held about me is deleted on the server. */
+export async function leaveClassLeague(): Promise<ActionResult> {
+  try {
+    const b = await loadBackend();
+    await b.leaveLeague();
+    set({ league: { joined: false, members: 0 } });
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: messageOf(e) };
+  }
+}
+
 function onLocalChange() {
   const m = getMain().data;
   const activeId = m.active?.id ?? null;
@@ -701,6 +773,7 @@ function onLocalChange() {
   prevActiveId = activeId;
   void pushSharing().then(() => pushPresence(false));
   void pushShowcase();
+  void syncLeague();
 }
 
 function startSync() {
@@ -709,6 +782,7 @@ function startSync() {
   void refresh();
   void pushSharing().then(() => pushPresence(true));
   void pushShowcase();
+  void syncLeague(true); // learns whether this account is in the class league
   pollTimer = window.setInterval(() => {
     if (document.visibilityState === 'visible') void refresh();
   }, POLL_MS);
@@ -716,6 +790,7 @@ function startSync() {
     if (document.visibilityState === 'visible') {
       void pushPresence(true);
       void pushShowcase(); // does nothing unless something changed, such as a new week starting
+      void syncLeague();
     }
   }, HEARTBEAT_MS);
   unsubMain = subscribeMain(onLocalChange);
@@ -741,6 +816,8 @@ function stopSync() {
   lastPresenceKey = '';
   lastShowcaseKey = '';
   lastShowcaseSharing = null;
+  lastLeagueKey = '';
+  lastLeagueAt = 0;
   presenceSet = false;
   finished = null;
 }

@@ -232,6 +232,7 @@ function Accounts({ s, d }: { s: AdminStats; d: AdminDetails | null }) {
         <Tile label="Profiles sent" value={a.showcasePublished} hint="Their app has shared a hive. Fewer than above means some haven’t updated yet." />
         <Tile label="Car likes" value={a.carLikes} hint={`on ${n(a.carsLiked)} different ${a.carsLiked === 1 ? 'car' : 'cars'}`} />
         <Tile label="Cheers" value={a.cheers} hint="Latest per pair of friends" />
+        <Tile label="In the class league" value={a.leagueMembers} hint={`${n(a.leagueActive)} filled a cell this week`} />
       </section>
       <section className="card" aria-labelledby="ac-days">
         <h2 id="ac-days" className="card-title">

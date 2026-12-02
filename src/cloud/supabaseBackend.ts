@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { CLOUD_KEY, CLOUD_URL } from './config';
 import { parseAdminStats } from './adminStats';
 import { parseAdminDetails } from './adminDetails';
+import { toDivisionState } from './divisionState';
 import { CloudError, type AddFriendResult, type CloudBackend, type CloudProfile, type CloudUser, type FriendShowcase, type PresenceUpdate, type ReceivedCheer, type RemoteFriend, type UserDataRead, type UserDataWrite } from './types';
 
 interface ProfileRow {
@@ -42,6 +43,7 @@ function wrap(e: unknown): CloudError {
   if (/not allowed/i.test(msg) && err?.code === 'P0001') return new CloudError('Only the app’s owner can open the dashboard.', 'validation');
   if (/admin_stats|admin_details|is_admin|log_event|set_visitor_name|save_push_state|push_subscriptions/i.test(msg) && /could not find the function|schema cache/i.test(msg)) return new CloudError('The dashboard needs the latest setup SQL. Run supabase/schema.sql again in Supabase.', 'server');
   if (/sync_get|sync_put|sync_delete|user_data/i.test(msg) && /could not find|schema cache|does not exist/i.test(msg)) return new CloudError('Syncing needs the latest setup SQL. The app’s owner needs to run supabase/schema.sql again in Supabase.', 'server');
+  if (/league_state|join_league|leave_league|league_members|league_entries|league_settle/i.test(msg) && /could not find|schema cache|does not exist/i.test(msg)) return new CloudError('The class league needs the latest setup SQL. The app’s owner needs to run supabase/schema.sql again in Supabase.', 'server');
   if (/showcase|car_likes|like_car|send_cheer|get_cheers|share_garage|get_league|week_cells|my_referrals/i.test(msg) && /could not find|schema cache|does not exist/i.test(msg)) return new CloudError('Friend profiles need the latest setup SQL. The app’s owner needs to run supabase/schema.sql again in Supabase.', 'server');
   if (/could not find the function|schema cache/i.test(msg)) return new CloudError('The friends database isn’t set up yet. The app’s owner needs to run the setup SQL in Supabase.', 'server');
   // Messages raised by our own SQL functions are already friendly (e.g. "Name must be 1 to 30 characters").
@@ -150,6 +152,18 @@ export async function createSupabaseBackend(): Promise<CloudBackend> {
     async getLeague(weekStart) {
       const rows = await run<{ friend_id: string; name: string; cells: number | string | null }[]>(sb.rpc('get_league', { p_week: weekStart }));
       return (rows ?? []).map((r) => ({ id: r.friend_id, name: r.name, cells: r.cells == null ? null : Number(r.cells) }));
+    },
+    async joinLeague() {
+      await run(sb.rpc('join_league'));
+    },
+    async leaveLeague() {
+      await run(sb.rpc('leave_league'));
+    },
+    async leagueState(week, prev) {
+      const r = await run<Record<string, unknown> | null>(
+        sb.rpc('league_state', { p_week: week.start, p_cells: Math.max(0, Math.round(week.cells)), p_prev_week: prev.start, p_prev_cells: Math.max(0, Math.round(prev.cells)) }),
+      );
+      return toDivisionState(r);
     },
     async getFriendShowcase(friendId) {
       const r = await run<{ name?: string; shared?: boolean; cells?: number | string; cars?: { id: string; at: number | string; likes: number | string; liked: boolean }[] }>(sb.rpc('get_friend_showcase', { p_friend: friendId }));

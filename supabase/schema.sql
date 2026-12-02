@@ -479,6 +479,8 @@ begin
       'sharing_subject',(select count(*) from public.profiles where share_subject),
       'sharing_showcase',(select count(*) from public.profiles where share_garage),
       'showcase_published',(select count(*) from public.showcase),
+      'league_members', (select count(*) from public.league_members),
+      'league_active',  (select count(distinct user_id) from public.league_entries where week_start >= to_char(date_trunc('week', now() at time zone 'utc'), 'YYYY-MM-DD') and cells > 0),
       'car_likes',      (select count(*) from public.car_likes),
       'cars_liked',     (select count(*) from (select distinct owner_id, car_id from public.car_likes) x),
       'cheers',         (select count(*) from public.cheers),
@@ -959,6 +961,180 @@ begin
      where f.status = 'accepted' and (f.requester = uid or f.addressee = uid) and p.share_garage;
 end $$;
 
+-- ---------------------------------------------------------------- the class league (divisions, promotion and demotion)
+--
+-- People who join are put in groups of up to 20 in the same division. For a week (Monday to Sunday) they race on honey cells.
+-- When the week closes, the top quarter of each group move up a division and the bottom quarter move down.
+--   * It is opt-in: nothing exists for you until you press Join, and Leave deletes everything.
+--   * What others in your group see: your name and your honey cells this week. Nothing about what you studied.
+--   * Honey cells come from the app on your phone (the same as the friends table), so this is a friendly class race, not a secure contest.
+--   * A week is settled lazily, the first time anyone opens the league after it has been over for six hours (UTC): no scheduled job needed.
+--   * Rules (keep in step with src/lib/division.ts): movers = 0 for a group under 3, else max(1, floor(size / 4)); the top movers go up
+--     only with at least 6 cells; the bottom movers go down; the first division can't go lower and the last can't go higher.
+--   * Someone who doesn't open the app in a week isn't in any group that week and keeps their division.
+
+create table if not exists public.league_members (
+  user_id   uuid primary key references public.profiles (id) on delete cascade,
+  division  integer not null default 0 check (division between 0 and 4),
+  joined_at timestamptz not null default now()
+);
+
+create table if not exists public.league_entries (
+  user_id    uuid not null references public.profiles (id) on delete cascade,
+  week_start text not null check (week_start ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'),
+  division   integer not null check (division between 0 and 4),
+  group_no   integer not null check (group_no >= 1),
+  cells      integer not null default 0 check (cells >= 0),
+  updated_at timestamptz not null default now(),
+  rank       integer,
+  size       integer,
+  result     text check (result is null or result in ('up', 'stay', 'down')),
+  primary key (user_id, week_start)
+);
+create index if not exists league_entries_group_idx on public.league_entries (week_start, division, group_no);
+
+alter table public.league_members enable row level security;
+alter table public.league_entries enable row level security;
+
+-- Internal: close every week that has been over for six hours. Safe to call again and again. Not callable from the app.
+create or replace function public.league_settle()
+returns void
+language plpgsql security definer set search_path = public as $$
+declare w record;
+begin
+  perform pg_advisory_xact_lock(884213);
+  for w in
+    select distinct week_start from public.league_entries
+     where result is null
+       and ((week_start::date + 7)::timestamp + interval '6 hours') <= (now() at time zone 'utc')
+     order by week_start
+  loop
+    with ranked as (
+      select e.user_id, e.division, e.cells,
+             row_number() over (partition by e.division, e.group_no order by e.cells desc, e.updated_at asc, e.user_id) as rk,
+             count(*)     over (partition by e.division, e.group_no) as n
+        from public.league_entries e
+       where e.week_start = w.week_start and e.result is null
+    ), outcome as (
+      select r.user_id, r.rk, r.n,
+             case
+               when r.n >= 3 and r.rk <= greatest(1, r.n / 4) and r.cells >= 6 and r.division < 4 then 'up'
+               when r.n >= 3 and r.rk > r.n - greatest(1, r.n / 4) and r.division > 0 then 'down'
+               else 'stay'
+             end as result
+        from ranked r
+    ), upd as (
+      update public.league_entries e
+         set result = o.result, rank = o.rk, size = o.n
+        from outcome o
+       where e.user_id = o.user_id and e.week_start = w.week_start
+      returning e.user_id, o.result
+    )
+    update public.league_members m
+       set division = least(4, greatest(0, m.division + case u.result when 'up' then 1 when 'down' then -1 else 0 end))
+      from upd u
+     where u.user_id = m.user_id;
+  end loop;
+end $$;
+
+-- Join the class league (first division). Needs a profile.
+create or replace function public.join_league()
+returns void
+language plpgsql security definer set search_path = public as $$
+declare uid uuid := auth.uid();
+begin
+  if uid is null then raise exception 'Not signed in'; end if;
+  if not exists (select 1 from public.profiles where id = uid) then raise exception 'Create your profile first'; end if;
+  insert into public.league_members (user_id) values (uid) on conflict do nothing;
+end $$;
+
+-- Leave the class league and delete everything it holds about me.
+create or replace function public.leave_league()
+returns void
+language plpgsql security definer set search_path = public as $$
+declare uid uuid := auth.uid();
+begin
+  if uid is null then raise exception 'Not signed in'; end if;
+  delete from public.league_entries where user_id = uid;
+  delete from public.league_members where user_id = uid;
+end $$;
+
+-- My league: settles any finished week, sends this week's honey (and last week's final count), and returns my group.
+-- p_week is this week's Monday (YYYY-MM-DD) and p_prev_week is the one before. Returns {"joined": false} if I haven't joined.
+-- "pending" is true while last week is still waiting to be settled: a new group is made as soon as it has been.
+create or replace function public.league_state(p_week text, p_cells integer, p_prev_week text default null, p_prev_cells integer default 0)
+returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+  uid     uuid := auth.uid();
+  mem     public.league_members;
+  mine    public.league_entries;
+  today   date := (now() at time zone 'utc')::date;
+  c       integer := least(greatest(coalesce(p_cells, 0), 0), 100000);
+  pc      integer := least(greatest(coalesce(p_prev_cells, 0), 0), 100000);
+  grp     integer;
+  pending boolean;
+begin
+  if uid is null then raise exception 'Not signed in'; end if;
+  select * into mem from public.league_members where user_id = uid;
+  if not found then
+    return jsonb_build_object('joined', false, 'members', (select count(*) from public.league_members));
+  end if;
+  if p_week is null or p_week !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' then raise exception 'Bad week'; end if;
+  if p_week::date < today - 8 or p_week::date > today + 1 or extract(isodow from p_week::date) <> 1 then raise exception 'Bad week'; end if;
+
+  perform public.league_settle();
+  select * into mem from public.league_members where user_id = uid; -- the division may have just changed
+
+  -- Last week's final count, until that week is settled.
+  if p_prev_week ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' then
+    update public.league_entries
+       set cells = pc, updated_at = now()
+     where user_id = uid and week_start = p_prev_week and result is null and cells <> pc;
+  end if;
+
+  select exists (select 1 from public.league_entries where user_id = uid and week_start < p_week and result is null) into pending;
+  select * into mine from public.league_entries where user_id = uid and week_start = p_week;
+
+  if not found then
+    if not pending then
+      perform pg_advisory_xact_lock(884214);
+      select g.group_no into grp
+        from (select group_no, count(*) as n from public.league_entries
+               where week_start = p_week and division = mem.division group by group_no) g
+       where g.n < 20
+       order by g.n asc, g.group_no asc
+       limit 1;
+      if grp is null then
+        select coalesce(max(group_no), 0) + 1 into grp from public.league_entries where week_start = p_week and division = mem.division;
+      end if;
+      insert into public.league_entries (user_id, week_start, division, group_no, cells)
+      values (uid, p_week, mem.division, grp, c)
+      on conflict (user_id, week_start) do nothing;
+      select * into mine from public.league_entries where user_id = uid and week_start = p_week;
+    end if;
+  elsif mine.result is null and mine.cells <> c then
+    update public.league_entries set cells = c, updated_at = now() where user_id = uid and week_start = p_week;
+  end if;
+
+  return jsonb_build_object(
+    'joined', true,
+    'division', coalesce(mine.division, mem.division),
+    'week', p_week,
+    'pending', coalesce(pending, false) and mine.user_id is null,
+    'group', case when mine.user_id is null then null else (
+        select coalesce(jsonb_agg(jsonb_build_object('id', e.user_id, 'name', p.display_name, 'cells', e.cells, 'me', e.user_id = uid)
+                                  order by e.cells desc, e.updated_at asc, e.user_id), '[]'::jsonb)
+          from public.league_entries e
+          join public.profiles p on p.id = e.user_id
+         where e.week_start = p_week and e.division = mine.division and e.group_no = mine.group_no) end,
+    'last', (select jsonb_build_object('week', e.week_start, 'division', e.division, 'rank', e.rank, 'size', e.size, 'result', e.result, 'cells', e.cells)
+               from public.league_entries e
+              where e.user_id = uid and e.result is not null
+              order by e.week_start desc
+              limit 1));
+end $$;
+
 -- A friend's profile: name, honey count and built cars with like counts. {"shared": false} if they keep it private.
 create or replace function public.get_friend_showcase(p_friend uuid)
 returns jsonb
@@ -1122,6 +1298,11 @@ revoke execute on function public.like_car(uuid, text, boolean)                 
 revoke execute on function public.my_car_likes()                                  from public, anon;
 revoke execute on function public.send_cheer(uuid, text)                          from public, anon;
 revoke execute on function public.get_cheers()                                    from public, anon;
+revoke all on public.league_members, public.league_entries from anon, authenticated;
+revoke execute on function public.league_settle()                                 from public, anon, authenticated;
+revoke execute on function public.join_league()                                   from public, anon;
+revoke execute on function public.leave_league()                                  from public, anon;
+revoke execute on function public.league_state(text, integer, text, integer)      from public, anon;
 grant execute on function public.set_showcase_sharing(boolean)                    to authenticated;
 grant execute on function public.set_showcase(integer, jsonb, text, integer)        to authenticated;
 grant execute on function public.get_league(text)                                  to authenticated;
@@ -1130,6 +1311,9 @@ grant execute on function public.like_car(uuid, text, boolean)                  
 grant execute on function public.my_car_likes()                                   to authenticated;
 grant execute on function public.send_cheer(uuid, text)                           to authenticated;
 grant execute on function public.get_cheers()                                     to authenticated;
+grant execute on function public.join_league()                                    to authenticated;
+grant execute on function public.leave_league()                                   to authenticated;
+grant execute on function public.league_state(text, integer, text, integer)       to authenticated;
 
 -- ---------------------------------------------------------------- make yourself the owner (run once, separately)
 -- Replace the address with the email of the account you sign in with, then run just this statement.
