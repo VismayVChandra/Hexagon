@@ -188,6 +188,8 @@ export interface Settings {
   /** The timer and scene last used for each subject (by subject id). Stays on this device. */
   lastSetups: Record<string, SetupMemory>;
   installHintDismissed: boolean;
+  /** Show Pip, the bee companion, with short tips and cheers on each page. On by default. */
+  pip: boolean;
   /** Privacy: send anonymous usage counts (opens, sessions started) so the app's owner can see what is used. On by default, with a note on Home. */
   analytics: boolean;
   analyticsNoticeDismissed: boolean;

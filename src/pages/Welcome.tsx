@@ -5,18 +5,28 @@ import { showToast } from '../hooks/hooks';
 import { analytics } from '../cloud/analytics';
 import { useCloud } from '../cloud/cloud';
 import { cloudConfigured } from '../cloud/config';
-import { Bee } from '../components/Bee';
+import { CARS } from '../data/cars';
+import { SUBJECT_COLORS } from '../data/seed';
+import { Bee, type BeePose } from '../components/Bee';
+import { CarPhoto } from '../components/CarPhoto';
 import { CloudSignIn } from '../components/CloudSignIn';
+import { HiveMini } from '../components/HiveMini';
+import { HoldCell } from '../components/HoldCell';
 import { Icon } from '../components/Icon';
+import { FIRST_SESSION_MIN } from '../lib/setup';
 import { PRESET_SUBJECTS, addCustomName, stepGoal, suggestDailyMin, toggleName } from '../lib/onboarding';
 import { dayKey, daysBetween, formatDuration, isValidDayKey, MIN } from '../lib/time';
+import type { SetupMemory } from '../types';
 
-const STEPS = 4; // name, subjects, pace, sign in
+const STEPS = 5; // name, subjects, pace, first cell, sign in
+
+/** Cars offered as a first build: the quick Starter tier. */
+const STARTERS = CARS.filter((c) => c.tier === 1).slice(0, 4);
 
 /**
  * The welcome. It is not a gate in front of the app: people look around first, and this appears the first time they try to use something.
- * Three quick questions (everything can be skipped), then a last card to sign in so their hive is safe and friends work. Their answers are saved
- * before that card, so nothing is lost if they leave for Google and come back.
+ * Pip reacts to every answer. Three quick questions (everything can be skipped), a moment to fill a first honey cell by holding it and pick a
+ * first car, then a last card to sign in. Answers are saved before that card, so nothing is lost if someone leaves for Google and comes back.
  */
 export default function Welcome() {
   const { data } = useStore();
@@ -33,6 +43,8 @@ export default function Welcome() {
   const [examSubject, setExamSubject] = useState('');
   const [examDate, setExamDate] = useState('');
   const [goal, setGoal] = useState(data.settings.dailyGoalMin);
+  const [filled, setFilled] = useState(false);
+  const [carPick, setCarPick] = useState<string>();
   const goalTouched = useRef(false);
   const committed = useRef(false);
 
@@ -43,6 +55,7 @@ export default function Welcome() {
   const first = name.trim();
   const choices = [...PRESET_SUBJECTS, ...picked.filter((p) => !PRESET_SUBJECTS.some((x) => x.toLowerCase() === p.toLowerCase()))];
   const signedIn = cloud.phase === 'signed-in';
+  const goalCells = Math.round(goal / 5);
 
   function addOwn() {
     const r = addCustomName(picked, custom);
@@ -66,6 +79,29 @@ export default function Welcome() {
     setGoal((g) => stepGoal(g, dir));
   }
 
+  /** What Pip says for the step you are on, reacting to what you have done there. */
+  function pipSays(): { pose: BeePose; text: string } {
+    if (step === 1) return first ? { pose: 'cheering', text: `Nice to meet you, ${first}!` } : { pose: 'waving', text: 'Hi! I’m Pip. I’ll keep you company.' };
+    if (step === 2) {
+      if (picked.length === 0) return { pose: 'idle', text: 'Pick what you’re studying. Tap as many as you like.' };
+      if (picked.length === 1) return { pose: 'cheering', text: `${picked[0]}. Good start!` };
+      if (picked.length >= 6) return { pose: 'cheering', text: `${picked.length} subjects! Start with the ones due soonest.` };
+      return { pose: 'cheering', text: `${picked.length} subjects${first ? `, ${first}` : ''}. A busy week ahead!` };
+    }
+    if (step === 3) {
+      if (examDays != null && examDays <= 7) return { pose: 'focused', text: 'That’s close! Let’s make a plan.' };
+      if (goal <= 30) return { pose: 'idle', text: 'Small and steady wins.' };
+      if (goal <= 120) return { pose: 'cheering', text: 'A solid daily goal. I like it.' };
+      return { pose: 'streak', text: 'Ambitious! I believe in you.' };
+    }
+    if (step === 4) {
+      if (!filled) return { pose: 'waving', text: 'Try it: press and hold the hexagon to fill your first honey cell.' };
+      if (carPick) return { pose: 'celebrating', text: 'Great pick! A little from every session builds it.' };
+      return { pose: 'celebrating', text: `That’s one cell! In the app, ${FIRST_SESSION_MIN} focused minutes fill one for real.` };
+    }
+    return signedIn ? { pose: 'cheering', text: 'You’re in!' } : { pose: 'idle', text: 'Last thing!' };
+  }
+
   /** Save what they told us. Runs once, before the sign-in card. */
   function commit() {
     if (committed.current) return;
@@ -77,7 +113,10 @@ export default function Welcome() {
     }
     const subjectId = ids.get(examFor);
     if (subjectId && examValid) saveExam({ subjectId, date: examDate, notes: '', targetHours: 10 });
-    updateSettings({ onboarded: true, displayName: first.slice(0, 30), dailyGoalMin: goal });
+    // Their first car: each subject starts with a short first session that builds it.
+    const lastSetups: Record<string, SetupMemory> = {};
+    if (carPick) for (const id of ids.values()) lastSetups[id] = { config: { mode: 'countdown', targetMin: FIRST_SESSION_MIN }, scene: 'car', carId: carPick };
+    updateSettings({ onboarded: true, displayName: first.slice(0, 30), dailyGoalMin: goal, ...(carPick ? { lastSetups } : {}) });
     analytics.track('welcome_done');
     analytics.setName(first);
     // Make the first tap on Home land on the first subject.
@@ -92,13 +131,14 @@ export default function Welcome() {
 
   function toSignIn() {
     commit();
-    setStep(4);
+    setStep(STEPS);
   }
 
-  const next = () => (step >= 3 ? toSignIn() : setStep((s) => s + 1));
+  const next = () => (step >= STEPS - 1 ? toSignIn() : setStep((s) => s + 1));
   const back = () => (step === 1 ? navigate(from && from !== '/welcome' ? from : '/', { replace: true }) : setStep((s) => s - 1));
 
   const last = step === STEPS;
+  const say = pipSays();
   return (
     <div className="ob">
       <div className="ob-top">
@@ -123,12 +163,15 @@ export default function Welcome() {
         )}
       </div>
 
+      <div className="ob-pip" aria-live="polite">
+        <Bee pose={say.pose} size={step === 1 ? 72 : 60} />
+        <p key={say.text} className="ob-bubble pop-in">
+          {say.text}
+        </p>
+      </div>
+
       {step === 1 && (
         <section className="ob-body" aria-labelledby="ob-h">
-          <div className="ob-pip">
-            <Bee pose="waving" size={72} />
-            <p className="ob-bubble">Hi! I’m Pip. I’ll keep you company.</p>
-          </div>
           <h1 id="ob-h" className="ob-title">
             What should I call you?
           </h1>
@@ -143,7 +186,7 @@ export default function Welcome() {
               className="link-btn"
               onClick={() => {
                 commit();
-                setStep(4);
+                setStep(STEPS);
               }}
             >
               I already have an account
@@ -189,9 +232,20 @@ export default function Welcome() {
               )}
             </div>
           )}
-          <p className="muted small ob-count" role="status">
-            {picked.length === 0 ? 'Nothing picked yet. You can add subjects later.' : `${picked.length} selected · change anytime`}
-          </p>
+          {picked.length > 0 ? (
+            <ul className="ob-tiles" aria-label="Your subject tiles">
+              {picked.map((p, i) => (
+                <li key={p} className="ob-tile pop-in">
+                  <span className="ob-tile-hex" style={{ background: SUBJECT_COLORS[i % SUBJECT_COLORS.length] }} aria-hidden="true" />
+                  <span>{p}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="muted small ob-count" role="status">
+              Nothing picked yet. You can add subjects later.
+            </p>
+          )}
         </section>
       )}
 
@@ -214,7 +268,7 @@ export default function Welcome() {
                 <label htmlFor="ob-exam">Exam date</label>
                 <input id="ob-exam" type="date" min={today} value={examDate} onChange={(e) => onExamDate(e.target.value)} />
               </div>
-              {examDays != null && <span className="tag tag-honey ob-tag">{examDays === 0 ? 'Today' : examDays === 1 ? 'Tomorrow' : `${examDays} days away`}</span>}
+              {examDays != null && <span className="tag tag-honey ob-tag pop-in">{examDays === 0 ? 'Today' : examDays === 1 ? 'Tomorrow' : `${examDays} days away`}</span>}
             </div>
           )}
           <div className="card ob-card ob-goal">
@@ -227,11 +281,15 @@ export default function Welcome() {
               </button>
               <div className="ob-goal-hex" role="status" aria-label={`Daily goal ${formatDuration(goal * MIN)}`}>
                 <span className="ob-goal-num num">{formatDuration(goal * MIN)}</span>
-                <span className="ob-goal-cells">{Math.round(goal / 5)} cells</span>
+                <span className="ob-goal-cells">{goalCells} cells</span>
               </div>
               <button type="button" className="ob-round" aria-label="More time" onClick={() => changeGoal(1)} disabled={goal >= 720}>
                 <Icon name="plus" size={22} />
               </button>
+            </div>
+            <div className="ob-preview">
+              <HiveMini filled={Math.max(1, Math.round((goalCells * 25) / 48))} width={150} golden={false} />
+              <p className="muted small">That’s how much of the hive you’d fill each day. Every 5 minutes is one cell.</p>
             </div>
             <p className="muted small">{examDays != null && examDays >= 0 && !goalTouched.current ? `Pip suggests ${formatDuration(suggestDailyMin(examDays) * MIN)} with an exam in ${examDays} ${examDays === 1 ? 'day' : 'days'}.` : 'A small, steady goal beats a big one. Change it any time.'}</p>
           </div>
@@ -240,10 +298,32 @@ export default function Welcome() {
 
       {step === 4 && (
         <section className="ob-body" aria-labelledby="ob-h">
-          <div className="ob-pip">
-            <Bee pose={signedIn ? 'cheering' : 'idle'} size={64} />
-            <p className="ob-bubble">{signedIn ? 'You’re in!' : 'Last thing!'}</p>
+          <h1 id="ob-h" className="ob-title">
+            Fill your first cell.
+          </h1>
+          <div className="ob-hold">
+            <HoldCell haptics={data.settings.haptics} onDone={() => setFilled(true)} />
           </div>
+          {filled && picked.length > 0 && (
+            <div className="ob-cars pop-in">
+              <p className="eyebrow">Pick your first car to build</p>
+              <div className="ob-car-row" role="radiogroup" aria-label="First car">
+                {STARTERS.map((c) => (
+                  <button key={c.id} type="button" role="radio" aria-checked={carPick === c.id} className={`ob-car${carPick === c.id ? ' is-on' : ''}`} onClick={() => setCarPick(c.id)}>
+                    <CarPhoto car={c} className="ob-car-img" />
+                    <span>{c.name}</span>
+                  </button>
+                ))}
+              </div>
+              <p className="muted small">Studying builds it. Your first session is only {FIRST_SESSION_MIN} minutes.</p>
+            </div>
+          )}
+          {!filled && <p className="muted small">It takes about two seconds. Let go early and it drains, just like losing focus.</p>}
+        </section>
+      )}
+
+      {step === 5 && (
+        <section className="ob-body" aria-labelledby="ob-h">
           <h1 id="ob-h" className="ob-title">
             {signedIn ? 'Your hive is safe.' : 'Keep your hive safe'}
           </h1>

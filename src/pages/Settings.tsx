@@ -126,6 +126,7 @@ export default function SettingsPage() {
         <h2 id="a11y-h" className="card-title">
           Accessibility
         </h2>
+        <Toggle id="s-pip" checked={settings.pip} onChange={(v) => updateSettings({ pip: v })} label="Pip, the bee companion" description="A small bee in the corner who gives a short tip or cheer on each page. Tap Pip for another. Pip stays quiet during a session." />
         <Toggle id="s-readable" checked={settings.readable} onChange={(v) => updateSettings({ readable: v })} label="Easier-to-read text" description="Uses Atkinson Hyperlegible, a typeface designed to be clear for low vision and dyslexia. Animations follow your device’s reduce-motion setting." />
       </section>
 

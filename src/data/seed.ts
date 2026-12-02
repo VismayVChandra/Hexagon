@@ -32,6 +32,7 @@ export const DEFAULT_SETTINGS: Settings = {
   installHintDismissed: false,
   analytics: true,
   analyticsNoticeDismissed: false,
+  pip: true,
   notify: false,
   notifyTimer: true,
   notifyRewards: true,
