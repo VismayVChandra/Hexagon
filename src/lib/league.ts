@@ -113,7 +113,9 @@ export interface BoardRow extends BoardEntry {
 export function board(me: { name: string; cells: number }, friends: BoardEntry[]): BoardRow[] {
   const all = [{ id: 'me', name: me.name, cells: me.cells, me: true }, ...friends.map((f) => ({ ...f, me: false }))];
   all.sort((a, b) => b.cells - a.cells || Number(b.me) - Number(a.me) || a.name.localeCompare(b.name));
-  return all.map((r, i) => ({ ...r, place: i > 0 && all[i - 1].cells === r.cells ? 0 : i + 1, league: leagueFor(r.cells).league })).map((r, i, arr) => ({ ...r, place: r.place || arr[i - 1].place }));
+  const rows: BoardRow[] = [];
+  all.forEach((r, i) => rows.push({ ...r, place: i > 0 && rows[i - 1].cells === r.cells ? rows[i - 1].place : i + 1, league: leagueFor(r.cells).league }));
+  return rows;
 }
 
 /** A steady made-up week for a simulated friend, so the table can be explored without an account. It grows through the week. */

@@ -41,7 +41,8 @@ export interface FriendShowcase {
 export interface LeagueEntry {
   id: string;
   name: string;
-  cells: number;
+  /** `null` when they have not published this week's honey yet (they need the latest version of the app). */
+  cells: number | null;
 }
 
 /** The quick, preset ways to cheer a friend on. No free text. */

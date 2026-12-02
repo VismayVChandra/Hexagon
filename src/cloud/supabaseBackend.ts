@@ -141,8 +141,8 @@ export async function createSupabaseBackend(): Promise<CloudBackend> {
       }
     },
     async getLeague(weekStart) {
-      const rows = await run<{ friend_id: string; name: string; cells: number | string }[]>(sb.rpc('get_league', { p_week: weekStart }));
-      return (rows ?? []).map((r) => ({ id: r.friend_id, name: r.name, cells: Number(r.cells) }));
+      const rows = await run<{ friend_id: string; name: string; cells: number | string | null }[]>(sb.rpc('get_league', { p_week: weekStart }));
+      return (rows ?? []).map((r) => ({ id: r.friend_id, name: r.name, cells: r.cells == null ? null : Number(r.cells) }));
     },
     async getFriendShowcase(friendId) {
       const r = await run<{ name?: string; shared?: boolean; cells?: number | string; cars?: { id: string; at: number | string; likes: number | string; liked: boolean }[] }>(sb.rpc('get_friend_showcase', { p_friend: friendId }));

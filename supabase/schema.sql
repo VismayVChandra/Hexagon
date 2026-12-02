@@ -649,6 +649,7 @@ end $$;
 
 -- The weekly league table: my friends who share their hive, and the honey they have filled in week p_week (its Monday).
 -- A friend whose last update was for another week has filled nothing this week as far as the app knows, so they show 0.
+-- A friend who has never published this week's honey (they have not opened the latest app yet) shows null, so it is not mistaken for 0.
 create or replace function public.get_league(p_week text)
 returns table (friend_id uuid, name text, cells integer)
 language plpgsql security definer stable set search_path = public as $$
@@ -657,7 +658,7 @@ begin
   if uid is null then raise exception 'Not signed in'; end if;
   return query
     select p.id, p.display_name,
-           case when s.week_start = p_week then s.week_cells else 0 end
+           case when s.week_start is null then null when s.week_start = p_week then s.week_cells else 0 end
       from public.friendships f
       join public.profiles p on p.id = case when f.requester = uid then f.addressee else f.requester end
       join public.showcase s on s.user_id = p.id
