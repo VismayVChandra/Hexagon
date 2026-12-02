@@ -225,6 +225,8 @@ export interface AppData {
   garage: GarageItem[];
   /** Focus time put into each unfinished car (milliseconds, by car id). */
   builds: Record<string, number>;
+  /** What was bought in the honey shop, and what Pip is wearing. */
+  shop: import('./lib/shop').ShopState;
 }
 
 export type FriendState = 'studying' | 'online' | 'finished' | 'offline';

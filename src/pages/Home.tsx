@@ -46,8 +46,9 @@ export default function Home() {
   const today = dayKey(now);
   const todayStudied = todayMs(sessions, now);
   const dailyGoal = settings.dailyGoalMin * MIN;
-  const streak = useMemo(() => currentStreak(sessions, now), [sessions, now]);
-  const freezes = useMemo(() => streakState(sessions, now), [sessions, now]);
+  const bought = data.shop.freezeBuys;
+  const streak = useMemo(() => currentStreak(sessions, now, bought), [sessions, now, bought]);
+  const freezes = useMemo(() => streakState(sessions, now, bought), [sessions, now, bought]);
   const hive = useMemo(() => hiveSummary(sessions), [sessions]);
   const name = settings.displayName.trim();
   const hour = new Date(now).getHours();

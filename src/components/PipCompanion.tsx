@@ -39,8 +39,8 @@ export function PipCompanion() {
 
   const today = dayKey(now);
   const real = data.sessions.filter((s) => !s.demo);
-  const streak = currentStreak(data.sessions, now);
-  const freeze = streakState(data.sessions, now);
+  const streak = currentStreak(data.sessions, now, data.shop.freezeBuys);
+  const freeze = streakState(data.sessions, now, data.shop.freezeBuys);
   const nextExam = [...data.exams].filter((e) => e.date >= today).sort((a, b) => a.date.localeCompare(b.date))[0];
   const line = hidden
     ? null

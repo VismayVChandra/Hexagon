@@ -1,6 +1,7 @@
 import type { AppData, Exam, GarageItem, Settings, StudySession, Subject } from '../types';
 import { DEFAULT_SETTINGS } from '../data/seed';
 import { parseAppData } from '../storage/adapter';
+import { mergeShops, sanitizeShop, type ShopState } from '../lib/shop';
 import { isDemoMode, stripDemo } from '../store/store';
 
 /**
@@ -27,6 +28,8 @@ export interface SyncDoc {
   exams: Exam[];
   garage: GarageItem[];
   builds: Record<string, number>;
+  /** Optional so documents saved before the shop existed still read. */
+  shop?: ShopState;
 }
 
 /** JSON with sorted keys and no undefined, so equal things always give equal text. */
@@ -60,6 +63,7 @@ function canon(d: SyncDoc): SyncDoc {
     exams: [...d.exams].sort(byId),
     garage: [...d.garage].sort((a, b) => (a.carId < b.carId ? -1 : a.carId > b.carId ? 1 : 0)),
     builds: d.builds,
+    shop: sanitizeShop(d.shop),
   };
 }
 
@@ -69,7 +73,7 @@ export function toSyncDoc(data: AppData): SyncDoc {
   const exams = data.exams.filter((e) => !e.demo);
   const used = new Set<string>([...sessions.map((s) => s.subjectId), ...exams.map((e) => e.subjectId)]);
   const subjects = data.subjects.filter((s) => !s.demo || used.has(s.id)).map((s) => ({ ...s, demo: undefined }));
-  return canon({ v: 1, settings: pickSettings(data.settings), subjects, sessions, exams, garage: data.garage, builds: data.builds });
+  return canon({ v: 1, settings: pickSettings(data.settings), subjects, sessions, exams, garage: data.garage, builds: data.builds, shop: data.shop });
 }
 
 /** A stable fingerprint of a document, used to tell whether anything changed. */
@@ -81,7 +85,7 @@ export function parseSyncDoc(raw: unknown): SyncDoc | null {
   const r = raw as Record<string, unknown>;
   const parsed = parseAppData({ version: 1, settings: r.settings, subjects: r.subjects, sessions: r.sessions, exams: r.exams, friends: [], garage: r.garage, builds: r.builds, active: null });
   if (!parsed) return null;
-  return canon({ v: 1, settings: pickSettings(parsed.settings), subjects: parsed.subjects.map((s) => ({ ...s, demo: undefined })), sessions: parsed.sessions, exams: parsed.exams, garage: parsed.garage, builds: parsed.builds });
+  return canon({ v: 1, settings: pickSettings(parsed.settings), subjects: parsed.subjects.map((s) => ({ ...s, demo: undefined })), sessions: parsed.sessions, exams: parsed.exams, garage: parsed.garage, builds: parsed.builds, shop: sanitizeShop(r.shop) });
 }
 
 export const isEmptyDoc = (d: SyncDoc | null): boolean => !d || (d.sessions.length === 0 && d.exams.length === 0 && d.subjects.length === 0 && d.garage.length === 0 && Object.keys(d.builds).length === 0);
@@ -206,7 +210,7 @@ export function mergeDocs(base: SyncDoc | null, local: SyncDoc, remote: SyncDoc 
     builds[car] = Math.max(l.builds[car] ?? 0, r.builds[car] ?? 0);
   }
 
-  return { doc: canon({ v: 1, settings: mergeSettings(b?.settings ?? null, l.settings, r.settings), subjects, sessions, exams, garage: [...garageMap.values()], builds }), remap: u.remap };
+  return { doc: canon({ v: 1, settings: mergeSettings(b?.settings ?? null, l.settings, r.settings), subjects, sessions, exams, garage: [...garageMap.values()], builds, shop: mergeShops(sanitizeShop(l.shop), sanitizeShop(r.shop)) }), remap: u.remap };
 }
 
 /**
@@ -228,5 +232,5 @@ export function applySyncDoc(local: AppData, doc: SyncDoc, remap: Record<string,
     if (mine) subjects.push(mine);
   }
   const sessions = [...doc.sessions].sort((a, b) => a.startedAt - b.startedAt || byId(a, b));
-  return { ...base, settings, subjects, sessions, exams: [...doc.exams], garage: [...doc.garage], builds: { ...doc.builds }, active };
+  return { ...base, settings, subjects, sessions, exams: [...doc.exams], garage: [...doc.garage], builds: { ...doc.builds }, shop: mergeShops(sanitizeShop(local.shop), sanitizeShop(doc.shop)), active };
 }

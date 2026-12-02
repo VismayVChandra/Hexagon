@@ -9,6 +9,7 @@ import { computeView, isAway, extendCountdown, pause, resume, skipBreak, stopAtL
 import { dayKey as dayKeyOf, isValidDayKey } from '../lib/time';
 import { currentStreak, longestStreak, todayMs, weekMs } from '../lib/stats';
 import { streakState } from '../lib/streak';
+import { buyFreeze, buyItem, equip, itemById, spareHoney, type ShopItem, type Slot } from '../lib/shop';
 import { GOLDEN_SESSION_MS, cellsFromMs, goldenDayKeys, rankFor, timedMs } from '../lib/hive';
 import { applyBuild, buildMs, carById } from '../data/cars';
 import { MIN } from '../lib/time';
@@ -400,9 +401,10 @@ export function finishSession(notes: string, focus?: FocusRating, now = Date.now
   const before = state.data.sessions;
   const after = [...before, session];
   const dailyGoalMs = state.data.settings.dailyGoalMin * MIN;
-  const prevStreak = currentStreak(before, now);
-  const streak = currentStreak(after, now);
-  const freezeEarned = streakState(after, now).freezes > streakState(before, now).freezes;
+  const bought = state.data.shop.freezeBuys;
+  const prevStreak = currentStreak(before, now, bought);
+  const streak = currentStreak(after, now, bought);
+  const freezeEarned = streakState(after, now, bought).freezes > streakState(before, now, bought).freezes;
   const today = todayMs(after, now);
 
   // Rewards: honey cells, bee rank, today's golden cell, and car progress. Only timed sessions earn them.
@@ -424,7 +426,7 @@ export function finishSession(notes: string, focus?: FocusRating, now = Date.now
     goalReached: todayMs(before, now) < dailyGoalMs && today >= dailyGoalMs,
     streakDays: streak.days,
     streakExtended: !prevStreak.todayDone && streak.todayDone,
-    newBestStreak: streak.days >= 2 && streak.days > longestStreak(before),
+    newBestStreak: streak.days >= 2 && streak.days > longestStreak(before, bought),
     freezeEarned: freezeEarned || undefined,
     weekMs: weekMs(after, now),
     weeklyGoalMs: state.data.settings.weeklyGoalMin * MIN,
@@ -612,4 +614,30 @@ export async function resetEverything() {
 
 export function exportJson(): string {
   return JSON.stringify(state.data, null, 2);
+}
+
+// ---------- the honey shop ----------
+
+/** Buy something for Pip. Spare honey is your earned cells minus what you've bought; the hive itself is never touched. */
+export function purchaseItem(id: string): Result<ShopItem> {
+  const r = buyItem(state.data.shop, id, spareHoney(state.data.sessions, state.data.shop));
+  if (!r.ok) return { ok: false, error: r.error };
+  mutate((d) => ({ ...d, shop: r.shop }));
+  return { ok: true, value: itemById(id) as ShopItem };
+}
+
+/** Buy a streak freeze. It joins your stock today (the stock holds two at most). */
+export function purchaseFreeze(): Result<null> {
+  const d = state.data;
+  const now = Date.now();
+  const stock = streakState(d.sessions, now, d.shop.freezeBuys).freezes;
+  const r = buyFreeze(d.shop, dayKeyOf(now), spareHoney(d.sessions, d.shop), stock);
+  if (!r.ok) return { ok: false, error: r.error };
+  mutate((x) => ({ ...x, shop: r.shop }));
+  return { ok: true, value: null };
+}
+
+/** Put something on Pip, or take it off (id = null). */
+export function wear(slot: Slot, id: string | null) {
+  mutate((d) => ({ ...d, shop: equip(d.shop, slot, id) }));
 }

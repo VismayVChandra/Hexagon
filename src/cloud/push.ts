@@ -34,6 +34,8 @@ export interface PushInputs {
   hour: number;
   name: string;
   sessions: StudySession[];
+  /** Days streak freezes were bought in the shop. */
+  freezeBuys?: string[];
 }
 
 export interface PushPayload {
@@ -53,7 +55,7 @@ export function pushState(i: PushInputs, now: number): Omit<PushPayload, 'endpoi
   const real = i.sessions.filter((s) => !s.demo);
   const timed = real.filter((s) => !s.manual && s.studiedMs >= 60_000);
   const last = timed.reduce((k, s) => (dayKey(s.endedAt) > k ? dayKey(s.endedAt) : k), '');
-  const st = streakState(real, now);
+  const st = streakState(real, now, i.freezeBuys ?? []);
   return { tzOffsetMin: new Date(now).getTimezoneOffset(), hour: Math.min(23, Math.max(0, Math.round(i.hour))), name: i.name.trim().slice(0, 30), streak: st.days, freezes: st.freezes, lastStudyDay: last };
 }
 

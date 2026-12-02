@@ -1,6 +1,7 @@
 import type { AppData, Exam, Friend, Settings, StudySession, Subject } from '../types';
 import { DAY, MIN, addDays, dayKey, parseDayKey } from '../lib/time';
 import { mulberry32 } from '../lib/id';
+import { emptyShop } from '../lib/shop';
 
 export const SUBJECT_COLORS = ['#4F8A6B', '#4A6FA5', '#C4694A', '#D4A02C', '#8E5C86', '#3F8F9A', '#C46A7D', '#6B7A8F'];
 
@@ -130,11 +131,12 @@ export function createSeed(now = Date.now()): AppData {
     active: null,
     garage: [],
     builds: {},
+    shop: emptyShop(),
   };
 }
 
 export function emptyData(): AppData {
-  return { version: 1, settings: { ...DEFAULT_SETTINGS }, subjects: [], sessions: [], exams: [], friends: [], active: null, garage: [], builds: {} };
+  return { version: 1, settings: { ...DEFAULT_SETTINGS }, subjects: [], sessions: [], exams: [], friends: [], active: null, garage: [], builds: {}, shop: emptyShop() };
 }
 
 export const PRESET_COUNTDOWNS = [25, 45, 60, 90];
