@@ -7,6 +7,7 @@ import { AccountPrompt, PresencePrompt } from '../components/AccountCard';
 import { SubjectTiles } from '../components/Courses';
 import { NotifyPrompt } from '../components/AlertSettings';
 import { CarOfDayCard } from '../components/CarOfDayCard';
+import { LeagueCard } from '../components/LeagueCard';
 import { Bee, type BeePose } from '../components/Bee';
 import { HiveMini, MINI_CELLS } from '../components/HiveMini';
 import { FriendAvatar } from '../components/bits';
@@ -94,6 +95,8 @@ export default function Home() {
       </section>
 
       <SubjectTiles today={today} />
+
+      <LeagueCard />
 
       <CarOfDayCard />
 

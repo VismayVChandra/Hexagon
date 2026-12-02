@@ -18,6 +18,16 @@ describe('what a friend can see', () => {
     expect(showcaseFromData(d).cells).toBe(6);
   });
 
+  it('says how much honey was filled this week, and which week that is', () => {
+    const lastWeek = session(60 * 60_000);
+    lastWeek.startedAt = NOW - 10 * 86_400_000;
+    const d = data({ sessions: [lastWeek, session(30 * 60_000), session(5 * 60 * 60_000, true)] });
+    const sh = showcaseFromData(d, NOW);
+    expect(sh.weekStart).toBe('2026-11-23');
+    expect(sh.weekCells).toBe(6);
+    expect(sh.cells).toBe(18);
+  });
+
   it('lists built cars newest first and skips cars that no longer exist', () => {
     const d = data({ garage: [{ carId: 'bmw-x1', at: 100 }, { carId: 'not-a-car', at: 300 }, { carId: 'tata-nano', at: 200 }] });
     expect(showcaseFromData(d).cars).toEqual([
@@ -27,10 +37,12 @@ describe('what a friend can see', () => {
   });
 
   it('has a key that changes only when there is something new to publish', () => {
-    const a = showcaseKey(true, { cells: 5, cars: [{ id: 'bmw-x1', at: 1 }] });
-    expect(showcaseKey(true, { cells: 5, cars: [{ id: 'bmw-x1', at: 99 }] })).toBe(a);
-    expect(showcaseKey(true, { cells: 6, cars: [{ id: 'bmw-x1', at: 1 }] })).not.toBe(a);
-    expect(showcaseKey(false, { cells: 5, cars: [{ id: 'bmw-x1', at: 1 }] })).not.toBe(a);
+    const a = showcaseKey(true, { cells: 5, weekStart: '2026-11-23', weekCells: 5, cars: [{ id: 'bmw-x1', at: 1 }] });
+    expect(showcaseKey(true, { cells: 5, weekStart: '2026-11-23', weekCells: 5, cars: [{ id: 'bmw-x1', at: 99 }] })).toBe(a);
+    expect(showcaseKey(true, { cells: 6, weekStart: '2026-11-23', weekCells: 5, cars: [{ id: 'bmw-x1', at: 1 }] })).not.toBe(a);
+    expect(showcaseKey(true, { cells: 5, weekStart: '2026-11-23', weekCells: 6, cars: [{ id: 'bmw-x1', at: 1 }] })).not.toBe(a);
+    expect(showcaseKey(true, { cells: 5, weekStart: '2026-11-30', weekCells: 5, cars: [{ id: 'bmw-x1', at: 1 }] })).not.toBe(a);
+    expect(showcaseKey(false, { cells: 5, weekStart: '2026-11-23', weekCells: 5, cars: [{ id: 'bmw-x1', at: 1 }] })).not.toBe(a);
   });
 });
 

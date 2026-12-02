@@ -21,6 +21,7 @@ import Friends from './pages/Friends';
 import Exams from './pages/Exams';
 import SettingsPage from './pages/Settings';
 import Garage from './pages/Garage';
+import League from './pages/League';
 import Race from './pages/Race';
 import CarOfDay from './pages/CarOfDay';
 import Duel from './pages/Duel';
@@ -387,6 +388,7 @@ function Gate() {
         <Route path="exams" element={<Exams />} />
         <Route path="settings" element={<SettingsPage />} />
         <Route path="garage" element={<Garage />} />
+        <Route path="league" element={<League />} />
         <Route path="race" element={<Race />} />
         <Route path="duel/:friendId/:carId" element={<Duel />} />
         <Route path="car" element={<CarOfDay />} />

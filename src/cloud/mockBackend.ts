@@ -13,6 +13,7 @@
  */
 import { parseAdminStats } from './adminStats';
 import { mulberry32 } from '../lib/id';
+import { demoWeekCells } from '../lib/league';
 import { CloudError, type AddFriendResult, type CloudBackend, type CloudProfile, type CloudUser, type FriendShowcase, type RemoteFriend } from './types';
 
 const KEY = 'hexagon.mockcloud2';
@@ -42,7 +43,7 @@ interface Account {
   /** Cars I've liked, as "ownerId:carId". */
   liked?: string[];
   /** What I published about my own hive and cars. */
-  showcase?: { cells: number; cars: { id: string; at: number }[] };
+  showcase?: { cells: number; cars: { id: string; at: number }[]; week?: { start: string; cells: number } };
 }
 interface Db {
   accounts: Record<string, Account>;
@@ -244,10 +245,16 @@ export function createMockBackend(): CloudBackend {
       if (!on) delete a.showcase;
       save();
     },
-    async setShowcase(cells, cars) {
+    async setShowcase(cells, cars, week) {
       const a = me();
-      if (a.profile?.shareShowcase !== false) a.showcase = { cells, cars };
+      if (a.profile?.shareShowcase !== false) a.showcase = { cells, cars, week };
       save();
+    },
+    async getLeague() {
+      const a = me();
+      await wait(150);
+      // The pretend friends have a steady, made-up week, so the table has something to show.
+      return PEOPLE.filter((p) => a.friendIds.includes(p.id)).map((p) => ({ id: p.id, name: p.name, cells: demoWeekCells(p.id, Date.now()) }));
     },
     async getFriendShowcase(friendId): Promise<FriendShowcase> {
       const a = me();

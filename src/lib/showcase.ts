@@ -3,25 +3,33 @@ import type { CheerKind, FriendShowcase } from '../cloud/types';
 import { CARS, carById } from '../data/cars';
 import { CELL_MS, COMB_CAPACITY, cellsFromMs, rankFor, timedMs } from './hive';
 import { hashString } from './id';
+import { weekCells } from './league';
+import { dayKey, weekStartKey } from './time';
 
-/** What a friend can see of me: my honey count and the cars I have built. Nothing about what I studied. */
+/** What a friend can see of me: my honey count (in all, and this week for the league) and the cars I have built. Nothing about what I studied. */
 export interface Showcase {
   cells: number;
+  /** Monday of the week `weekCells` is for (YYYY-MM-DD). */
+  weekStart: string;
+  /** Honey cells filled this week. */
+  weekCells: number;
   cars: { id: string; at: number }[];
 }
 
 /** Built from real sessions only, so sample data never reaches a friend. Newest car first. */
-export function showcaseFromData(d: AppData): Showcase {
-  const cells = cellsFromMs(timedMs(d.sessions.filter((s) => !s.demo)));
+export function showcaseFromData(d: AppData, now = Date.now()): Showcase {
+  const real = d.sessions.filter((s) => !s.demo);
+  const cells = cellsFromMs(timedMs(real));
+  const weekStart = weekStartKey(dayKey(now));
   const cars = [...d.garage]
     .filter((g) => !!carById(g.carId))
     .sort((a, b) => b.at - a.at)
     .map((g) => ({ id: g.carId, at: g.at }));
-  return { cells, cars };
+  return { cells, weekStart, weekCells: weekCells(real, weekStart), cars };
 }
 
 /** Changes whenever there is something new to publish. */
-export const showcaseKey = (on: boolean, s: Showcase) => `${on}|${s.cells}|${s.cars.map((c) => c.id).join(',')}`;
+export const showcaseKey = (on: boolean, s: Showcase) => `${on}|${s.cells}|${s.weekStart}|${s.weekCells}|${s.cars.map((c) => c.id).join(',')}`;
 
 /** The bee rank a honey count earns (12 cells is an hour of focus). */
 export const rankNameForCells = (cells: number) => rankFor(cells * CELL_MS).rank.name;
