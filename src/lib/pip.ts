@@ -94,3 +94,56 @@ export function pipSay(c: PipContext): PipLine | null {
 export const PIP_HIDDEN_ON = ['session', 'done', 'welcome', 'back', 'admin', 'race', 'duel'];
 
 export const pipHiddenOn = (route: string) => PIP_HIDDEN_ON.includes(route.split('?')[0].split('/')[1] ?? '');
+
+/** What the timer looks like at one moment, for spotting when something worth cheering has just happened. */
+export interface SessionMoment {
+  /** Focus time so far in this session (breaks excluded). */
+  studiedMs: number;
+  phase: 'focus' | 'break' | 'done';
+  /** Pomodoro block number, else 1. */
+  block: number;
+  /** 0 to 1 through a countdown or Pomodoro phase, null for a stopwatch. */
+  progress: number | null;
+  phaseLengthMs: number | null;
+  phaseRemainingMs: number | null;
+  /** Everything studied today, this session included. */
+  todayMs: number;
+}
+
+const CELL = 5 * 60_000;
+const GOLDEN = 25 * 60_000;
+
+/**
+ * Pip inside the timer: a short cheer at the moments that matter, found by comparing the previous moment with this one. It says
+ * nothing in between, so the screen stays calm. Returns null when nothing has just happened.
+ */
+export function sessionPip(prev: SessionMoment | null, cur: SessionMoment, name: string, goalMs: number): PipLine | null {
+  const who = name ? `, ${name}` : '';
+  // First look at this session: a send-off.
+  if (!prev) return cur.studiedMs < 10_000 && cur.phase === 'focus' ? { pose: 'waving', text: `Let’s go${who}. Phone face down, one thing at a time.` } : null;
+
+  if (cur.phase === 'done' && prev.phase !== 'done') return { pose: 'celebrating', text: `Time’s up${who}. That was real focus.` };
+  if (cur.phase === 'break' && prev.phase !== 'break') return { pose: 'cheering', text: 'Break time! Stretch, sip some water, rest your eyes.' };
+  if (cur.phase === 'focus' && prev.phase === 'break') return { pose: 'focused', text: cur.block > 1 ? `Back to it. Block ${cur.block}.` : 'Back to it.' };
+  if (cur.phase !== 'focus') return null;
+
+  if (prev.studiedMs < GOLDEN && cur.studiedMs >= GOLDEN) return { pose: 'celebrating', text: 'Golden cell! 25 focused minutes in one go.' };
+  if (goalMs > 0 && prev.todayMs < goalMs && cur.todayMs >= goalMs) return { pose: 'celebrating', text: `Daily goal reached${who}! Anything more is a bonus.` };
+
+  const cellsBefore = Math.floor(prev.studiedMs / CELL);
+  const cellsNow = Math.floor(cur.studiedMs / CELL);
+  if (cellsNow > cellsBefore) {
+    if (cellsNow === 1) return { pose: 'cheering', text: 'Your first honey cell! Five minutes of real focus.' };
+    if (cellsNow % 6 === 0) return { pose: 'streak', text: `${cellsNow} cells, ${cellsNow * 5} minutes. You’re on a roll.` };
+  }
+
+  const len = cur.phaseLengthMs;
+  if (cur.progress != null && prev.progress != null && len && len >= 20 * 60_000 && prev.progress < 0.5 && cur.progress >= 0.5) return { pose: 'idle', text: 'Halfway there. Keep going.' };
+  const left = cur.phaseRemainingMs;
+  const leftBefore = prev.phaseRemainingMs;
+  if (left != null && leftBefore != null && len && len >= 15 * 60_000) {
+    if (leftBefore > 5 * 60_000 && left <= 5 * 60_000) return { pose: 'focused', text: 'Five minutes left. Finish strong.' };
+    if (leftBefore > 60_000 && left <= 60_000) return { pose: 'cheering', text: 'One minute. Nearly there!' };
+  }
+  return null;
+}

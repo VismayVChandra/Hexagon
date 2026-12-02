@@ -18,6 +18,7 @@ import { debutClock } from '../lib/race';
 import { buildMs, carById } from '../data/cars';
 import { CELL_MS } from '../lib/hive';
 import { PlanCard, SoundCard } from '../components/SessionExtras';
+import { SessionPip } from '../components/SessionPip';
 
 function encouragement(studiedMs: number, todayTotal: number, goalMs: number, isBreak: boolean): string {
   if (isBreak) return 'Rest well. You’ve earned it.';
@@ -235,6 +236,12 @@ export default function Session() {
 
   return (
     <div className="page session">
+      <SessionPip
+        moment={{ studiedMs: view.studiedMs, phase: view.phase, block: view.block, progress: view.progress, phaseLengthMs: view.phaseLengthMs, phaseRemainingMs: view.phaseRemainingMs, todayMs: todayTotal }}
+        name={data.settings.displayName.trim()}
+        goalMs={goalMs}
+        enabled={data.settings.pip}
+      />
       <div className={`fm${isBreak ? ' is-break' : ''}${paused ? ' is-paused' : ''}`}>
         <div className="fm-top">
           <Link to="/" className="fm-icon" aria-label="Home. The timer keeps running.">
