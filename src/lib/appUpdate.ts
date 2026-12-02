@@ -28,10 +28,11 @@ export const UPDATE_CHECK_MS = 30 * 60_000;
 
 /** Start watching. Call once, with the page's service worker container and registration. */
 export function watchForUpdates(container: ServiceWorkerContainer, reg: ServiceWorkerRegistration) {
-  // The first install also changes the controller; only a change from one version to another is news.
-  const hadController = !!container.controller;
+  // The very first install also changes the controller; only a change from one version to another is news.
+  let controlled = !!container.controller;
   container.addEventListener('controllerchange', () => {
-    if (hadController) markUpdateReady();
+    if (controlled) markUpdateReady();
+    controlled = true;
   });
   const check = () => void reg.update().catch(() => undefined);
   window.setInterval(check, UPDATE_CHECK_MS);

@@ -157,6 +157,22 @@ This is what lets Hexagon send a real notification to a phone where the app is c
 
 **What is stored:** for each device that turns reminders on, the browser's push address, the hour, the first name, the streak, the number of streak freezes and the last day studied. Never what was studied. Turning reminders off in Settings, or "Delete my friends data", removes it. It is described on the privacy page.
 
+## 8. The class league (re-run `schema.sql`)
+
+The class league (divisions, groups of 20, promotion and demotion every Monday) lives in the same `supabase/schema.sql`. Re-run the whole file after updating the app; it is safe to run again. Nothing else to set up: a week is settled by the first person who opens the league six hours after it ends (Monday 06:00 UTC), so there is no scheduled job.
+
+- Honey for a week can't exceed 160 cells a day, non-stop focus since the week began, or a whole week; it can only grow about as fast as time passes. This keeps the table believable if someone fiddles with their phone.
+- The crash screen records an anonymous `app_error` event (at most one an hour per device), shown on the owner dashboard as "Crash screens". It needs the re-run to be recorded.
+- Tidy-up is automatic: usage events older than about 13 months are deleted, and so are league results older than about four months.
+
+### Changing the reminder secret (`CRON_SECRET`)
+
+Do this if the secret was ever shared or is short. Make a new one in PowerShell (it prints a random 40-character string), then:
+
+1. Supabase, Edge Functions, Secrets: replace `CRON_SECRET` with the new value.
+2. In the SQL editor, run `select cron.unschedule('hexagon-reminders');`, then create the schedule again from section 7 with the new secret in the `x-cron-secret` header.
+3. Test with the `Invoke-RestMethod` line from section 7. It should answer, not say "Not allowed".
+
 ## Keys: what is safe
 
 | Key | Where it lives | Safe in the app? |
