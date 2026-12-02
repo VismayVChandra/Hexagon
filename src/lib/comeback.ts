@@ -30,3 +30,11 @@ export function comeBackOffers(i: ComeBackInputs): ComeBackOffers {
     remind: !i.notify && !i.notifyDismissed && i.permission === 'default',
   };
 }
+
+/**
+ * The install card on Home waits until a student has finished a session of their own. Before that they have no reason to want the app
+ * on their home screen, and the first screens should be about starting. After that it stays until installed or dismissed.
+ */
+export function homeInstallWanted(i: Pick<ComeBackInputs, 'realSessions' | 'standalone' | 'canPrompt' | 'ios' | 'installDismissed'>): boolean {
+  return i.realSessions >= 1 && !i.standalone && !i.installDismissed && (i.canPrompt || i.ios);
+}

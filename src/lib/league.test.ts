@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { LEAGUES, board, daysLeftInWeek, demoWeekCells, leagueFor, movement, trimHistory, weekCells, weekHistory } from './league';
+import { carById } from '../data/cars';
+import { LEAGUES, bestCar, board, finalRival, daysLeftInWeek, demoWeekCells, leagueFor, movement, trimHistory, weekCells, weekHistory } from './league';
 import type { StudySession } from '../types';
 
 const MIN = 60_000;
@@ -107,5 +108,30 @@ describe('simulated friends', () => {
     expect(demoWeekCells('f1', NOW)).toBe(demoWeekCells('f1', NOW));
     const monday = new Date('2026-11-23T09:00:00').getTime();
     expect(demoWeekCells('f1', NOW)).toBeGreaterThan(demoWeekCells('f1', monday));
+  });
+});
+
+describe('the weekly Grand Final', () => {
+  it('gives a rival from the tier that matches the league', () => {
+    LEAGUES.forEach((l, i) => expect(finalRival('2026-11-23', l.id).tier).toBe(Math.min(6, i + 1)));
+  });
+
+  it('keeps the same champion all week and changes it from week to week', () => {
+    expect(finalRival('2026-11-23', 'gold').id).toBe(finalRival('2026-11-23', 'gold').id);
+    const weeks = ['2026-11-02', '2026-11-09', '2026-11-16', '2026-11-23', '2026-11-30', '2026-12-07', '2026-12-14', '2026-12-21'];
+    expect(new Set(weeks.map((w) => finalRival(w, 'silver').id)).size).toBeGreaterThan(1);
+  });
+
+  it('falls back to the lowest tier for an unknown league', () => {
+    expect(finalRival('2026-11-23', 'nonsense').tier).toBe(1);
+  });
+
+  it('enters your highest-tier car, the newest among equals', () => {
+    const nano = carById('tata-nano')!;
+    const porsche = carById('porsche-911')!;
+    const bmw = carById('bmw-x1')!;
+    expect(bestCar([])).toBeUndefined();
+    expect(bestCar([{ car: nano, at: 5 }, { car: porsche, at: 1 }])?.id).toBe(porsche.id);
+    expect(bestCar([{ car: bmw, at: 1 }, { car: carById('audi-q3')!, at: 9 }])?.id).toBe('audi-q3');
   });
 });

@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useLeague } from '../cloud/useLeague';
+import { GrandFinal } from '../components/GrandFinal';
 import { Icon } from '../components/Icon';
 import { DemoBadge, EmptyState, FriendAvatar } from '../components/bits';
 import { CELL_MS } from '../lib/hive';
@@ -58,6 +59,8 @@ export default function League() {
         <p className="small league-move">{moveText}</p>
         <p className="muted small">These are the same honey cells your hive counts: one for every 5 minutes of focus. Typed-in sessions don’t earn any. The league starts again every Monday.</p>
       </section>
+
+      <GrandFinal weekStart={weekStart} leagueId={league.id} leagueName={league.name} />
 
       <section className="card" aria-labelledby="lb-h">
         <div className="card-head">

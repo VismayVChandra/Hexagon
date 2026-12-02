@@ -1,6 +1,7 @@
 import type { StudySession } from '../types';
 import { CELL_MS } from './hive';
 import { hashString } from './id';
+import { CARS, type Car } from '../data/cars';
 import { addDays, dayKey, daysBetween, weekStartKey } from './time';
 
 /**
@@ -125,4 +126,22 @@ export function demoWeekCells(friendId: string, now: number): number {
   const pace = 4 + (hashString(friendId) % 14); // cells per day, 4 to 17
   const wobble = hashString(`${friendId}:${weekStartKey(today)}`) % 7;
   return Math.max(0, Math.round(pace * (dayIndex + 0.6) + wobble - 3));
+}
+
+/**
+ * The weekly Grand Final: your best car against that week's league champion. The champion is a car from the tier that matches your league
+ * (Seed meets a Starter, Hive master meets a Hypercar), so the rival gets tougher as your week gets better. Which car it is depends only on
+ * the week and the league, so it stays the same all week.
+ */
+export function finalRival(weekStart: string, leagueId: string): Car {
+  const idx = Math.max(0, LEAGUES.findIndex((l) => l.id === leagueId));
+  const tier = Math.min(6, idx + 1);
+  const pool = CARS.filter((c) => c.tier === tier);
+  const list = pool.length > 0 ? pool : CARS;
+  return list[hashString(`${weekStart}:${tier}`) % list.length];
+}
+
+/** The car to enter by default: the highest tier you have built, and the newest among those. */
+export function bestCar(owned: { car: Car; at: number }[]): Car | undefined {
+  return [...owned].sort((a, b) => b.car.tier - a.car.tier || b.at - a.at)[0]?.car;
 }
