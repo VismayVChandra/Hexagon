@@ -63,7 +63,10 @@ describe('the stories', () => {
       expect(words, `${id} story length`).toBeLessThanOrEqual(120);
       expect(s.facts, id).toHaveLength(3);
       for (const f of s.facts) expect(f.length, id).toBeGreaterThan(8);
-      expect(s.pill.length, id).toBeGreaterThan(20);
+      expect(s.pill.length, id).toBeGreaterThan(60);
+      expect(s.pill.length, id).toBeLessThan(200);
+      // two sentences: the story point, then the action
+      expect((s.pill.match(/[.!?](\s|$)/g) ?? []).length, id).toBeGreaterThanOrEqual(2);
     }
   });
 
