@@ -20,6 +20,8 @@ export interface RaceViewProps {
   tMs: number;
   /** Whether the clock is running (the view keeps it moving smoothly between updates). */
   running: boolean;
+  /** How many race milliseconds pass per real millisecond (1 unless the race is sped up). */
+  speed?: number;
   label?: string;
 }
 
@@ -49,9 +51,9 @@ function ribbon(pts: ReturnType<typeof trackPoints>, off0: number, off1: number,
   return new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0, side: THREE.DoubleSide }));
 }
 
-export default function RaceView({ carA, carB, seed, tMs, running, label }: RaceViewProps) {
+export default function RaceView({ carA, carB, seed, tMs, running, speed = 1, label }: RaceViewProps) {
   const hostRef = useRef<HTMLDivElement>(null);
-  const live = useRef({ tMs, running, anchor: performance.now() });
+  const live = useRef({ tMs, running, speed, anchor: performance.now() });
   // keep the clock smooth: when the parent reports a new time, the view continues from it
   const prev = useRef({ tMs, running });
   if (prev.current.tMs !== tMs || prev.current.running !== running) {
@@ -60,6 +62,7 @@ export default function RaceView({ carA, carB, seed, tMs, running, label }: Race
   }
   live.current.tMs = tMs;
   live.current.running = running;
+  live.current.speed = speed;
 
   useEffect(() => {
     const host = hostRef.current;
@@ -345,7 +348,7 @@ export default function RaceView({ carA, carB, seed, tMs, running, label }: Race
       last = now;
       clock += dt;
       const L = live.current;
-      const t = L.running && !reduce ? L.tMs + (now - L.anchor) : L.tMs;
+      const t = L.running && !reduce ? L.tMs + (now - L.anchor) * L.speed : L.tMs;
       const s = race.at(t);
       place(0, s.cars[0].dist, dt);
       place(1, s.cars[1].dist, dt);

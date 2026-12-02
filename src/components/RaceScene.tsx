@@ -13,9 +13,11 @@ export interface RaceSceneProps {
   /** Race clock in ms: the session's running time, or a plain clock on the Race page. */
   tMs: number;
   running: boolean;
+  /** Race milliseconds per real millisecond, when the race is sped up (the duel). */
+  speed?: number;
 }
 
-const ACCENT = ['#ffd34d', '#58c4aa'];
+export const ACCENT = ['#ffd34d', '#58c4aa'];
 
 function ordinal(n: number) {
   return n === 1 ? '1st' : '2nd';
@@ -113,7 +115,7 @@ export function RaceStrip({ carA, carB, seed, tMs }: { carA: Car; carB: Car; see
 }
 
 /** Two cars racing while you study. Falls back to a flat track where 3D isn't available. */
-export function RaceScene({ carA, carB, seed, tMs, running }: RaceSceneProps) {
+export function RaceScene({ carA, carB, seed, tMs, running, speed }: RaceSceneProps) {
   const race = useMemo(() => createRace(seed, carA, carB), [seed, carA, carB]);
   const s = race.at(tMs);
   const cars: [Car, Car] = [carA, carB];
@@ -128,7 +130,7 @@ export function RaceScene({ carA, carB, seed, tMs, running }: RaceSceneProps) {
     <div className="race-scene">
       <Guard fallback={flat}>
         <Suspense fallback={<div className="race-3d" aria-hidden="true" />}>
-          <RaceView carA={carA} carB={carB} seed={seed} tMs={tMs} running={running} />
+          <RaceView carA={carA} carB={carB} seed={seed} tMs={tMs} running={running} speed={speed} />
         </Suspense>
       </Guard>
       <Hud cars={cars} s={s} />

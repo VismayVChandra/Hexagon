@@ -1,12 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { cheerFriend, loadFriendShowcase, setCarLike } from '../cloud/cloud';
-import { useFriendRows } from '../cloud/useFriendRows';
-import type { CheerKind, FriendShowcase } from '../cloud/types';
-import { showToast, useNow } from '../hooks/hooks';
+import { cheerFriend, setCarLike } from '../cloud/cloud';
+import { useFriendShowcase } from '../cloud/useFriendShowcase';
+import type { CheerKind } from '../cloud/types';
+import { showToast } from '../hooks/hooks';
 import { carById } from '../data/cars';
 import { CELL_MS, rankFor } from '../lib/hive';
-import { CHEERS, demoShowcase, miniFillFromCells } from '../lib/showcase';
+import { CHEERS, miniFillFromCells } from '../lib/showcase';
 import { CarPhoto } from '../components/CarPhoto';
 import { DemoBadge, EmptyState, FriendAvatar } from '../components/bits';
 import { HiveMini } from '../components/HiveMini';
@@ -18,31 +18,9 @@ const STATE_TEXT = { studying: 'Studying now', online: 'Around', finished: 'Fini
 /** A friend's profile: their honey hive, the cars they have built (which you can like), and a one-tap cheer. */
 export default function FriendProfile() {
   const { id = '' } = useParams();
-  const now = useNow(true, 20_000);
-  const { live, rows } = useFriendRows(now);
-  const row = rows.find((r) => r.id === id);
-  const [profile, setProfile] = useState<FriendShowcase | null>(null);
-  const [error, setError] = useState<string>();
+  const { row, live, profile, error, setProfile } = useFriendShowcase(id);
   const [expanded, setExpanded] = useState(false);
   const [cooling, setCooling] = useState(false);
-  const rowName = row?.name;
-
-  useEffect(() => {
-    let cancelled = false;
-    setProfile(null);
-    setError(undefined);
-    if (!rowName) return;
-    if (!live) {
-      setProfile(demoShowcase(id, rowName, Date.now()));
-      return;
-    }
-    loadFriendShowcase(id)
-      .then((p) => !cancelled && setProfile(p))
-      .catch((e: unknown) => !cancelled && setError(e instanceof Error ? e.message : 'Couldn’t load this profile.'));
-    return () => {
-      cancelled = true;
-    };
-  }, [id, live, rowName]);
 
   const cars = useMemo(() => (profile?.cars ?? []).map((c) => ({ ...c, car: carById(c.id) })).filter((c) => !!c.car), [profile]);
   const shown = expanded ? cars : cars.slice(0, PREVIEW);
@@ -150,6 +128,9 @@ export default function FriendProfile() {
                         <small className="car-brand">{car!.brand}</small>
                         <strong>{car!.model}</strong>
                       </span>
+                      <Link to={`/duel/${encodeURIComponent(id)}/${encodeURIComponent(carId)}`} className="btn btn-secondary btn-sm fp-race" aria-label={`Race your car against ${row.name}’s ${car!.name}`}>
+                        <Icon name="flag" size={16} /> Race it
+                      </Link>
                       <button type="button" className={`fp-like${liked ? ' on' : ''}`} aria-pressed={liked} aria-label={`${liked ? 'Unlike' : 'Like'} ${car!.name}. ${likes} ${likes === 1 ? 'like' : 'likes'}.`} onClick={() => void toggleLike(carId, !liked)}>
                         <Icon name="heart" size={18} filled={liked} />
                         <span className="num">{likes}</span>
