@@ -1,110 +1,163 @@
+import { useId } from 'react';
+import { BEE_BACK, BEE_BODY, BEE_DEFS } from './beeArt';
+
+/** Gradient and clip ids must be unique per drawing: a copy inside a hidden element (the header on Home) would otherwise break every other bee. */
+const scoped = (markup: string, uid: string) => markup.replace(/hx(Bg|Glow|Honey|Clip)/g, `hx$1${uid}`);
+
 export type BeePose = 'idle' | 'waving' | 'cheering' | 'celebrating' | 'sleepy' | 'focused' | 'streak' | 'sad';
 
-/** Pip, the Hexagon bee. A small SVG mascot with eight poses; colours come from the theme tokens. */
+const INK = '#2B1A06';
+const HONEY = '#FFC933';
+const stroke = { fill: 'none', stroke: INK, strokeLinecap: 'round' as const };
+
+/** Little honey hexagons for a celebration. */
+const hexAt = (cx: number, cy: number, r: number) =>
+  Array.from({ length: 6 }, (_, i) => {
+    const a = -Math.PI / 2 + (i * Math.PI) / 3;
+    return `${Math.round(cx + r * Math.cos(a))},${Math.round(cy + r * Math.sin(a))}`;
+  }).join(' ');
+
+function Eyes({ pose }: { pose: BeePose }) {
+  const open = (
+    <>
+      <circle cx="214" cy="262" r="19" fill={INK} />
+      <circle cx="298" cy="262" r="19" fill={INK} />
+      <circle cx="220" cy="255" r="6" fill="#fff" />
+      <circle cx="304" cy="255" r="6" fill="#fff" />
+    </>
+  );
+  switch (pose) {
+    case 'cheering':
+    case 'celebrating':
+    case 'streak':
+      return (
+        <>
+          <path d="M194 272 Q214 238 234 272" {...stroke} strokeWidth="11" />
+          <path d="M278 272 Q298 238 318 272" {...stroke} strokeWidth="11" />
+        </>
+      );
+    case 'sleepy':
+      return (
+        <>
+          <path d="M194 258 Q214 284 234 258" {...stroke} strokeWidth="11" />
+          <path d="M278 258 Q298 284 318 258" {...stroke} strokeWidth="11" />
+        </>
+      );
+    case 'focused':
+      return (
+        <>
+          <ellipse cx="214" cy="268" rx="19" ry="13" fill={INK} />
+          <ellipse cx="298" cy="268" rx="19" ry="13" fill={INK} />
+          <path d="M188 236 L238 248" {...stroke} strokeWidth="10" />
+          <path d="M324 236 L274 248" {...stroke} strokeWidth="10" />
+        </>
+      );
+    case 'sad':
+      return (
+        <>
+          {open}
+          <path d="M190 240 L236 226" {...stroke} strokeWidth="10" />
+          <path d="M322 240 L276 226" {...stroke} strokeWidth="10" />
+          <path d="M338 296 Q350 316 338 330 Q326 316 338 296Z" fill="#6EB6F0" stroke={INK} strokeWidth="5" strokeLinejoin="round" />
+        </>
+      );
+    default:
+      return open;
+  }
+}
+
+function Mouth({ pose }: { pose: BeePose }) {
+  switch (pose) {
+    case 'cheering':
+    case 'celebrating':
+    case 'streak':
+      return (
+        <>
+          <path d="M214 292 Q256 358 298 292 Z" fill={INK} stroke={INK} strokeWidth="6" strokeLinejoin="round" />
+          <ellipse cx="256" cy="326" rx="20" ry="9" fill="#FF8A7A" />
+        </>
+      );
+    case 'sleepy':
+      return <ellipse cx="256" cy="310" rx="12" ry="14" fill={INK} />;
+    case 'focused':
+      return <path d="M232 310 L280 310" {...stroke} strokeWidth="11" />;
+    case 'sad':
+      return <path d="M222 320 Q256 294 290 320" {...stroke} strokeWidth="11" />;
+    default:
+      return <path d="M222 298 Q256 332 290 298" {...stroke} strokeWidth="11" />;
+  }
+}
+
+/** Arms, confetti, a flame or sleepy z's: whatever the pose adds around the hexagon. */
+function Extras({ pose }: { pose: BeePose }) {
+  const hand = (cx: number, cy: number) => <circle cx={cx} cy={cy} r="17" fill={HONEY} stroke={INK} strokeWidth="9" />;
+  if (pose === 'waving') {
+    return (
+      <>
+        <path d="M392 330 Q442 322 438 252" {...stroke} strokeWidth="14" />
+        {hand(438, 240)}
+        <path d="M466 220 Q482 244 468 268" {...stroke} strokeWidth="7" opacity="0.5" />
+        <path d="M122 340 Q94 362 104 398" {...stroke} strokeWidth="14" />
+      </>
+    );
+  }
+  if (pose === 'cheering' || pose === 'celebrating') {
+    return (
+      <>
+        <path d="M124 338 Q70 322 78 252" {...stroke} strokeWidth="14" />
+        <path d="M388 338 Q442 322 434 252" {...stroke} strokeWidth="14" />
+        {hand(78, 240)}
+        {hand(434, 240)}
+        {pose === 'celebrating' && (
+          <g aria-hidden="true">
+            <polygon points={hexAt(70, 96, 14)} fill="var(--honey, #E9B44C)" />
+            <polygon points={hexAt(450, 70, 12)} fill="var(--s3, #4C6FB5)" />
+            <polygon points={hexAt(462, 420, 14)} fill="var(--primary, #2F5D50)" />
+            <polygon points={hexAt(48, 410, 12)} fill="var(--s4, #A0558F)" />
+            <rect x="404" y="130" width="14" height="26" rx="4" transform="rotate(30 411 143)" fill="var(--s2, #C9772E)" />
+            <rect x="96" y="150" width="14" height="26" rx="4" transform="rotate(-30 103 163)" fill="var(--s1, #2F7D6B)" />
+          </g>
+        )}
+      </>
+    );
+  }
+  if (pose === 'streak') {
+    return (
+      <>
+        <path d="M256 14 C274 44 292 58 278 88 C268 104 244 104 234 88 C222 64 246 52 256 14Z" fill="#E0702E" />
+        <path d="M256 54 C266 68 270 82 263 92 C256 97 249 92 251 80 C252 72 254 64 256 54Z" fill={HONEY} />
+      </>
+    );
+  }
+  if (pose === 'sleepy') {
+    return (
+      <g className="bee-zzz" fill="var(--primary-ink, #2F5D50)" fontFamily="Figtree Variable, Figtree, sans-serif" fontWeight="800" aria-hidden="true">
+        <text x="404" y="118" fontSize="62">
+          z
+        </text>
+        <text x="448" y="66" fontSize="44">
+          z
+        </text>
+      </g>
+    );
+  }
+  return null;
+}
+
+/**
+ * Pip, the Hexagon bee: the same honey-hexagon character as the app icon, with a face for each mood. Wings, antennae and body come from
+ * scripts/logo.mjs (see beeArt.ts), so the mascot and the logo are always the same bee.
+ */
 export function Bee({ pose = 'idle', size = 96, className }: { pose?: BeePose; size?: number; className?: string }) {
-  const happy = pose === 'cheering' || pose === 'celebrating' || pose === 'streak';
-  const eyesOpen = pose === 'idle' || pose === 'waving' || pose === 'sad';
-  const armsUp = pose === 'cheering' || pose === 'celebrating';
-  const mouthSmile = pose === 'idle' || pose === 'waving' || pose === 'streak';
-  const mouthBig = pose === 'cheering' || pose === 'celebrating';
-  const ink = 'var(--ink, #1E2B26)';
+  const uid = useId().replace(/\W/g, '');
   return (
-    <svg viewBox="0 0 120 120" width={size} height={size} role="img" aria-label={`Pip the bee, ${pose}`} className={className} style={{ flex: 'none' }}>
-      {pose === 'celebrating' && (
-        <>
-          <polygon points="14,14 20,10.5 26,14 26,21 20,24.5 14,21" style={{ fill: 'var(--honey, #E9B44C)' }} />
-          <polygon points="98,8 102,5.7 106,8 106,12.6 102,14.9 98,12.6" style={{ fill: 'var(--s3, #4C6FB5)' }} />
-          <polygon points="104,96 109,93 114,96 114,102 109,105 104,102" style={{ fill: 'var(--primary, #2F5D50)' }} />
-          <polygon points="6,92 10,89.7 14,92 14,96.6 10,98.9 6,96.6" style={{ fill: 'var(--s4, #A0558F)' }} />
-          <rect x="88" y="30" width="5" height="9" rx="1.5" transform="rotate(30 90 34)" style={{ fill: 'var(--s2, #C9772E)' }} />
-          <rect x="24" y="36" width="5" height="9" rx="1.5" transform="rotate(-30 26 40)" style={{ fill: 'var(--s1, #2F7D6B)' }} />
-        </>
-      )}
-      {pose === 'streak' && (
-        <>
-          <path d="M60 4 C67 15 74 20 69 31 C66 38 54 38 51 31 C47 22 56 17 60 4 Z" fill="#E0702E" />
-          <path d="M60 17 C64 24 65 29 62 33 C59 35 56 33 57 28 C58 25 59 22 60 17 Z" style={{ fill: 'var(--honey, #E9B44C)' }} />
-        </>
-      )}
-      <path d="M50 46 Q44 32 37 27" fill="none" strokeWidth="3" strokeLinecap="round" style={{ stroke: ink }} />
-      <path d="M70 46 Q76 32 83 27" fill="none" strokeWidth="3" strokeLinecap="round" style={{ stroke: ink }} />
-      <circle cx="36" cy="26" r="4.5" style={{ fill: ink }} />
-      <circle cx="84" cy="26" r="4.5" style={{ fill: ink }} />
-      <ellipse cx="42" cy="44" rx="15" ry="21" transform="rotate(-28 42 44)" fill="#FFFFFF" fillOpacity="0.85" stroke="#1E2B26" strokeWidth="2.5" />
-      <ellipse cx="78" cy="44" rx="15" ry="21" transform="rotate(28 78 44)" fill="#FFFFFF" fillOpacity="0.85" stroke="#1E2B26" strokeWidth="2.5" />
-      {armsUp && (
-        <>
-          <path d="M29 70 Q15 58 18 42" fill="none" strokeWidth="3.5" strokeLinecap="round" style={{ stroke: ink }} />
-          <path d="M91 70 Q105 58 102 42" fill="none" strokeWidth="3.5" strokeLinecap="round" style={{ stroke: ink }} />
-        </>
-      )}
-      {pose === 'waving' && (
-        <>
-          <path d="M91 70 Q107 62 104 44" fill="none" strokeWidth="3.5" strokeLinecap="round" style={{ stroke: ink }} />
-          <path d="M110 38 Q114 44 112 50" fill="none" strokeWidth="2" strokeLinecap="round" style={{ stroke: 'var(--muted, #5F6964)' }} />
-          <path d="M29 78 Q20 84 22 92" fill="none" strokeWidth="3.5" strokeLinecap="round" style={{ stroke: ink }} />
-        </>
-      )}
-      <ellipse cx="60" cy="72" rx="34" ry="30" stroke="#1E2B26" strokeWidth="3" style={{ fill: 'var(--honey, #E9B44C)' }} />
-      <path d="M31 83 Q60 93 89 83" fill="none" stroke="#2F5D50" strokeWidth="7" strokeLinecap="round" />
-      <path d="M41 96 Q60 102 79 96" fill="none" stroke="#2F5D50" strokeWidth="6" strokeLinecap="round" />
-      <circle cx="39" cy="73" r="4.5" fill="#E8836A" fillOpacity="0.45" />
-      <circle cx="81" cy="73" r="4.5" fill="#E8836A" fillOpacity="0.45" />
-      {eyesOpen && (
-        <>
-          <circle cx="48" cy="63" r="5" fill="#1E2B26" />
-          <circle cx="72" cy="63" r="5" fill="#1E2B26" />
-          <circle cx="49.6" cy="61.4" r="1.6" fill="#FFFFFF" />
-          <circle cx="73.6" cy="61.4" r="1.6" fill="#FFFFFF" />
-        </>
-      )}
-      {happy && (
-        <>
-          <path d="M43 65 Q48 58 53 65" fill="none" stroke="#1E2B26" strokeWidth="3" strokeLinecap="round" />
-          <path d="M67 65 Q72 58 77 65" fill="none" stroke="#1E2B26" strokeWidth="3" strokeLinecap="round" />
-        </>
-      )}
-      {pose === 'sleepy' && (
-        <>
-          <path d="M43 62 Q48 67 53 62" fill="none" stroke="#1E2B26" strokeWidth="3" strokeLinecap="round" />
-          <path d="M67 62 Q72 67 77 62" fill="none" stroke="#1E2B26" strokeWidth="3" strokeLinecap="round" />
-        </>
-      )}
-      {pose === 'focused' && (
-        <>
-          <ellipse cx="48" cy="64" rx="4.5" ry="3.2" fill="#1E2B26" />
-          <ellipse cx="72" cy="64" rx="4.5" ry="3.2" fill="#1E2B26" />
-          <path d="M42 57 L53 59" stroke="#1E2B26" strokeWidth="2.5" strokeLinecap="round" />
-          <path d="M78 57 L67 59" stroke="#1E2B26" strokeWidth="2.5" strokeLinecap="round" />
-        </>
-      )}
-      {pose === 'sad' && (
-        <>
-          <path d="M42 57 L52 54" stroke="#1E2B26" strokeWidth="2.5" strokeLinecap="round" />
-          <path d="M78 57 L68 54" stroke="#1E2B26" strokeWidth="2.5" strokeLinecap="round" />
-        </>
-      )}
-      {mouthSmile && <path d="M53 75 Q60 82 67 75" fill="none" stroke="#1E2B26" strokeWidth="3" strokeLinecap="round" />}
-      {mouthBig && <path d="M51 74 Q60 89 69 74 Z" fill="#1E2B26" stroke="#1E2B26" strokeWidth="2" strokeLinejoin="round" />}
-      {pose === 'focused' && <path d="M55 77 L65 77" stroke="#1E2B26" strokeWidth="3" strokeLinecap="round" />}
-      {pose === 'sad' && <path d="M54 79 Q60 75 66 79" fill="none" stroke="#1E2B26" strokeWidth="3" strokeLinecap="round" />}
-      {pose === 'sleepy' && <ellipse cx="60" cy="77" rx="3.5" ry="4" fill="#1E2B26" />}
-      {pose === 'focused' && (
-        <>
-          <path d="M38 88 L60 92 L82 88 L82 106 L60 110 L38 106 Z" stroke="#1E2B26" strokeWidth="2.5" strokeLinejoin="round" style={{ fill: 'var(--surface, #FFFBF4)' }} />
-          <path d="M60 92 L60 110" stroke="#1E2B26" strokeWidth="2" />
-        </>
-      )}
-      {pose === 'sleepy' && (
-        <>
-          <text x="92" y="38" fontFamily="Figtree Variable, Figtree, sans-serif" fontWeight="800" fontSize="15" style={{ fill: 'var(--primary-ink, #2F5D50)' }}>
-            z
-          </text>
-          <text x="102" y="24" fontFamily="Figtree Variable, Figtree, sans-serif" fontWeight="800" fontSize="11" style={{ fill: 'var(--primary-ink, #2F5D50)' }}>
-            z
-          </text>
-        </>
-      )}
+    <svg viewBox="36 20 440 450" width={size} height={size * (450 / 440)} role="img" aria-label={`Pip the bee, ${pose}`} className={className} style={{ flex: 'none', overflow: 'visible' }}>
+      <g dangerouslySetInnerHTML={{ __html: scoped(BEE_DEFS, uid) }} />
+      <g dangerouslySetInnerHTML={{ __html: scoped(BEE_BACK, uid) }} />
+      <g dangerouslySetInnerHTML={{ __html: scoped(BEE_BODY, uid) }} />
+      <Eyes pose={pose} />
+      <Mouth pose={pose} />
+      <Extras pose={pose} />
     </svg>
   );
 }

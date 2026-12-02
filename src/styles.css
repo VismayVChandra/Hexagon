@@ -6343,3 +6343,29 @@ a.card:active,
 .pip-say {
   animation: select-pop 0.4s var(--ease-spring);
 }
+
+/* Pip is the hexagon bee, so its button is no longer a circle. On opening the app it flies in from the middle of the screen. */
+.pip-btn {
+  border-radius: 20px;
+}
+.pip-btn.is-arriving {
+  animation: pip-arrive 1.25s cubic-bezier(0.2, 0.85, 0.25, 1) both;
+}
+@keyframes pip-arrive {
+  0% {
+    transform: translate(var(--ax, 0), var(--ay, 0)) scale(3.2) rotate(-10deg);
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  62% {
+    transform: translate(calc(var(--ax, 0) * 0.08), calc(var(--ay, 0) * 0.08)) scale(1.22) rotate(6deg);
+  }
+  82% {
+    transform: translate(0, -6px) scale(0.96) rotate(-3deg);
+  }
+  100% {
+    transform: none;
+  }
+}

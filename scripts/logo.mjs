@@ -193,3 +193,31 @@ export function inner({ bg = 'rounded', scale = 1 } = {}) {
 }
 
 export const svg = (opts) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">${inner(opts)}</svg>\n`;
+
+/**
+ * The bee in pieces, for the mascot in the app (src/components/Bee.tsx), which draws its own faces and arms for each pose:
+ *   defs  gradients and the clip shape
+ *   back  wings and antennae (behind the body)
+ *   body  the honey hexagon with its outline, stripes, shine and cheeks
+ */
+export function parts() {
+  const q = (c) => `${f(c[0])} ${f(c[1])}`;
+  const quadPath = ([a, c, b]) => `M${q(a)}Q${q(c)} ${q(b)}`;
+  const polyPts = BASE.map(q).join(' ');
+  const full = inner({ bg: 'none', scale: 1 });
+  const defs = full.slice(0, full.indexOf('</defs>') + '</defs>'.length);
+  const back =
+    WINGS.map((w) => `<ellipse cx="${w.cx}" cy="${w.cy}" rx="${w.rx + 9}" ry="${w.ry + 9}" transform="rotate(${w.rot} ${w.cx} ${w.cy})" fill="${rgb(DARK)}"/><ellipse cx="${w.cx}" cy="${w.cy}" rx="${w.rx}" ry="${w.ry}" transform="rotate(${w.rot} ${w.cx} ${w.cy})" fill="#fff" fill-opacity="0.96"/>`).join('') +
+    `<path d="${quadPath(ANT_L)}" fill="none" stroke="${rgb(DARK)}" stroke-width="12" stroke-linecap="round"/>` +
+    `<path d="${quadPath(ANT_R)}" fill="none" stroke="${rgb(DARK)}" stroke-width="12" stroke-linecap="round"/>` +
+    `<circle cx="${ANT_L[2][0]}" cy="${ANT_L[2][1]}" r="14" fill="${rgb(DARK)}"/><circle cx="${ANT_R[2][0]}" cy="${ANT_R[2][1]}" r="14" fill="${rgb(DARK)}"/>`;
+  const body =
+    `<polygon points="${polyPts}" fill="${rgb(DARK)}" stroke="${rgb(DARK)}" stroke-width="${2 * (ROUND + EDGE)}" stroke-linejoin="round"/>` +
+    `<polygon points="${polyPts}" fill="url(#hxHoney)" stroke="url(#hxHoney)" stroke-width="${2 * ROUND}" stroke-linejoin="round"/>` +
+    `<g clip-path="url(#hxClip)">` +
+    BANDS.map(([a, b]) => `<rect x="60" y="${a}" width="392" height="${b - a}" fill="${rgb(DARK)}"/>`).join('') +
+    `<ellipse cx="${GLINT.cx}" cy="${GLINT.cy}" rx="${GLINT.rx}" ry="${GLINT.ry}" transform="rotate(${GLINT.rot} ${GLINT.cx} ${GLINT.cy})" fill="#fff" fill-opacity="0.3"/>` +
+    `</g>` +
+    CHEEKS.map((c) => `<circle cx="${c[0]}" cy="${c[1]}" r="15" fill="${rgb(CHEEK)}" fill-opacity="0.55"/>`).join('');
+  return { defs, back, body };
+}

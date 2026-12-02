@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { LOGO_INNER } from './logoArt';
 
 const PATHS: Record<string, string> = {
@@ -57,5 +58,7 @@ export function Icon({ name, size = 20, className, filled = false }: { name: Ico
 
 export function Logo({ size = 28 }: { size?: number }) {
   // The Pip-hexagon mark. The artwork is generated from scripts/logo.mjs (run `npm run icons`), so it always matches the app icon.
-  return <svg width={size} height={size} viewBox="0 0 512 512" aria-hidden="true" focusable="false" dangerouslySetInnerHTML={{ __html: LOGO_INNER }} />;
+  // Ids are made unique per drawing: a copy inside a hidden element would otherwise break the gradients of every other copy.
+  const uid = useId().replace(/\W/g, '');
+  return <svg width={size} height={size} viewBox="0 0 512 512" aria-hidden="true" focusable="false" dangerouslySetInnerHTML={{ __html: LOGO_INNER.replace(/hx(Bg|Glow|Honey|Clip)/g, `hx$1${uid}`) }} />;
 }
