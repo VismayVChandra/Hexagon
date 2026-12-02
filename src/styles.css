@@ -5934,3 +5934,194 @@ svg.comb-hive {
   height: 1px;
   background: var(--line);
 }
+
+/* ---------- Pip, the companion ---------- */
+.pip-companion {
+  position: fixed;
+  z-index: 24;
+  right: 12px;
+  bottom: calc(var(--nav-h) + var(--sab) + 12px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  pointer-events: none;
+}
+@media (min-width: 900px) {
+  .pip-companion {
+    right: 28px;
+    bottom: 24px;
+  }
+}
+.pip-btn {
+  pointer-events: auto;
+  background: none;
+  border: 0;
+  padding: 2px;
+  cursor: pointer;
+  border-radius: 50%;
+  filter: drop-shadow(0 4px 8px rgba(30, 43, 38, 0.22));
+}
+.pip-btn:active {
+  transform: scale(0.94);
+}
+.pip-say {
+  pointer-events: auto;
+  position: relative;
+  max-width: min(260px, calc(100vw - 96px));
+  padding: 10px 28px 10px 14px;
+  background: var(--surface);
+  border: 1.5px solid var(--line-strong, var(--line));
+  border-radius: 16px 16px 4px 16px;
+  box-shadow: 0 6px 18px rgba(30, 43, 38, 0.16);
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+.pip-say p {
+  margin: 0;
+}
+.pip-close {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* ---------- interactive welcome ---------- */
+.ob-tiles {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.ob-tile {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  font-weight: 600;
+  font-size: 0.9rem;
+  min-width: 0;
+}
+.ob-tile span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ob-tile-hex {
+  flex: none;
+  width: 16px;
+  height: 18px;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+}
+.ob-preview {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.ob-preview p {
+  margin: 0;
+}
+.ob-hold {
+  display: flex;
+  justify-content: center;
+  padding: 6px 0;
+}
+.hold-cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.hold-cell svg {
+  grid-area: 1 / 1;
+  overflow: visible;
+}
+.hold-cell-bg {
+  fill: var(--track);
+}
+.hold-cell-fill {
+  fill: var(--honey);
+}
+.hold-cell-edge {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+.hold-cell-label {
+  grid-area: 1 / 1;
+  font-weight: 800;
+  color: var(--ink);
+  pointer-events: none;
+}
+.hold-cell.is-done svg {
+  animation: hold-pop 0.5s var(--ease-out);
+}
+@keyframes hold-pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hold-cell.is-done svg {
+    animation: none;
+  }
+}
+.ob-cars {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ob-cars p {
+  margin: 0;
+}
+.ob-car-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.ob-car {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px;
+  background: var(--surface);
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+  text-align: center;
+}
+.ob-car.is-on {
+  border-color: var(--honey);
+  background: var(--honey-soft);
+}
+.ob-car-img {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  border-radius: 10px;
+}

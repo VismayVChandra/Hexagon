@@ -8,6 +8,7 @@ import { dismissToast, useNow, useToasts } from './hooks/hooks';
 import { awayInfo, computeView } from './lib/timer';
 import { MIN, dayKey, formatClock, formatDuration, formatTimeOfDay } from './lib/time';
 import { comebackWanted } from './lib/onboarding';
+import { PipCompanion } from './components/PipCompanion';
 import { Icon, Logo } from './components/Icon';
 import { Dialog } from './components/Dialog';
 import { AmbientHost } from './components/AmbientHost';
@@ -210,6 +211,7 @@ function Shell() {
       </main>
 
       <ResumeBar />
+      <PipCompanion />
       <AmbientHost />
       <CueHost />
       <ToastHost />

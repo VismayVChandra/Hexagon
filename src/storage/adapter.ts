@@ -73,6 +73,7 @@ function sanitizeSettings(v: unknown): Settings {
     installHintDismissed: s.installHintDismissed === true,
     analytics: typeof s.analytics === 'boolean' ? s.analytics : d.analytics,
     analyticsNoticeDismissed: s.analyticsNoticeDismissed === true,
+    pip: s.pip !== false,
     notify: s.notify === true,
     notifyTimer: typeof s.notifyTimer === 'boolean' ? s.notifyTimer : d.notifyTimer,
     notifyRewards: typeof s.notifyRewards === 'boolean' ? s.notifyRewards : d.notifyRewards,
