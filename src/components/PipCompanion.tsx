@@ -7,6 +7,7 @@ import { weekCells } from '../lib/league';
 import { pipHiddenOn, pipSay } from '../lib/pip';
 import { currentStreak, todayMs } from '../lib/stats';
 import { streakState } from '../lib/streak';
+import { questBoard, questContext } from '../lib/quests';
 import { dayKey, daysBetween, MIN, weekStartKey } from '../lib/time';
 import { useStore } from '../store/store';
 
@@ -59,6 +60,7 @@ export function PipCompanion() {
         weekCells: weekCells(data.sessions, weekStartKey(today)),
         freezes: freeze.freezes,
         savedYesterday: freeze.savedYesterday,
+        questsToCollect: questBoard(today, questContext(data, now), data.shop.claimed).claimableCount,
         variant,
       });
 

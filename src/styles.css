@@ -6472,3 +6472,83 @@ a.card:active,
   width: 100%;
   margin-top: 4px;
 }
+
+/* ---------- daily quests ---------- */
+.quest-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.quest {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.quest-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.quest-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: baseline;
+}
+.quest-title {
+  font-weight: 650;
+  line-height: 1.25;
+}
+.quest.is-done .quest-title {
+  color: var(--honey-ink);
+}
+.quest-reward {
+  flex: none;
+  font-weight: 800;
+  color: var(--honey-ink);
+  background: var(--honey-soft);
+  border-radius: 999px;
+  padding: 1px 9px;
+  font-size: 0.85rem;
+}
+.quest-claim {
+  position: relative;
+  flex: none;
+  min-width: 70px;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+}
+.quest-tick {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-weight: 800;
+}
+.quest-chest {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--surface-2, var(--track));
+  border: 1.5px dashed var(--line-strong, var(--line));
+}
+.quest-chest.is-ready {
+  border-style: solid;
+  border-color: var(--honey);
+  background: var(--honey-soft);
+}
+.quest-note {
+  margin: 0;
+}

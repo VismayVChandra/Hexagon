@@ -25,6 +25,8 @@ export interface PipContext {
   /** Streak freezes in stock, and whether one covered yesterday. */
   freezes: number;
   savedYesterday: boolean;
+  /** Daily quest rewards ready to collect right now. */
+  questsToCollect: number;
   /** Picks between equivalent lines, and changes each time Pip is tapped. */
   variant: number;
 }
@@ -60,6 +62,7 @@ export function pipSay(c: PipContext): PipLine | null {
     case '': {
       if (!c.hasSubjects) return { pose: 'waving', text: pick(['Add your subjects and I’ll keep you company.', 'Tell me what you’re studying and we’ll begin.'], c.variant) };
       if (c.realSessions === 0) return { pose: 'waving', text: pick(['Tap a subject below. Five minutes fills your first honey cell.', 'Your first cell is five minutes away. Tap a subject to start.'], c.variant) };
+      if (c.questsToCollect > 0) return { pose: 'cheering', text: `You have ${c.questsToCollect} quest ${c.questsToCollect === 1 ? 'reward' : 'rewards'} waiting. Tap ${c.questsToCollect === 1 ? 'it' : 'them'} on Home to collect the honey.` };
       if (goalReached) return { pose: 'cheering', text: `Daily goal done${nameBit(c.name)}! Anything more is a bonus.` };
       if (c.examSoon && c.examSoon.days <= 7) return { pose: 'focused', text: examLine(c.examSoon) };
       if (c.savedYesterday) return { pose: 'streak', text: `A streak freeze covered yesterday${nameBit(c.name)}. Study today to keep your ${c.streakDays}-day streak.` };

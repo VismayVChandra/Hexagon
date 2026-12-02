@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FREEZE_PRICE, ITEMS, buyFreeze, buyItem, emptyShop, equip, itemById, mergeShops, sanitizeShop, spareHoney, spentHoney } from './shop';
+import { FREEZE_PRICE, ITEMS, buyFreeze, buyItem, collect, emptyShop, equip, itemById, mergeShops, questHoney, sanitizeShop, spareHoney, spentHoney } from './shop';
 import type { StudySession } from '../types';
 
 const MIN = 60_000;
@@ -9,7 +9,7 @@ describe('spare honey', () => {
   it('is the honey cells you have earned, minus what you have spent', () => {
     const sessions = [session(300)]; // 60 cells
     expect(spareHoney(sessions, emptyShop())).toBe(60);
-    const shop = { ...emptyShop(), owned: ['party-hat'], freezeBuys: ['2026-12-01'] };
+    const shop = { ...emptyShop(), owned: ['party-hat'], freezeBuys: ['2026-12-01'], claimed: [] };
     expect(spentHoney(shop)).toBe(25 + FREEZE_PRICE);
     expect(spareHoney(sessions, shop)).toBe(60 - 55);
   });
@@ -67,7 +67,7 @@ describe('wearing things', () => {
 
 describe('saved shops', () => {
   it('drop unknown items, days that aren’t days, and wearing something you don’t own', () => {
-    const s = sanitizeShop({ owned: ['crown', 'nope', 7, 'crown'], equipped: { hat: 'beanie', face: 'glasses' }, freezeBuys: ['2026-12-01', 'yesterday', 4] });
+    const s = sanitizeShop({ owned: ['crown', 'nope', 7, 'crown'], equipped: { hat: 'beanie', face: 'glasses' }, freezeBuys: ['2026-12-01', 'yesterday', 4], claimed: [] });
     expect(s.owned).toEqual(['crown']);
     expect(s.equipped).toEqual({});
     expect(s.freezeBuys).toEqual(['2026-12-01']);
@@ -79,8 +79,8 @@ describe('saved shops', () => {
   });
 
   it('merge by joining what each device bought, and never lose a purchase', () => {
-    const a = { owned: ['crown'], equipped: { hat: 'crown' }, freezeBuys: ['2026-12-01', '2026-12-01'] };
-    const b = { owned: ['glasses'], equipped: { face: 'glasses' }, freezeBuys: ['2026-12-01', '2026-12-02'] };
+    const a = { owned: ['crown'], equipped: { hat: 'crown' }, freezeBuys: ['2026-12-01', '2026-12-01'], claimed: [] };
+    const b = { owned: ['glasses'], equipped: { face: 'glasses' }, freezeBuys: ['2026-12-01', '2026-12-02'], claimed: [] };
     const m = mergeShops(a, b);
     expect(m.owned).toEqual(['crown', 'glasses']);
     expect(m.equipped).toEqual({ hat: 'crown', face: 'glasses' });
@@ -96,3 +96,35 @@ describe('the catalogue', () => {
     expect(new Set(ITEMS.map((i) => i.slot))).toEqual(new Set(['hat', 'face']));
   });
 });
+
+describe('honey from daily quests', () => {
+  it('is spare honey, on top of the cells earned', () => {
+    const shop = collect(collect(emptyShop(), '2026-12-02:cells-6'), '2026-12-02:all');
+    expect(questHoney(shop)).toBe(10 + 15);
+    expect(spareHoney([session(60)], shop)).toBe(12 + 25); // 12 cells earned plus the rewards
+  });
+
+  it('can be collected once: the same reward twice changes nothing', () => {
+    const once = collect(emptyShop(), '2026-12-02:long');
+    expect(collect(once, '2026-12-02:long')).toBe(once);
+    expect(once.claimed).toEqual(['2026-12-02:long']);
+  });
+
+  it('ignores rewards that are not real quests', () => {
+    expect(collect(emptyShop(), '2026-12-02:made-up').claimed).toEqual([]);
+    expect(sanitizeShop({ claimed: ['2026-12-02:long', 'junk', '2026-12-02:nope', 5] }).claimed).toEqual(['2026-12-02:long']);
+  });
+
+  it('survive a merge from two devices, once each', () => {
+    const a = { ...emptyShop(), claimed: ['2026-12-02:long'] };
+    const b = { ...emptyShop(), claimed: ['2026-12-02:long', '2026-12-02:morning'] };
+    expect(mergeShops(a, b).claimed).toEqual(['2026-12-02:long', '2026-12-02:morning']);
+  });
+
+  it('do not let the hive grow: the hive counts cells, not quest honey', () => {
+    // 12 cells earned, 100 of quest honey claimed: spare is bigger, the earned count (the hive) is not.
+    const shop = { ...emptyShop(), claimed: ['2026-12-02:all', '2026-12-03:all', '2026-12-04:all', '2026-12-05:all', '2026-12-06:all', '2026-12-07:all'] };
+    expect(spareHoney([session(60)], shop)).toBe(12 + 6 * 15);
+  });
+});
+
