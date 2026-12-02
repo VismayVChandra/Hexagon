@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { keyToBytes, pushState } from './push';
-import { GIVE_UP_DAYS, daysBetween, localParts, planReminder, type Subscription } from '../../supabase/functions/send-reminders/index';
+import { GIVE_UP_DAYS, daysBetween, localParts, planReminder, type Subscription } from '../../supabase/functions/send-reminders/logic';
 import type { StudySession } from '../types';
 
 const MIN = 60_000;
