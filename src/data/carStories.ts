@@ -524,4 +524,277 @@ export const CAR_STORIES: Record<string, CarStory> = {
     facts: ['Planned in The Grenadier pub in London', 'Built with BMW six-cylinder engines', 'Meant as a successor in spirit to the original Defender'],
     pill: 'Ratcliffe saw a gap and built the car himself. If your syllabus has a gap, like a topic nobody explained, fill it yourself with one good source today.',
   },
+  'maruti-baleno': {
+    tag: 'One car, two badges',
+    story:
+      'Maruti launched the current Baleno hatchback in India in 2015, though Suzuki had used the Baleno name on earlier cars in the 1990s. In 2019 something unusual happened: Toyota began selling the same car as the Glanza, the first product of the Toyota and Suzuki partnership in India. Same car underneath, a different grille and badge on the outside.',
+    facts: ['The current Baleno hatchback launched in India in 2015', 'Suzuki used the Baleno name in the 1990s too', 'Toyota sells the same car as the Glanza, from 2019'],
+    pill: 'Two brands sold one car and both did well. Sharing works: compare your notes with a friend’s today and fill each other’s gaps.',
+  },
+  'mercedes-e-class': {
+    tag: 'The letter that means fuel injection',
+    story:
+      'In 1993, Mercedes started putting an E in front of its mid-size models, so the car became an E 220 instead of a 220. The E comes from the German word for fuel injection, Einspritzung, because injection had by then become standard across Mercedes engines. The mid-size Mercedes line itself goes back much further, and the W124 of 1984 is often seen as the car that made the E-Class what it is.',
+    facts: ['The E prefix was adopted in 1993', 'E refers to fuel injection (German: Einspritzung)', 'The W124 of 1984 is the ancestor many people point to'],
+    pill: 'The E marks a technology that was once new and is now standard. Today’s hard topic is next month’s easy one: keep going and the E will come.',
+  },
+  'mercedes-gle': {
+    tag: 'The first Mercedes built in America',
+    story:
+      'The GLE started life as the M-Class, launched in 1997. It was the first model built at Mercedes’s plant in Tuscaloosa, Alabama. In 2015 Mercedes renamed it the GLE to line up its SUV names with its sedans: the E in GLE links it to the E-Class. The car is the same idea under a new, tidier name.',
+    facts: ['Launched in 1997 as the M-Class', 'The first model built at Mercedes’s plant in Tuscaloosa, Alabama', 'Renamed GLE in 2015'],
+    pill: 'Mercedes tidied up its names without changing what the car does. Tidy up your notes today: clear headings and one page per topic make revision faster.',
+  },
+  'jeep-wagoneer': {
+    tag: 'The wood-panelled pioneer',
+    story:
+      'The Jeep Wagoneer arrived in November 1962 as a 1963 model and stayed in production for 29 model years with almost the same body. With its wood-effect panels and comfortable interior, it helped create the idea of a luxury four-wheel-drive. The Super Wagoneer of 1966 pushed that idea further. Jeep brought the Wagoneer name back in 2021 with a new, much larger SUV.',
+    facts: ['Introduced for the 1963 model year', 'Built from 1963 to 1991 with almost no body changes', 'Revived in 2021'],
+    pill: 'The Wagoneer lasted nearly thirty years because the basic design was right. A good routine does the same: keep it unchanged and let it carry you.',
+  },
+  'mercedes-amg-gt': {
+    tag: 'Two engineers and a rented garage',
+    story:
+      'AMG was founded in 1967 by two former Mercedes engineers, Hans Werner Aufrecht and Erhard Melcher. The name comes from their initials plus Großaspach, where Aufrecht was born, and they started by tuning Mercedes cars in a rented garage. The AMG GT, launched in 2014, was the first sports car AMG designed entirely itself. Its upright grille is called the Panamericana grille, after Mercedes’s wins in the Carrera Panamericana race in the 1950s.',
+    facts: ['AMG = Aufrecht, Melcher, Großaspach', 'The AMG GT launched in 2014', 'Its grille is named after the Carrera Panamericana race'],
+    pill: 'AMG began with two engineers and a rented garage. Your desk and one good hour are enough to start something big.',
+  },
+  'rolls-royce-ghost': {
+    tag: 'A ghost from 1906',
+    story:
+      'Rolls-Royce’s first big success was the 40/50 hp, launched in 1906 and soon nicknamed the Silver Ghost for its quiet running and silvery paint. Its reliability in long trials built the company’s reputation, and it is often called the best car in the world of its day. Rolls-Royce brought the Ghost name back in 2009, with an all-new second generation following in 2020.',
+    facts: ['The Silver Ghost launched in 1906', 'Its reliability in long trials built the company’s name', 'The modern Ghost arrived in 2009, the second generation in 2020'],
+    pill: 'The Silver Ghost earned its fame by running reliably for a very long time. Long, quiet, repeated effort is what builds a reputation: study quietly for the whole hour.',
+  },
+  'mclaren-720s': {
+    tag: 'The number is the horsepower',
+    story:
+      'The McLaren 720S, launched in 2017, is named for its power: 720 PS from a 4.0-litre twin-turbo V8. Its body is built around a carbon-fibre tub called the MonoCage II, which includes the roof, so the car is both very light and very stiff. McLaren was founded by Bruce McLaren, the New Zealand racing driver, who started his racing team in 1963.',
+    facts: ['Launched in 2017', 'A 4.0-litre twin-turbo V8 making 720 PS', 'A one-piece carbon-fibre tub that includes the roof'],
+    pill: 'The 720S is light and stiff at the same time, and that is why it is fast. Be light and stiff in your revision: short notes, firm deadlines.',
+  },
+  'lamborghini-revuelto': {
+    tag: 'The first plug-in Lamborghini',
+    story:
+      'The Revuelto, revealed in 2023, is the first Lamborghini with a plug-in hybrid system. It keeps a 6.5-litre V12 and adds three electric motors, for a combined 1,015 PS. It replaced the Aventador, and it shows how even the most traditional supercar makers had to change to keep up with the times.',
+    facts: ['Revealed in 2023', 'A 6.5-litre V12 plus three electric motors', 'About 1,015 PS combined'],
+    pill: 'Even Lamborghini had to change how it builds its V12. If a method of studying isn’t working for you, change it this week rather than pushing harder.',
+  },
+  'abarth-595': {
+    tag: 'The scorpion that stings',
+    story:
+      'Carlo Abarth founded his company in Bologna in 1949 and became famous for making small Fiats much faster. His badge is a scorpion, which most sources link to his star sign, Scorpio. The Abarth 595 is a tuned version of the Fiat 500, with more power, firmer suspension and a louder exhaust. It shows what can happen when someone refuses to leave a small car alone.',
+    facts: ['Abarth was founded in Bologna in 1949', 'The scorpion is linked to Carlo Abarth’s star sign', 'The 595 is a tuned Fiat 500'],
+    pill: 'Abarth took a small car and made it fierce. Take a small habit and make it fierce: do your first ten minutes without checking your phone.',
+  },
+  'acura-nsx': {
+    tag: 'A supercar you could drive every day',
+    story:
+      'Honda launched the NSX in 1990 and sold it in North America as the Acura NSX. It was the first production car with an all-aluminium semi-monocoque body, which made it light. Formula 1 champion Ayrton Senna tested prototypes and gave Honda feedback that helped stiffen the chassis and refine the suspension. It was a supercar that was also easy and reliable to drive.',
+    facts: ['Launched in 1990', 'The first production car with an all-aluminium semi-monocoque body', 'Ayrton Senna helped test and refine it'],
+    pill: 'Honda listened to a world champion and made the car stiffer. Ask your best friend or a teacher for feedback on one answer, and fix just that.',
+  },
+  'alfa-romeo-giulia': {
+    tag: 'The four-leaf clover',
+    story:
+      'Alfa Romeo’s Quadrifoglio, a four-leaf clover, goes back to 1923. Racing driver Ugo Sivocci painted a green four-leaf clover on his car before the Targa Florio, and he won. After his death later that year, the clover became a symbol of luck and speed for Alfa Romeo’s fastest cars. The Giulia Quadrifoglio of 2016 carried it into the modern era.',
+    facts: ['Sivocci’s Targa Florio win with a painted clover was in 1923', 'The Quadrifoglio is the badge of Alfa’s fastest models', 'The Giulia Quadrifoglio arrived in 2016'],
+    pill: 'Sivocci painted a clover on his car and won the race. Make a small ritual for your study start, like clearing your desk, and let it be your lucky clover.',
+  },
+  'alpine-a110': {
+    tag: 'Three Alpines on the podium',
+    story:
+      'The original Alpine A110 was a light, rear-engined French sports car. In 1971 an A110 1600S driven by Ove Andersson won the Monte Carlo Rally, with Alpines taking first, second and third. It weighed only about 700 kg and had around 160 hp. The new A110 of 2017 revived the idea of a small, light, agile sports car.',
+    facts: ['Won the 1971 Monte Carlo Rally, Alpines took the top three places', 'Weighed only about 700 kg', 'A new A110 arrived in 2017'],
+    pill: 'The Alpine won by being light, not by being powerful. Carry less into your next hour: one topic, one book.',
+  },
+  'bentley-continental-gt': {
+    tag: 'Five Le Mans wins in the 1920s',
+    story:
+      'Bentley won the Le Mans 24 Hours in 1924 and then four years in a row from 1927 to 1930, led by a group called the Bentley Boys. The company returned to win again in 2003. The Continental GT, launched that same year, brought Bentley to a new generation of buyers with a twin-turbo 6.0-litre W12 engine and everyday luxury.',
+    facts: ['Le Mans wins in 1924 and 1927 to 1930', 'Won Le Mans again in 2003', 'The Continental GT launched in 2003 with a W12 engine'],
+    pill: 'Bentley won four years in a row by being consistent, then came back decades later. If you’ve had a bad stretch, you can come back too: start with one block today.',
+  },
+  'caterham-seven': {
+    tag: 'Simplify, then add lightness',
+    story:
+      'Colin Chapman of Lotus launched the Lotus Seven in 1957 on the idea of “simplify, then add lightness”: no extras, very little weight. In 1973 Caterham took over the car, and it has built the Seven ever since. The Seven is very simple, very light and very quick, and it feels more like a go-kart than a normal car.',
+    facts: ['The Lotus Seven was launched in 1957', 'Caterham has built it since 1973', 'Chapman’s idea: simplify, then add lightness'],
+    pill: 'The Seven is quick because it leaves out everything that isn’t needed. Leave out one distraction tonight, like a second tab or a song with words.',
+  },
+  'chrysler-300': {
+    tag: 'A big car with a big engine',
+    story:
+      'The rear-wheel-drive Chrysler 300 appeared as a concept in 2003 and went on sale for the 2005 model year, with a 5.7-litre Hemi V8 making 340 hp. Its tall, boxy look made it stand out. A 2011 advertising campaign used the line “Imported from Detroit”, even though the first 300s were actually built in Brampton, Canada.',
+    facts: ['Went on sale for the 2005 model year', 'A 5.7-litre Hemi V8 with 340 hp', 'The first cars were built in Brampton, Canada'],
+    pill: 'The 300 got attention for being bold. Be bold in your study: do the hardest question first, while you still have energy.',
+  },
+  'dacia-duster': {
+    tag: 'The cheap SUV that worked',
+    story:
+      'Dacia is a Romanian car brand, founded in 1966. Its Duster, launched in 2010, offers a simple, tough SUV at a low price, which made it popular in many countries. In India it has been sold as the Renault Duster since 2012. The Duster’s idea is to keep the parts that matter and leave out the expensive extras.',
+    facts: ['Dacia was founded in 1966 in Romania', 'The Duster launched in 2010', 'Sold in India as the Renault Duster from 2012'],
+    pill: 'The Duster keeps what matters and drops the rest. Do that with your plan: choose the three topics that give most marks and start there.',
+  },
+  'daihatsu-copen': {
+    tag: 'A tiny convertible with a folding roof',
+    story:
+      'The Daihatsu Copen, launched in 2002, is a small two-seat convertible with a folding metal roof. It was built to fit Japan’s kei-car rules, which limit an engine to 660 cc and the car to under 3.4 metres in length. Kei cars get tax and parking advantages in Japan, and the Copen showed that a small car can still be fun.',
+    facts: ['Launched in 2002', 'A folding metal roof', 'Built to fit Japan’s kei-car limits: 660 cc and under 3.4 m'],
+    pill: 'The Copen is fun inside strict limits. Set a strict limit on your next block, like 25 minutes, and make the most of it.',
+  },
+  'hennessey-venom-f5': {
+    tag: 'Named after a tornado',
+    story:
+      'The Venom F5 is named after the F5 tornado, the strongest on the Fujita scale. It is built by Hennessey in Sealy, Texas, and the company claims 1,817 hp and a top speed of 311 mph (about 500 km/h). Those figures are the maker’s own claims. Hennessey set out to build the fastest car America had ever made.',
+    facts: ['Named after the strongest tornado rating, F5', 'Built in Sealy, Texas', 'The maker claims 1,817 hp and 311 mph'],
+    pill: 'Hennessey named its car after the strongest storm there is and then built a car to match. Set a big goal for this week and write it down.',
+  },
+  'jensen-interceptor': {
+    tag: 'The Interceptor and its clever sibling',
+    story:
+      'The Jensen Interceptor, launched in 1966 in West Bromwich, England, combined an Italian-styled body with a big American V8. A sibling, the Jensen FF, added two features that were rare in a road car: four-wheel drive and anti-lock brakes, using a system called Maxaret borrowed from aircraft. It is often described as the first non-off-road production car with both.',
+    facts: ['Launched in 1966 in England', 'The FF version had four-wheel drive', 'It also had anti-lock brakes, borrowed from aircraft'],
+    pill: 'Jensen borrowed an idea from aircraft to make a car safer. Borrow a method from another subject today: draw a diagram, like in physics, for your history notes.',
+  },
+  'ktm-x-bow': {
+    tag: 'A motorcycle company builds a car',
+    story:
+      'KTM is an Austrian motorcycle maker, and in 2008 it surprised everyone by unveiling a car, the X-Bow, at the Geneva Motor Show. It has a carbon-fibre tub and a turbocharged Audi engine behind the seats, and the open-cockpit versions have no roof at all. It shows what a team that knows light, fast machines can do in a new field.',
+    facts: ['Unveiled at the 2008 Geneva Motor Show', 'A carbon-fibre tub', 'A turbocharged Audi engine'],
+    pill: 'KTM took what it knew from motorcycles and built a car. Take what you know from one subject and use it in another this week.',
+  },
+  'lexus-lc-500': {
+    tag: 'A V8 for the last of its kind',
+    story:
+      'Lexus was founded in 1989 with one car, the LS 400, a luxury sedan that was famously quiet and well built. The LC 500 coupe, launched in 2017, shows how far the brand has come: a bold, low design and a 5.0-litre V8 that is not turbocharged. Many fans see it as one of the last great naturally aspirated V8 cars.',
+    facts: ['Lexus was founded in 1989 with the LS 400', 'The LC 500 went on sale in 2017', 'A 5.0-litre V8 without turbochargers'],
+    pill: 'Lexus started with one very good car and built a brand on it. Make one subject of yours really good first, and the rest becomes easier.',
+  },
+  'maserati-mc20': {
+    tag: 'The number has a meaning',
+    story:
+      'MC20 stands for Maserati Corse 2020, a nod to the company’s racing history and the year of the car’s debut. It succeeded the MC12. Its engine, called Nettuno, is a 3.0-litre twin-turbo V6, and it was the first engine on a road car to use a Formula 1-style pre-chamber ignition system. Maserati designed and built it itself.',
+    facts: ['MC20 = Maserati Corse 2020', 'Its Nettuno engine is a 3.0-litre twin-turbo V6', 'It uses a Formula 1-style pre-chamber ignition'],
+    pill: 'Maserati took an idea from racing and put it in a road car. Take a trick from your best mock exam and use it in your next session.',
+  },
+  'morgan-plus-four': {
+    tag: 'Made partly of wood',
+    story:
+      'Morgan has built cars in Malvern, England, since 1909, and it is still known for building them largely by hand. The body frame uses ash wood, a material that was common in early cars and that Morgan kept because it works. The Plus 4 name goes back to 1950. A Morgan is an old idea that has never stopped being made.',
+    facts: ['Built in Malvern, England, since 1909', 'The frame uses ash wood', 'The Plus 4 name dates from 1950'],
+    pill: 'Morgan still uses wood because it still works. Don’t drop an old method just because it’s old: if reading and rewriting your notes works, keep doing it.',
+  },
+  'plymouth-barracuda': {
+    tag: 'Two weeks before the Mustang',
+    story:
+      'The Plymouth Barracuda went on sale in April 1964, about two weeks before the Ford Mustang, but the Mustang became the star and the Barracuda is remembered as the one that came a little before. The car grew into a muscle-car legend, and in 1970 the Hemi ’Cuda, with a huge 426 Hemi V8, became one of the most sought-after cars in the world.',
+    facts: ['Went on sale in April 1964, before the Mustang', 'Grew into a muscle-car legend', 'The 1970 Hemi ’Cuda had a 426 Hemi V8'],
+    pill: 'The Barracuda came first but the Mustang got the fame, and it still became a legend later. Don’t worry about being first: finish what you start.',
+  },
+  'pontiac-firebird': {
+    tag: 'KITT and the Bandit',
+    story:
+      'The Pontiac Firebird launched in 1967. Its top Trans Am version became a screen star twice: in Smokey and the Bandit in 1977, which boosted sales, and as KITT, the talking car in the 1982 TV series Knight Rider, which used black 1982 Trans Ams. A car built for the road became a hero on the screen.',
+    facts: ['The Firebird launched in 1967', 'A Trans Am starred in Smokey and the Bandit (1977)', 'A Trans Am played KITT in Knight Rider (1982)'],
+    pill: 'The Trans Am became famous because people could see what it did. Make your study visible: tick off what you finished at the end of each block.',
+  },
+  'ram-1500-trx': {
+    tag: 'A pickup that can jump dunes',
+    story:
+      'The Ram 1500 TRX, launched for 2021, is a full-size pickup built to fly over desert dunes. Its supercharged 6.2-litre Hemi V8 makes 702 hp, and it has long-travel suspension designed to handle big landings. It is a truck that was designed for speed, not just for hauling.',
+    facts: ['Launched for the 2021 model year', 'A supercharged 6.2-litre Hemi V8 with 702 hp', 'Long-travel suspension for big jumps'],
+    pill: 'The TRX can jump because its suspension is built to land. Plan the landing, too: after a hard session, take a proper break before the next one.',
+  },
+  'range-rover-sport': {
+    tag: 'The car that made 4x4s posh',
+    story:
+      'The first Range Rover was launched on 17 June 1970 with a 3.5-litre Rover V8, permanent all-wheel drive and a comfortable interior, and Land Rover calls it the first luxury SUV. The Range Rover Sport arrived in 2005 as a sportier, lower sibling. Together they turned the idea of a car for farmers into a car for everyone.',
+    facts: ['The first Range Rover launched in June 1970', 'It had permanent all-wheel drive', 'The Range Rover Sport arrived in 2005'],
+    pill: 'The Range Rover made something tough comfortable. Make your study spot comfortable, too: good light, water, and nothing in the way.',
+  },
+  'rivian-r1t': {
+    tag: 'An electric pickup from a start-up',
+    story:
+      'Rivian is an American start-up whose R1T became one of the first electric pickups to reach customers, with deliveries starting in 2021. It has four electric motors, one at each wheel, and it can even turn in place in a move called a tank turn. A start-up beat much bigger car companies to a new kind of truck.',
+    facts: ['Deliveries began in 2021', 'Four electric motors, one at each wheel', 'It can do a “tank turn” on the spot'],
+    pill: 'A start-up beat giants by focusing on one new idea. Pick one new idea for your studying this week, like active recall, and use it every day.',
+  },
+  'saab-900': {
+    tag: 'The key between the seats',
+    story:
+      'Saab began as Svenska Aeroplan, a Swedish aircraft maker, and its cars kept an aircraft’s thinking. The Saab 900, introduced in 1978, put the ignition key on the floor between the front seats, a position Saab has said was a safety choice, since the key would not hit a driver’s knee in a crash. It also helped make turbocharging popular in everyday cars.',
+    facts: ['The 900 was introduced in 1978', 'The ignition key sits between the seats', 'Saab began as an aircraft maker'],
+    pill: 'Saab put the key somewhere strange because it thought about safety. Put your phone somewhere strange, like another room, and see how much you get done.',
+  },
+  'tvr-griffith': {
+    tag: 'Named after its founder',
+    story:
+      'TVR was founded in 1947 by Trevor Wilkinson, who made his company’s name by dropping letters from his own name: TreVoR. The Griffith, launched in 1990, paired a light fibreglass body with a big Rover V8 and had no anti-lock brakes or traction control. TVR believed the driver should do the work, and the cars were famously wild.',
+    facts: ['TVR was founded in 1947 by Trevor Wilkinson', 'A Rover V8 in a light fibreglass body', 'No ABS or traction control'],
+    pill: 'TVR trusted the driver instead of the electronics. Trust yourself, too: close the answer key and try the problem first.',
+  },
+  'vector-w8': {
+    tag: 'America’s wild supercar',
+    story:
+      'The Vector W8 was designed by Gerald Wiegert and built from 1989 to 1993. It looked like a fighter jet, with an aircraft-style cockpit and a twin-turbo V8 engine behind the seats. Only around twenty were ever made, and the company struggled, but the W8 is remembered as an ambitious American attempt at a supercar.',
+    facts: ['Designed by Gerald Wiegert', 'Built from 1989 to 1993', 'Only around twenty were made'],
+    pill: 'Vector aimed very high and only made a few cars, and people still remember it. Aim high for one exam question: it’s fine to go deep on a few.',
+  },
+  'zastava-750': {
+    tag: 'The Fića',
+    story:
+      'The Zastava 750, nicknamed the Fića, was a small car built in Kragujevac, in what was then Yugoslavia. Zastava made it under licence from the Fiat 600 from 1955, and it put a whole country on wheels. Many people there remember their first car, or their family’s first car, as a Fića.',
+    facts: ['Built in Kragujevac, Yugoslavia', 'Made under licence from the Fiat 600', 'Production began in the 1950s'],
+    pill: 'The Fića put a whole country on wheels with a small engine. Small and steady gets you there: ten pages today is enough.',
+  },
+  'peugeot-208': {
+    tag: 'From mills to motorways',
+    story:
+      'Peugeot’s steel business began in 1810, when the family turned a mill into a steel works. Its early products included tools, umbrella frames, coffee mills and bicycles, and it moved into cars later in the century. The lion on its badge dates back to the company’s time making saw blades. The 208, launched in 2012, is the small, stylish hatchback it sells today.',
+    facts: ['Peugeot’s steel business began in 1810', 'It made coffee mills and bicycles before cars', 'The 208 launched in 2012'],
+    pill: 'Peugeot started with a mill and changed with the times. If one way of studying isn’t working, switch to another for a week: notes, flashcards or past papers.',
+  },
+  'opel-corsa': {
+    tag: 'From sewing machines to cars',
+    story:
+      'Opel began making sewing machines in the 1860s in Rüsselsheim, Germany, then moved on to bicycles and eventually cars. The Corsa, launched in 1982, became its small, practical hatchback for millions of drivers. Opel shows how a company can start in one industry and end up in another.',
+    facts: ['Opel began with sewing machines in the 1860s', 'It later made bicycles and cars', 'The Corsa launched in 1982'],
+    pill: 'Opel started with sewing machines and ended up with cars. Skills carry over: the habit you build in one subject helps in all the others.',
+  },
+  'vauxhall-astra': {
+    tag: 'A griffin on the bonnet',
+    story:
+      'Vauxhall began in 1857 as Vauxhall Iron Works in London, making marine engines. Its griffin badge comes from the arms of Falkes de Breauté, a medieval knight whose manor, Fulk’s Hall, gave the area the name Vauxhall. The Astra name has been used since 1980 on the company’s compact family hatchback, one of Britain’s best-sellers.',
+    facts: ['Vauxhall began in 1857 in London', 'The griffin comes from Falkes de Breauté’s arms', 'The Astra name has been used since 1980'],
+    pill: 'Vauxhall started with ship engines and ended up with the Astra. Where you start doesn’t decide where you finish: begin today’s block anyway.',
+  },
+  'cadillac-escalade': {
+    tag: 'The brand that ended the hand crank',
+    story:
+      'Henry Leland founded Cadillac in 1902. In 1912 it introduced the electric self-starter, developed with engineer Charles Kettering, which ended the dangerous job of cranking an engine by hand. Leland pushed for it after a friend was hurt by a crank. The 1912 Model 30 won the Dewar Trophy for it. The Escalade of 1999 carries on the name.',
+    facts: ['Cadillac was founded in 1902 by Henry Leland', 'The electric starter arrived in 1912', 'The Model 30 won the Dewar Trophy for it'],
+    pill: 'Cadillac fixed a real danger because one person insisted on a better way. If something about your study set-up bugs you, like a noisy desk, fix it today.',
+  },
+  'gmc-hummer-ev': {
+    tag: 'The crab-walking truck',
+    story:
+      'The GMC Hummer EV, revealed in 2020 and on sale from 2021, brought back the Hummer name as an electric pickup, with up to about 1,000 hp in its top version. The Hummer name began with the Humvee, the military vehicle. A feature called CrabWalk lets all four wheels steer in the same direction, so the truck can move diagonally.',
+    facts: ['Revealed in 2020, on sale from 2021', 'Up to about 1,000 hp in its top version', 'CrabWalk lets all four wheels steer in the same direction'],
+    pill: 'The Hummer EV moves sideways because all four wheels turn the same way. Look at a problem from a different angle: try solving it backwards.',
+  },
+  'spyker-c8': {
+    tag: 'For the tenacious, no road is impassable',
+    story:
+      'Spyker is a Dutch company founded in 1898 by the Spijker brothers, who built carriages before cars. It has an aircraft heritage too, which is why its badge shows a propeller. Its motto in Latin is “Nulla tenaci invia est via”: for the tenacious, no road is impassable. The C8, launched in 2000, is a hand-built supercar that lives up to the old, bold spirit.',
+    facts: ['Spyker was founded in 1898 in the Netherlands', 'Its badge shows a propeller', 'Motto: for the tenacious, no road is impassable'],
+    pill: 'The motto says no road is impassable for the tenacious. Take the hard chapter in small bites today: one page at a time.',
+  },
+  'iso-grifo': {
+    tag: 'From refrigerators to a V8 coupe',
+    story:
+      'The Italian company Iso began as Isothermos, making refrigeration equipment before the Second World War. Its Isetta bubble car was licensed to BMW, and the money helped fund the company’s later cars. The Iso Grifo of the 1960s was styled at Bertone with Giorgetto Giugiaro and powered by an American Corvette V8, a mix of Italian beauty and American muscle.',
+    facts: ['Iso began by making refrigerators', 'Its Isetta bubble car was licensed to BMW', 'The Grifo used an American Corvette V8'],
+    pill: 'Iso built refrigerators, then bubble cars, then a supercar. You can grow into something new: let this semester be the start of one.',
+  },
 };
