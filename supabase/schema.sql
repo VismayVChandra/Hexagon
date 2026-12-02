@@ -71,16 +71,16 @@ create table if not exists public.events (
   id         bigint generated always as identity primary key,
   device_id  uuid not null,
   user_id    uuid references auth.users (id) on delete set null,
-  name       text not null check (name in ('app_open', 'session_start', 'session_finish', 'car_built', 'app_installed', 'welcome_done')),
+  name       text not null check (name in ('app_open', 'session_start', 'session_finish', 'car_built', 'app_installed', 'welcome_done', 'welcome_shown', 'app_interact')),
   created_at timestamptz not null default now()
 );
 create index if not exists events_created_idx on public.events (created_at);
 create index if not exists events_device_idx  on public.events (device_id, created_at);
 create index if not exists events_name_idx    on public.events (name, created_at);
 
--- Newer versions record one more event (welcome_done): widen the allowed names on a table that already exists.
+-- Newer versions record more events (welcome_done, welcome_shown, app_interact): widen the allowed names on a table that already exists.
 alter table public.events drop constraint if exists events_name_check;
-alter table public.events add constraint events_name_check check (name in ('app_open', 'session_start', 'session_finish', 'car_built', 'app_installed', 'welcome_done'));
+alter table public.events add constraint events_name_check check (name in ('app_open', 'session_start', 'session_finish', 'car_built', 'app_installed', 'welcome_done', 'welcome_shown', 'app_interact'));
 
 -- The first name a visitor typed in the welcome, kept against their anonymous device id so the owner can tell visitors apart.
 -- Only set_visitor_name() writes it and only admin_details() reads it. It is deleted with the device's events.
@@ -362,7 +362,7 @@ returns void
 language plpgsql security definer set search_path = public as $$
 begin
   if p_device is null or p_name is null
-     or p_name not in ('app_open', 'session_start', 'session_finish', 'car_built', 'app_installed', 'welcome_done') then
+     or p_name not in ('app_open', 'session_start', 'session_finish', 'car_built', 'app_installed', 'welcome_done', 'welcome_shown', 'app_interact') then
     return;
   end if;
   if (select count(*) from public.events where device_id = p_device and created_at > now() - interval '1 day') >= 150 then
@@ -373,6 +373,11 @@ begin
     return;
   end if;
   if p_name = 'app_installed' and exists (select 1 from public.events where device_id = p_device and name = 'app_installed') then
+    return;
+  end if;
+  -- "Touched the app" and "opened the welcome" only need saying once in a while, not on every visit.
+  if p_name in ('app_interact', 'welcome_shown') and exists (
+       select 1 from public.events where device_id = p_device and name = p_name and created_at > now() - interval '12 hours') then
     return;
   end if;
   insert into public.events (device_id, user_id, name) values (p_device, auth.uid(), p_name);
@@ -451,6 +456,8 @@ begin
       'started_studying',   (select count(distinct device_id) from public.events where name = 'session_start'),
       'finished_session',   (select count(distinct device_id) from public.events where name = 'session_finish'),
       'welcomed',           (select count(distinct device_id) from public.events where name = 'welcome_done'),
+      'interacted',         (select count(distinct device_id) from public.events where name = 'app_interact'),
+      'welcome_shown',      (select count(distinct device_id) from public.events where name = 'welcome_shown'),
       'sessions_started',   (select count(*) from public.events where name = 'session_start'),
       'sessions_finished',  (select count(*) from public.events where name = 'session_finish'),
       'cars_built',         (select count(*) from public.events where name = 'car_built'),

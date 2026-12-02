@@ -329,6 +329,18 @@ function Gate() {
     setAnalyticsEnabled(analyticsOn);
     if (analyticsOn) analytics.track('app_open');
   }, [status, analyticsOn]);
+  // The first touch, scroll or keypress: tells people who actually used the app apart from scanners that only load the page.
+  useEffect(() => {
+    if (status !== 'ready') return;
+    const kinds = ['pointerdown', 'keydown', 'wheel', 'touchmove', 'scroll'];
+    const off = () => kinds.forEach((k) => window.removeEventListener(k, once, true));
+    function once() {
+      analytics.track('app_interact');
+      off();
+    }
+    kinds.forEach((k) => window.addEventListener(k, once, { capture: true, passive: true }));
+    return off;
+  }, [status]);
   useEffect(() => {
     const onInstalled = () => analytics.track('app_installed');
     window.addEventListener('appinstalled', onInstalled);
