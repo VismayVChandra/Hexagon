@@ -1,4 +1,4 @@
-import { LOGO_OUTER, LOGO_RING } from '../lib/hexPaths';
+import { LOGO_INNER } from './logoArt';
 
 const PATHS: Record<string, string> = {
   home: 'M3 11l9-7 9 7M5 10v10h5v-6h4v6h5V10',
@@ -56,20 +56,6 @@ export function Icon({ name, size = 20, className, filled = false }: { name: Ico
 }
 
 export function Logo({ size = 28 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" focusable="false">
-      <defs>
-        <linearGradient id="logo-forest" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#4a8a77" />
-          <stop offset="1" stopColor="#1f463c" />
-        </linearGradient>
-        <linearGradient id="logo-honey" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#f7d675" />
-          <stop offset="1" stopColor="#e0a02c" />
-        </linearGradient>
-      </defs>
-      <path d={LOGO_OUTER} fill="url(#logo-forest)" />
-      <path d={LOGO_RING} fill="url(#logo-honey)" fillRule="evenodd" />
-    </svg>
-  );
+  // The Pip-hexagon mark. The artwork is generated from scripts/logo.mjs (run `npm run icons`), so it always matches the app icon.
+  return <svg width={size} height={size} viewBox="0 0 512 512" aria-hidden="true" focusable="false" dangerouslySetInnerHTML={{ __html: LOGO_INNER }} />;
 }

@@ -36,7 +36,7 @@ import WelcomeBack from './pages/WelcomeBack';
 function Splash({ children }: { children?: React.ReactNode }) {
   return (
     <div className="splash" role="status">
-      <Logo size={56} />
+      <Logo size={96} />
       {children ?? <p className="muted">Opening your study space…</p>}
     </div>
   );
@@ -150,7 +150,7 @@ function Shell() {
       </a>
       <header className="topbar">
         <Link to="/" className="brand" aria-label="Hexagon home">
-          <Logo size={26} />
+          <Logo size={38} />
           <span>Hexagon</span>
         </Link>
         <div className="topbar-actions">
