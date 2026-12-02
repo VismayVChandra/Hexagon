@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CELEBRATE_S, DEBUT_DELAY_MS, LAPS, LAP_S, TRACK_LEN, createRace, debutClock, isUpset, rating, raceResult, trackAt, trackPoints } from './race';
+import { CARS, carById } from '../data/cars';
+import { CELEBRATE_S, DEBUT_DELAY_MS, LAPS, LAP_S, MAX_EDGE, TRACK_LEN, createRace, debutClock, isUpset, rating, raceResult, speedEdge, trackAt, trackPoints } from './race';
 
 const hatch = { tier: 1 as const, style: 'hatch' as const };
 const hyper = { tier: 6 as const, style: 'supercar' as const };
@@ -156,5 +157,51 @@ describe('the debut clock', () => {
 
   it('is already running for a car that was finished before the session started', () => {
     expect(debutClock(DEBUT_DELAY_MS + 500, 999 * MIN, 25 * MIN)).toBe(500);
+  });
+});
+
+describe('real-world speed', () => {
+  const car = (id: string) => carById(id)!;
+
+  it('gives no edge to a car with no known speed, so it races like an average car of its tier', () => {
+    expect(speedEdge(hyper)).toBe(0);
+    expect(speedEdge({ ...hyper, topKmh: 0 })).toBe(0);
+    expect(rating(hyper)).toBeCloseTo(1 + 2.5 * 0.012 + 0.02, 10);
+  });
+
+  it('puts faster cars of the same tier ahead, and never lets the edge outgrow the cap', () => {
+    expect(rating(car('koenigsegg-jesko'))).toBeGreaterThan(rating(car('bugatti-chiron')));
+    expect(rating(car('bugatti-chiron'))).toBeGreaterThan(rating(car('ferrari-laferrari')));
+    for (const c of CARS) expect(Math.abs(speedEdge(c))).toBeLessThanOrEqual(MAX_EDGE);
+  });
+
+  it('keeps tiers in order: the quickest car of a tier does not out-rate the average car of the next tier up', () => {
+    const best = (n: number) => Math.max(...CARS.filter((c) => c.tier === n).map(rating));
+    const avg = (n: number) => CARS.filter((c) => c.tier === n).reduce((t, c) => t + rating(c), 0) / CARS.filter((c) => c.tier === n).length;
+    for (let n = 1; n < 6; n++) expect(avg(n + 1)).toBeGreaterThan(avg(n));
+    expect(best(1)).toBeLessThan(avg(2) + 0.04);
+  });
+
+  it('makes the Jesko usually beat the LaFerrari over a long race, but not always', () => {
+    let jesko = 0;
+    let total = 0;
+    for (let i = 0; i < 60; i++) {
+      const s = createRace(`speed${i}`, car('koenigsegg-jesko'), car('ferrari-laferrari')).at(40 * 60_000);
+      jesko += s.wins[0];
+      total += s.wins[0] + s.wins[1];
+    }
+    expect(jesko / total).toBeGreaterThan(0.62);
+    expect(jesko / total).toBeLessThan(0.85);
+  });
+
+  it('counts a slower car beating a faster one of the same tier as an upset', () => {
+    expect(isUpset(car('ferrari-laferrari'), car('koenigsegg-jesko'), 0)).toBe(true);
+    expect(isUpset(car('ferrari-laferrari'), car('koenigsegg-jesko'), 1)).toBe(false);
+  });
+
+  it('still gives the same race for the same seed and cars', () => {
+    const a = createRace('same', car('koenigsegg-jesko'), car('bugatti-chiron')).at(300_000);
+    const b = createRace('same', car('koenigsegg-jesko'), car('bugatti-chiron')).at(300_000);
+    expect(a).toEqual(b);
   });
 });
