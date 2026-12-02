@@ -158,3 +158,13 @@ describe('invite rewards and the claim history', () => {
     expect(collect(emptyShop(), 'referral:abc').claimed).toEqual([]);
   });
 });
+
+describe('the class league reward in the shop', () => {
+  it('is collected once for each week and counts towards spare honey', () => {
+    const once = collect(emptyShop(), 'league:2026-11-30');
+    expect(once.claimed).toEqual(['league:2026-11-30']);
+    expect(collect(once, 'league:2026-11-30')).toBe(once);
+    expect(collect(once, 'league:2026-12-07').claimed).toHaveLength(2);
+    expect(questHoney(collect(once, 'league:2026-12-07'))).toBe(50);
+  });
+});

@@ -42,6 +42,8 @@ export interface AdminStats {
     interacted: number;
     /** Devices that reached the welcome screens. */
     welcomeShown: number;
+    /** Times someone hit the crash screen in the last 7 days (one per device per hour). */
+    crashes7d: number;
     carsBuilt: number;
     signedInDevices: number;
     friendDevices: number;
@@ -104,6 +106,7 @@ export function parseAdminStats(raw: unknown): AdminStats {
       welcomed: num(o.welcomed),
       interacted: num(o.interacted),
       welcomeShown: num(o.welcome_shown),
+      crashes7d: num(o.crashes_7d),
       carsBuilt: num(o.cars_built),
       signedInDevices: num(o.signed_in_devices),
       friendDevices: num(o.friend_devices),

@@ -10,7 +10,7 @@ import { dayKey as dayKeyOf, isValidDayKey } from '../lib/time';
 import { currentStreak, longestStreak, todayMs, weekMs } from '../lib/stats';
 import { streakState } from '../lib/streak';
 import { buyFreeze, buyItem, collect, equip, itemById, spareHoney, type ShopItem, type Slot } from '../lib/shop';
-import { CHEST_ID, REFERRAL_REWARD, claimKey, claimReward, questBoard, questContext, referralKey } from '../lib/quests';
+import { CHEST_ID, LEAGUE_REWARD, REFERRAL_REWARD, claimKey, claimReward, leagueKey, questBoard, questContext, referralKey } from '../lib/quests';
 import { GOLDEN_SESSION_MS, cellsFromMs, goldenDayKeys, rankFor, timedMs } from '../lib/hive';
 import { applyBuild, buildMs, carById } from '../data/cars';
 import { MIN } from '../lib/time';
@@ -657,6 +657,14 @@ export function claimQuest(id: string): Result<number> {
 }
 
 /** Collect the honey for a friend who joined through an invite. Once per friendship, and for the first five friends only. */
+/** Collect the honey for moving up a division in the class league (once for each week). */
+export function claimLeaguePromotion(week: string): Result<number> {
+  const before = state.data.shop;
+  const after = collect(before, leagueKey(week));
+  if (after === before) return { ok: false, error: 'Already collected.' };
+  mutate((d) => ({ ...d, shop: after }));
+  return { ok: true, value: LEAGUE_REWARD };
+}
 export function claimReferral(friendshipId: string): Result<number> {
   const before = state.data.shop;
   const after = collect(before, referralKey(friendshipId));

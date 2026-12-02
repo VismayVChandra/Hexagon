@@ -6787,3 +6787,49 @@ a.card:active,
 .car-search input {
   width: 100%;
 }
+
+/* ---------- a screen that broke, an update, a screen on its way ---------- */
+.crash {
+  min-height: 60vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 32px 20px;
+  text-align: center;
+}
+.crash-compact {
+  min-height: 0;
+}
+.crash-title {
+  margin: 4px 0 0;
+  font-family: var(--serif);
+  font-size: 1.6rem;
+  line-height: 1.15;
+}
+.crash p {
+  margin: 0;
+  max-width: 34ch;
+}
+.crash-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.banner-info {
+  background: var(--primary-soft);
+  color: var(--primary-ink);
+  border-color: color-mix(in srgb, var(--primary) 35%, var(--line));
+}
+.banner-info > svg {
+  color: var(--primary-ink);
+}
+.banner-info .btn {
+  margin-left: auto;
+}
+.page-loading {
+  min-height: 40vh;
+}

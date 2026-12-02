@@ -8,6 +8,9 @@
  */
 const BUILD_ID = __BUILD_ID__;
 const CACHE = 'hexagon-shell-' + BUILD_ID;
+// Car photos and 3D models: kept across updates (their cache name has no build id and activate leaves it alone), so a car seen once
+// still shows offline after the app updates. Shown from the cache straight away and refreshed in the background.
+const MEDIA_CACHE = 'hexagon-media';
 const PRECACHE = __PRECACHE_MANIFEST__;
 
 self.addEventListener('install', (event) => {
@@ -34,9 +37,28 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
+  const scopePath = new URL(self.registration.scope).pathname;
+  const isMedia = url.pathname.startsWith(scopePath + 'cars/') || url.pathname.startsWith(scopePath + 'models/');
+  if (isMedia) {
+    event.respondWith(
+      caches.open(MEDIA_CACHE).then((cache) =>
+        cache.match(req).then((hit) => {
+          const refresh = fetch(req)
+            .then((res) => {
+              if (res.status === 200) cache.put(req, res.clone());
+              return res;
+            })
+            .catch(() => hit);
+          event.waitUntil(refresh);
+          return hit || refresh;
+        }),
+      ),
+    );
+    return;
+  }
+
   if (req.mode === 'navigate') {
     // Only the app itself refreshes the cached shell. Other pages (like privacy.html) must never replace it.
-    const scopePath = new URL(self.registration.scope).pathname;
     const isApp = url.pathname === scopePath || url.pathname === scopePath + 'index.html';
     event.respondWith(
       fetch(req)

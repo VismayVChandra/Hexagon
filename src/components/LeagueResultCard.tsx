@@ -2,7 +2,10 @@ import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useCloud } from '../cloud/cloud';
 import { Bee, type BeePose } from './Bee';
+import { showToast } from '../hooks/hooks';
 import { resultMessage } from '../lib/division';
+import { LEAGUE_REWARD, leagueKey } from '../lib/quests';
+import { claimLeaguePromotion, useStore } from '../store/store';
 
 const SEEN_KEY = 'hexagon.league.seen';
 
@@ -16,14 +19,17 @@ function seenWeek(): string {
 
 const POSE: Record<'up' | 'stay' | 'down', BeePose> = { up: 'celebrating', stay: 'cheering', down: 'sad' };
 
-/** Tells someone how last week went in the class league (moved up, stayed, or dropped), once, until they dismiss it. */
+/** Tells someone how last week went in the class league (moved up, stayed, or dropped), once, until they dismiss it. Moving up pays honey. */
 export function LeagueResultCard() {
   const { league } = useCloud();
+  const { data } = useStore();
   const [seen, setSeen] = useState(seenWeek);
   const onLeaguePage = useLocation().pathname === '/league';
   const last = league?.joined ? league.last : null;
   if (!last || last.week <= seen) return null;
   const msg = resultMessage(last);
+  const reward = last.result === 'up';
+  const collected = data.shop.claimed.includes(leagueKey(last.week));
 
   function dismiss() {
     if (!last) return;
@@ -33,6 +39,11 @@ export function LeagueResultCard() {
       /* optional */
     }
     setSeen(last.week);
+  }
+  function collect() {
+    if (!last) return;
+    const r = claimLeaguePromotion(last.week);
+    if (r.ok) showToast(`+${r.value} honey for moving up`, 'success');
   }
 
   return (
@@ -44,11 +55,20 @@ export function LeagueResultCard() {
         <h2 className="league-result-title">{msg.title}</h2>
         <p className="muted">{msg.body}</p>
         <div className="division-actions">
-          <button type="button" className="btn btn-primary btn-sm" onClick={dismiss}>
-            {last.result === 'up' ? 'Nice!' : 'Got it'}
-          </button>
+          {reward && !collected && (
+            <button type="button" className="btn btn-primary btn-sm" onClick={collect}>
+              Collect {LEAGUE_REWARD} honey
+            </button>
+          )}
+          {reward && collected && <span className="tag tag-honey">+{LEAGUE_REWARD} honey collected</span>}
+          {(!reward || collected) && (
+            <button type="button" className="btn btn-primary btn-sm" onClick={dismiss}>
+              {last.result === 'up' ? 'Nice!' : 'Got it'}
+            </button>
+          )}
           {!onLeaguePage && (
-            <Link to="/league" className="btn btn-quiet btn-sm" onClick={dismiss}>
+            // The card stays until the honey is collected, so looking at the group doesn't lose it.
+            <Link to="/league" className="btn btn-quiet btn-sm" onClick={() => (!reward || collected) && dismiss()}>
               See my group
             </Link>
           )}

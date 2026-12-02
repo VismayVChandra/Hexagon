@@ -71,7 +71,7 @@ create table if not exists public.events (
   id         bigint generated always as identity primary key,
   device_id  uuid not null,
   user_id    uuid references auth.users (id) on delete set null,
-  name       text not null check (name in ('app_open', 'session_start', 'session_finish', 'car_built', 'app_installed', 'welcome_done', 'welcome_shown', 'app_interact')),
+  name       text not null check (name in ('app_open', 'session_start', 'session_finish', 'car_built', 'app_installed', 'welcome_done', 'welcome_shown', 'app_interact', 'app_error')),
   created_at timestamptz not null default now()
 );
 create index if not exists events_created_idx on public.events (created_at);
@@ -80,7 +80,7 @@ create index if not exists events_name_idx    on public.events (name, created_at
 
 -- Newer versions record more events (welcome_done, welcome_shown, app_interact): widen the allowed names on a table that already exists.
 alter table public.events drop constraint if exists events_name_check;
-alter table public.events add constraint events_name_check check (name in ('app_open', 'session_start', 'session_finish', 'car_built', 'app_installed', 'welcome_done', 'welcome_shown', 'app_interact'));
+alter table public.events add constraint events_name_check check (name in ('app_open', 'session_start', 'session_finish', 'car_built', 'app_installed', 'welcome_done', 'welcome_shown', 'app_interact', 'app_error'));
 
 -- The first name a visitor typed in the welcome, kept against their anonymous device id so the owner can tell visitors apart.
 -- Only set_visitor_name() writes it and only admin_details() reads it. It is deleted with the device's events.
@@ -362,7 +362,7 @@ returns void
 language plpgsql security definer set search_path = public as $$
 begin
   if p_device is null or p_name is null
-     or p_name not in ('app_open', 'session_start', 'session_finish', 'car_built', 'app_installed', 'welcome_done', 'welcome_shown', 'app_interact') then
+     or p_name not in ('app_open', 'session_start', 'session_finish', 'car_built', 'app_installed', 'welcome_done', 'welcome_shown', 'app_interact', 'app_error') then
     return;
   end if;
   if (select count(*) from public.events where device_id = p_device and created_at > now() - interval '1 day') >= 150 then
@@ -373,6 +373,11 @@ begin
     return;
   end if;
   if p_name = 'app_installed' and exists (select 1 from public.events where device_id = p_device and name = 'app_installed') then
+    return;
+  end if;
+  -- A crash screen is worth knowing about, but one note an hour per device is plenty.
+  if p_name = 'app_error' and exists (
+       select 1 from public.events where device_id = p_device and name = 'app_error' and created_at > now() - interval '1 hour') then
     return;
   end if;
   -- "Touched the app" and "opened the welcome" only need saying once in a while, not on every visit.
@@ -458,6 +463,7 @@ begin
       'welcomed',           (select count(distinct device_id) from public.events where name = 'welcome_done'),
       'interacted',         (select count(distinct device_id) from public.events where name = 'app_interact'),
       'welcome_shown',      (select count(distinct device_id) from public.events where name = 'welcome_shown'),
+      'crashes_7d',         (select count(*) from public.events where name = 'app_error' and created_at > now() - interval '7 days'),
       'sessions_started',   (select count(*) from public.events where name = 'session_start'),
       'sessions_finished',  (select count(*) from public.events where name = 'session_finish'),
       'cars_built',         (select count(*) from public.events where name = 'car_built'),
@@ -937,7 +943,7 @@ begin
   insert into public.showcase (user_id, cells, cars, week_start, week_cells, updated_at)
   values (uid, least(greatest(coalesce(p_cells, 0), 0), 10000000), clean,
           case when p_week ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' then p_week else null end,
-          least(greatest(coalesce(p_week_cells, 0), 0), 100000), now())
+          least(greatest(coalesce(p_week_cells, 0), 0), case when p_week ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' then public.league_week_cap(p_week) else 2016 end), now())
   on conflict (user_id) do update
     set cells = excluded.cells, cars = excluded.cars, week_start = excluded.week_start,
         week_cells = excluded.week_cells, updated_at = now();
@@ -991,10 +997,25 @@ create table if not exists public.league_entries (
   result     text check (result is null or result in ('up', 'stay', 'down')),
   primary key (user_id, week_start)
 );
+-- When the app last reported, so honey can only grow about as fast as time passes.
+alter table public.league_entries add column if not exists seen_at timestamptz not null default now();
 create index if not exists league_entries_group_idx on public.league_entries (week_start, division, group_no);
 
 alter table public.league_members enable row level security;
 alter table public.league_entries enable row level security;
+
+-- The most honey cells anyone could plausibly have filled in a week by now: no more than 160 a day (13 hours of focus a day) and no more than
+-- non-stop focus since the week began (allowing for time zones up to 14 hours ahead of UTC), and never more than a whole week of it (2016).
+-- Honey comes from the phone, so this keeps the table believable even if someone fiddles with it. Not callable from the app.
+create or replace function public.league_week_cap(p_week text)
+returns integer
+language sql stable set search_path = public as $$
+  select least(
+    2016,
+    160 * (1 + floor(greatest(0, extract(epoch from ((now() at time zone 'utc') - (p_week::timestamp - interval '14 hours')))) / 86400))::integer,
+    (floor(greatest(0, extract(epoch from ((now() at time zone 'utc') - (p_week::timestamp - interval '14 hours')))) / 300) + 6)::integer
+  )
+$$;
 
 -- Internal: close every week that has been over for six hours. Safe to call again and again. Not callable from the app.
 create or replace function public.league_settle()
@@ -1035,6 +1056,10 @@ begin
       from upd u
      where u.user_id = m.user_id;
   end loop;
+  -- Keep the tables small: results older than about four months are no longer shown anywhere (done now and then, not on every call).
+  if random() < 0.02 then
+    delete from public.league_entries where result is not null and week_start < to_char((now() at time zone 'utc')::date - 120, 'YYYY-MM-DD');
+  end if;
 end $$;
 
 -- Join the class league (first division). Needs a profile.
@@ -1074,6 +1099,8 @@ declare
   pc      integer := least(greatest(coalesce(p_prev_cells, 0), 0), 100000);
   grp     integer;
   pending boolean;
+  prev    public.league_entries;
+  cutoff  timestamp;
 begin
   if uid is null then raise exception 'Not signed in'; end if;
   select * into mem from public.league_members where user_id = uid;
@@ -1086,11 +1113,21 @@ begin
   perform public.league_settle();
   select * into mem from public.league_members where user_id = uid; -- the division may have just changed
 
-  -- Last week's final count, until that week is settled.
+  -- Honey has to be believable: not more than could be filled by now, and not growing faster than time passes.
+  c := least(c, public.league_week_cap(p_week));
+
+  -- Last week's final count, until that week is settled. It can only have grown since the app last reported, at the pace of time up to the end of that week.
   if p_prev_week ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' then
-    update public.league_entries
-       set cells = pc, updated_at = now()
-     where user_id = uid and week_start = p_prev_week and result is null and cells <> pc;
+    select * into prev from public.league_entries where user_id = uid and week_start = p_prev_week and result is null;
+    if found then
+      cutoff := least(now() at time zone 'utc', (p_prev_week::date + 7)::timestamp + interval '14 hours');
+      pc := least(pc, public.league_week_cap(p_prev_week), prev.cells + floor(greatest(0, extract(epoch from (cutoff - (prev.seen_at at time zone 'utc')))) / 300)::integer + 12);
+      update public.league_entries
+         set cells = case when pc <> prev.cells then pc else cells end,
+             updated_at = case when pc <> prev.cells then now() else updated_at end,
+             seen_at = now()
+       where user_id = uid and week_start = p_prev_week and result is null;
+    end if;
   end if;
 
   select exists (select 1 from public.league_entries where user_id = uid and week_start < p_week and result is null) into pending;
@@ -1113,8 +1150,14 @@ begin
       on conflict (user_id, week_start) do nothing;
       select * into mine from public.league_entries where user_id = uid and week_start = p_week;
     end if;
-  elsif mine.result is null and mine.cells <> c then
-    update public.league_entries set cells = c, updated_at = now() where user_id = uid and week_start = p_week;
+  elsif mine.result is null then
+    -- Growth is limited to the pace of time since the app last reported (a little over 12 cells an hour, plus an hour's slack).
+    c := least(c, mine.cells + floor(greatest(0, extract(epoch from (now() - mine.seen_at))) / 300)::integer + 12);
+    update public.league_entries
+       set cells = c,
+           updated_at = case when c <> cells then now() else updated_at end,
+           seen_at = now()
+     where user_id = uid and week_start = p_week;
   end if;
 
   return jsonb_build_object(
@@ -1300,6 +1343,7 @@ revoke execute on function public.send_cheer(uuid, text)                        
 revoke execute on function public.get_cheers()                                    from public, anon;
 revoke all on public.league_members, public.league_entries from anon, authenticated;
 revoke execute on function public.league_settle()                                 from public, anon, authenticated;
+revoke execute on function public.league_week_cap(text)                           from public, anon, authenticated;
 revoke execute on function public.join_league()                                   from public, anon;
 revoke execute on function public.leave_league()                                  from public, anon;
 revoke execute on function public.league_state(text, integer, text, integer)      from public, anon;

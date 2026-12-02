@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { Suspense, lazy, useEffect, useRef } from 'react';
 import { HashRouter, Link, NavLink, Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { dismissSummary, heartbeat, initStore, resolveAway, startFresh, updateSettings, useStore, watchOtherTabs } from './store/store';
 import { useApplyTheme, useResolvedTheme } from './lib/theme';
@@ -12,25 +12,27 @@ import { PipCompanion } from './components/PipCompanion';
 import { initTouchFx } from './lib/touchFx';
 import { Icon, Logo } from './components/Icon';
 import { Dialog } from './components/Dialog';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { useUpdateReady } from './lib/appUpdate';
 import { AmbientHost } from './components/AmbientHost';
 import { CueHost } from './components/CueHost';
 import { SubjectDot } from './components/bits';
 import Home from './pages/Home';
 import Study from './pages/Study';
 import Session from './pages/Session';
-import Progress from './pages/Progress';
-import Friends from './pages/Friends';
-import Exams from './pages/Exams';
-import SettingsPage from './pages/Settings';
-import Garage from './pages/Garage';
-import League from './pages/League';
-import Shop from './pages/Shop';
-import Recap from './pages/Recap';
-import Race from './pages/Race';
-import CarOfDay from './pages/CarOfDay';
-import Duel from './pages/Duel';
-import AdminPage from './pages/Admin';
-import FriendProfile from './pages/FriendProfile';
+const Progress = lazy(() => import('./pages/Progress'));
+const Friends = lazy(() => import('./pages/Friends'));
+const Exams = lazy(() => import('./pages/Exams'));
+const SettingsPage = lazy(() => import('./pages/Settings'));
+const Garage = lazy(() => import('./pages/Garage'));
+const League = lazy(() => import('./pages/League'));
+const Shop = lazy(() => import('./pages/Shop'));
+const Recap = lazy(() => import('./pages/Recap'));
+const Race = lazy(() => import('./pages/Race'));
+const CarOfDay = lazy(() => import('./pages/CarOfDay'));
+const Duel = lazy(() => import('./pages/Duel'));
+const AdminPage = lazy(() => import('./pages/Admin'));
+const FriendProfile = lazy(() => import('./pages/FriendProfile'));
 import Welcome from './pages/Welcome';
 import Reward from './pages/Reward';
 import WelcomeBack from './pages/WelcomeBack';
@@ -40,6 +42,26 @@ function Splash({ children }: { children?: React.ReactNode }) {
     <div className="splash" role="status">
       <Logo size={96} />
       {children ?? <p className="muted">Opening your study space…</p>}
+    </div>
+  );
+}
+
+/** Shown for a moment while a screen that loads on demand arrives. */
+function ScreenLoading() {
+  return <div className="page-loading" role="status" aria-busy="true" aria-label="Loading" />;
+}
+
+/** Tells someone who has the app open that a newer version has arrived. Reloading keeps a running session, because it is saved. */
+function UpdateBanner() {
+  const ready = useUpdateReady();
+  if (!ready) return null;
+  return (
+    <div className="banner banner-info" role="status">
+      <Icon name="check" />
+      <p>A new version of Hexagon is ready.</p>
+      <button type="button" className="btn btn-primary btn-sm" onClick={() => window.location.reload()}>
+        Refresh
+      </button>
     </div>
   );
 }
@@ -210,7 +232,12 @@ function Shell() {
             </p>
           </div>
         )}
-        <Outlet />
+        <UpdateBanner />
+        <ErrorBoundary resetKey={loc.pathname}>
+          <Suspense fallback={<ScreenLoading />}>
+            <Outlet />
+          </Suspense>
+        </ErrorBoundary>
       </main>
 
       <ResumeBar />
@@ -295,7 +322,9 @@ function FullLayout() {
   return (
     <>
       <main id="main" ref={mainRef} tabIndex={-1} className="full">
-        <Outlet />
+        <ErrorBoundary resetKey={loc.pathname}>
+          <Outlet />
+        </ErrorBoundary>
       </main>
       <ToastHost />
     </>
@@ -408,8 +437,10 @@ function Gate() {
 
 export default function App() {
   return (
-    <HashRouter>
-      <Gate />
-    </HashRouter>
+    <ErrorBoundary>
+      <HashRouter>
+        <Gate />
+      </HashRouter>
+    </ErrorBoundary>
   );
 }
