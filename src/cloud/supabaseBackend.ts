@@ -42,7 +42,7 @@ function wrap(e: unknown): CloudError {
   if (/not allowed/i.test(msg) && err?.code === 'P0001') return new CloudError('Only the app’s owner can open the dashboard.', 'validation');
   if (/admin_stats|admin_details|is_admin|log_event|set_visitor_name|save_push_state|push_subscriptions/i.test(msg) && /could not find the function|schema cache/i.test(msg)) return new CloudError('The dashboard needs the latest setup SQL. Run supabase/schema.sql again in Supabase.', 'server');
   if (/sync_get|sync_put|sync_delete|user_data/i.test(msg) && /could not find|schema cache|does not exist/i.test(msg)) return new CloudError('Syncing needs the latest setup SQL. The app’s owner needs to run supabase/schema.sql again in Supabase.', 'server');
-  if (/showcase|car_likes|like_car|send_cheer|get_cheers|share_garage|get_league|week_cells/i.test(msg) && /could not find|schema cache|does not exist/i.test(msg)) return new CloudError('Friend profiles need the latest setup SQL. The app’s owner needs to run supabase/schema.sql again in Supabase.', 'server');
+  if (/showcase|car_likes|like_car|send_cheer|get_cheers|share_garage|get_league|week_cells|my_referrals/i.test(msg) && /could not find|schema cache|does not exist/i.test(msg)) return new CloudError('Friend profiles need the latest setup SQL. The app’s owner needs to run supabase/schema.sql again in Supabase.', 'server');
   if (/could not find the function|schema cache/i.test(msg)) return new CloudError('The friends database isn’t set up yet. The app’s owner needs to run the setup SQL in Supabase.', 'server');
   // Messages raised by our own SQL functions are already friendly (e.g. "Name must be 1 to 30 characters").
   if (err?.code === 'P0001') return new CloudError(msg, 'validation');
@@ -159,6 +159,10 @@ export async function createSupabaseBackend(): Promise<CloudBackend> {
         cells: Number(r?.cells ?? 0),
         cars: (r?.cars ?? []).map((c) => ({ id: String(c.id), at: Number(c.at), likes: Number(c.likes), liked: c.liked === true })),
       } satisfies FriendShowcase;
+    },
+    async getReferrals() {
+      const rows = await run<{ friendship_id: string; friend_name: string; joined_at: string }[]>(sb.rpc('my_referrals'));
+      return (rows ?? []).map((r) => ({ friendshipId: r.friendship_id, friendName: r.friend_name, joinedAt: r.joined_at }));
     },
     async likeCar(ownerId, carId, like) {
       return Number(await run<number | string>(sb.rpc('like_car', { p_owner: ownerId, p_car: carId, p_like: like })));

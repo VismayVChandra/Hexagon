@@ -376,6 +376,13 @@ export function createMockBackend(): CloudBackend {
         cars: p.cars.map((c, i) => ({ ...c, likes: ((i * 3 + p.cells) % 5) + (liked.has(`${p.id}:${c.id}`) ? 1 : 0), liked: liked.has(`${p.id}:${c.id}`) })),
       };
     },
+    async getReferrals() {
+      const a = me();
+      await wait(120);
+      // Development stand-in: the first pretend friend counts as an invite.
+      const first = PEOPLE.find((p) => a.friendIds.includes(p.id));
+      return first ? [{ friendshipId: '00000000-0000-4000-8000-0000000000a1', friendName: first.name, joinedAt: new Date().toISOString() }] : [];
+    },
     async likeCar(ownerId, carId, like) {
       const a = me();
       await wait(120);

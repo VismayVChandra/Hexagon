@@ -6552,3 +6552,97 @@ a.card:active,
 .quest-note {
   margin: 0;
 }
+
+/* ---------- weekly recap ---------- */
+.recap-hero {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.recap-hero p {
+  margin: 0;
+}
+.recap-big {
+  font-family: var(--serif);
+  font-size: 2.6rem;
+  line-height: 1.05;
+  font-weight: 800;
+}
+.recap-headline {
+  margin: 0;
+  font-weight: 700;
+  color: var(--honey-ink);
+}
+.recap-bars {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 8px;
+  height: 110px;
+  align-items: end;
+}
+.recap-bar {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 4px;
+  height: 100%;
+}
+.recap-bar-fill {
+  width: 100%;
+  max-width: 34px;
+  border-radius: 8px;
+  background: var(--honey);
+  min-height: 4px;
+  flex: none;
+}
+.recap-bar-fill[data-zero] {
+  background: var(--track);
+}
+.recap-stats {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.recap-stats li {
+  display: flex;
+  flex-direction: column;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--honey-soft);
+}
+.recap-stats strong {
+  font-size: 1.3rem;
+}
+.recap-note {
+  margin: 0;
+  text-align: center;
+}
+
+/* ---------- invite rewards ---------- */
+.referral-card > p,
+.referral-card h2 {
+  margin: 0;
+}
+.referral-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.referral-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+}
+.referral-claim {
+  position: relative;
+  flex: none;
+}

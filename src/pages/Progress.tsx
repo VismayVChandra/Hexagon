@@ -85,6 +85,9 @@ export default function Progress() {
           <Link to="/garage" className="btn btn-secondary btn-sm">
             <Icon name="car" size={16} /> Garage
           </Link>
+          <Link to="/recap" className="btn btn-secondary btn-sm">
+            <Icon name="chart" size={16} /> Recap
+          </Link>
           <button type="button" className="btn btn-secondary btn-sm" onClick={() => setAdding(true)} disabled={subjects.length === 0}>
             <Icon name="plus" size={16} /> Log past
           </button>

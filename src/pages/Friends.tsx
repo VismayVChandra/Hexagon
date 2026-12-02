@@ -8,6 +8,7 @@ import { cloudConfigured } from '../cloud/config';
 import { formatFriendCode, isCurrentCode, normalizeFriendCode } from '../cloud/presence';
 import { useFriendRows } from '../cloud/useFriendRows';
 import { CloudSignIn } from '../components/CloudSignIn';
+import { ReferralCard } from '../components/ReferralCard';
 import { EmptyState, Field, FriendAvatar } from '../components/bits';
 import type { FriendState } from '../types';
 import { ConfirmDialog, Dialog } from '../components/Dialog';
@@ -91,7 +92,7 @@ export default function Friends() {
     const c = cloud.profile?.friendCode;
     if (!c) return;
     const url = `${location.origin}${location.pathname}#/friends?code=${c}`;
-    const text = `Add me on Hexagon! My friend code is ${formatFriendCode(c)}. Type it in under Friends.`;
+    const text = `Add me on Hexagon! Join through this link and we both get 30 spare honey for the shop. My friend code is ${formatFriendCode(c)}.`;
     if (navigator.share) {
       try {
         await navigator.share({ title: 'Study with me on Hexagon', text, url });
@@ -180,6 +181,8 @@ export default function Friends() {
           <span className="privacy-edit">Edit</span>
         </Link>
       )}
+
+      {live && cloud.profile && isCurrentCode(cloud.profile.friendCode) && <ReferralCard onShare={() => void shareInvite()} />}
 
       <Link to="/league" className="card league-card" aria-label="Weekly league. See who has filled the most honey this week.">
         <span className="league-text">

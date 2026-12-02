@@ -754,6 +754,29 @@ begin
   delete from public.push_subscriptions where endpoint = p_endpoint;
 end $$;
 
+-- ---------------------------------------------------------------- invite rewards
+--
+-- When someone new joins through a friend's invite, both get spare honey. A friendship counts as an invite when the person who typed the
+-- code had made their account in the 14 days before. This lists those friendships for the signed-in student (the oldest five, which is
+-- all that pays), so the app can offer each reward once. The reward itself is collected on the student's own device.
+create or replace function public.my_referrals()
+returns table (friendship_id uuid, friend_name text, joined_at timestamptz)
+language plpgsql security definer stable set search_path = public as $$
+declare uid uuid := auth.uid();
+begin
+  if uid is null then raise exception 'Not signed in'; end if;
+  return query
+    select f.id, p.display_name, f.created_at
+      from public.friendships f
+      join public.profiles rq on rq.id = f.requester
+      join public.profiles p on p.id = case when f.requester = uid then f.addressee else f.requester end
+     where f.status = 'accepted'
+       and (f.requester = uid or f.addressee = uid)
+       and f.created_at - rq.created_at <= interval '14 days'
+     order by f.created_at
+     limit 5;
+end $$;
+
 -- ---------------------------------------------------------------- study data sync
 
 -- My saved study data. If I pass the revision I already hold and nothing changed, the (large) document is left out.
@@ -1053,6 +1076,7 @@ revoke execute on function public.forget_device(uuid)                           
 revoke execute on function public.set_visitor_name(uuid, text)                     from public;
 revoke execute on function public.save_push_state(text, text, text, integer, integer, text, integer, integer, text) from public;
 revoke execute on function public.remove_push_subscription(text)                   from public;
+revoke execute on function public.my_referrals()                                   from public, anon;
 revoke execute on function public.is_admin()                                      from public, anon;
 revoke execute on function public.admin_stats(text)                               from public, anon;
 revoke execute on function public.admin_details(text)                             from public, anon;
@@ -1074,6 +1098,7 @@ grant execute on function public.forget_device(uuid)                            
 grant execute on function public.set_visitor_name(uuid, text)                      to anon, authenticated;
 grant execute on function public.save_push_state(text, text, text, integer, integer, text, integer, integer, text) to anon, authenticated;
 grant execute on function public.remove_push_subscription(text)                    to anon, authenticated;
+grant execute on function public.my_referrals()                                    to authenticated;
 grant execute on function public.is_admin()                                       to authenticated;
 grant execute on function public.admin_stats(text)                                to authenticated;
 grant execute on function public.admin_details(text)                              to authenticated;

@@ -10,7 +10,7 @@ import { dayKey as dayKeyOf, isValidDayKey } from '../lib/time';
 import { currentStreak, longestStreak, todayMs, weekMs } from '../lib/stats';
 import { streakState } from '../lib/streak';
 import { buyFreeze, buyItem, collect, equip, itemById, spareHoney, type ShopItem, type Slot } from '../lib/shop';
-import { CHEST_ID, claimKey, claimReward, questBoard, questContext } from '../lib/quests';
+import { CHEST_ID, REFERRAL_REWARD, claimKey, claimReward, questBoard, questContext, referralKey } from '../lib/quests';
 import { GOLDEN_SESSION_MS, cellsFromMs, goldenDayKeys, rankFor, timedMs } from '../lib/hive';
 import { applyBuild, buildMs, carById } from '../data/cars';
 import { MIN } from '../lib/time';
@@ -654,4 +654,13 @@ export function claimQuest(id: string): Result<number> {
   const key = claimKey(day, id);
   mutate((x) => ({ ...x, shop: collect(x.shop, key) }));
   return { ok: true, value: claimReward(key) };
+}
+
+/** Collect the honey for a friend who joined through an invite. Once per friendship, and for the first five friends only. */
+export function claimReferral(friendshipId: string): Result<number> {
+  const before = state.data.shop;
+  const after = collect(before, referralKey(friendshipId));
+  if (after === before) return { ok: false, error: 'Already collected, or you’ve reached the limit of five.' };
+  mutate((d) => ({ ...d, shop: after }));
+  return { ok: true, value: REFERRAL_REWARD };
 }

@@ -39,10 +39,19 @@ export const CHEST_ID = 'all';
 
 export const questById = (id: string): QuestDef | undefined => POOL.find((q) => q.id === id);
 
-/** A claimed reward is remembered as "2026-12-02:cells-6" (or "2026-12-02:all" for the bonus). Its worth is worked out from the id. */
+/** Spare honey for each friend who joins through an invite (both people get it), and how many times it can be collected. */
+export const REFERRAL_REWARD = 30;
+export const REFERRAL_MAX = 5;
+
+/**
+ * A collected reward is remembered as "2026-12-02:cells-6" (or "2026-12-02:all" for the bonus) or, for an invite, "referral:" and the
+ * friendship's id. Its worth is worked out from the key, so only the key needs saving.
+ */
 export const claimKey = (day: string, id: string) => `${day}:${id}`;
-export const isClaimKey = (k: string) => /^\d{4}-\d{2}-\d{2}:[a-z0-9-]+$/.test(k) && (k.endsWith(`:${CHEST_ID}`) || !!questById(k.slice(11)));
-export const claimReward = (key: string): number => (key.endsWith(`:${CHEST_ID}`) ? CHEST_REWARD : (questById(key.slice(11))?.reward ?? 0));
+export const referralKey = (friendshipId: string) => `referral:${friendshipId}`;
+export const isReferralKey = (k: string) => /^referral:[0-9a-f-]{36}$/.test(k);
+export const isClaimKey = (k: string) => isReferralKey(k) || (/^\d{4}-\d{2}-\d{2}:[a-z0-9-]+$/.test(k) && (k.endsWith(`:${CHEST_ID}`) || !!questById(k.slice(11))));
+export const claimReward = (key: string): number => (isReferralKey(key) ? REFERRAL_REWARD : key.endsWith(`:${CHEST_ID}`) ? CHEST_REWARD : (questById(key.slice(11))?.reward ?? 0));
 
 export interface QuestContext {
   /** All of the student's own sessions (sample data already left out). */

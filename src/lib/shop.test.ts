@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { REFERRAL_MAX, REFERRAL_REWARD, referralKey } from './quests';
 import { FREEZE_PRICE, ITEMS, buyFreeze, buyItem, collect, emptyShop, equip, itemById, mergeShops, questHoney, sanitizeShop, spareHoney, spentHoney } from './shop';
 import type { StudySession } from '../types';
 
@@ -128,3 +129,32 @@ describe('honey from daily quests', () => {
   });
 });
 
+
+describe('invite rewards and the claim history', () => {
+  const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+
+  it('pay once per friend who joined, and are worth the same to both', () => {
+    const shop = collect(emptyShop(), referralKey(id(1)));
+    expect(questHoney(shop)).toBe(REFERRAL_REWARD);
+    expect(collect(shop, referralKey(id(1)))).toBe(shop);
+  });
+
+  it('stop at five friends', () => {
+    let shop = emptyShop();
+    for (let i = 1; i <= REFERRAL_MAX + 3; i++) shop = collect(shop, referralKey(id(i)));
+    expect(shop.claimed).toHaveLength(REFERRAL_MAX);
+    expect(questHoney(shop)).toBe(REFERRAL_MAX * REFERRAL_REWARD);
+  });
+
+  it('keep the whole quest history, so old rewards never quietly disappear', () => {
+    let shop = emptyShop();
+    for (let i = 0; i < 500; i++) shop = collect(shop, `2026-${String((i % 12) + 1).padStart(2, '0')}-${String((i % 28) + 1).padStart(2, '0')}:all`);
+    const distinct = new Set(shop.claimed).size;
+    expect(sanitizeShop(shop).claimed).toHaveLength(distinct);
+    expect(questHoney(sanitizeShop(shop))).toBe(distinct * 15);
+  });
+
+  it('ignore invite keys that aren’t a friendship id', () => {
+    expect(collect(emptyShop(), 'referral:abc').claimed).toEqual([]);
+  });
+});
