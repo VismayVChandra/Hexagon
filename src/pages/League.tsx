@@ -17,7 +17,7 @@ const daysLabel = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`;
 export default function League() {
   const { data } = useStore();
   const now = useNow(true, 60_000);
-  const { live, rows, mine, weekStart, loading, error, hasFriends } = useLeague();
+  const { live, rows, waiting, mine, weekStart, loading, error, hasFriends } = useLeague();
   const { league, next, progress, toNext } = leagueFor(mine);
   const left = daysLeftInWeek(now);
   const history = trimHistory(weekHistory(data.sessions, now, 8));
@@ -97,8 +97,13 @@ export default function League() {
                 </li>
               ))}
             </ol>
+            {waiting.length > 0 && (
+              <p className="hint">
+                Not on the table yet: {waiting.join(', ')}. They need to open the latest version of Hexagon once.
+              </p>
+            )}
             {live && !sharing && <p className="hint">You’ve switched off sharing your hive, so friends can’t see you in their table. You can turn it back on in Settings, under Privacy.</p>}
-            {live && rows.length === 1 && <p className="hint">None of your friends share their hive yet. They’ll appear here once they do.</p>}
+            {live && rows.length === 1 && waiting.length === 0 && <p className="hint">None of your friends share their hive yet. They’ll appear here once they do.</p>}
           </>
         )}
       </section>

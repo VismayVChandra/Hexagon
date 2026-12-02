@@ -90,6 +90,11 @@ describe('the friends table', () => {
     expect(rows[0].me).toBe(true);
   });
 
+  it('keeps sharing a place through a long run of level scores', () => {
+    const rows = board({ name: 'Me', cells: 50 }, ['a', 'b', 'c', 'd'].map((id) => ({ id, name: id, cells: 0 })));
+    expect(rows.map((r) => r.place)).toEqual([1, 2, 2, 2, 2]);
+  });
+
   it('is just you when there are no friends', () => {
     const rows = board({ name: 'Me', cells: 0 }, []);
     expect(rows).toHaveLength(1);

@@ -12,6 +12,8 @@
  * plus the events this browser records.
  */
 import { parseAdminStats } from './adminStats';
+import { parseAdminDetails } from './adminDetails';
+import { CARS } from '../data/cars';
 import { mulberry32 } from '../lib/id';
 import { demoWeekCells } from '../lib/league';
 import { CloudError, type AddFriendResult, type CloudBackend, type CloudProfile, type CloudUser, type FriendShowcase, type RemoteFriend } from './types';
@@ -138,6 +140,79 @@ function fakeStats(events: string[]): unknown {
       ],
     },
     daily,
+  };
+}
+
+/** A made-up owner view for development: twenty-odd students with believable habits. */
+function fakeDetails(): unknown {
+  const rnd = mulberry32(11);
+  const now = Date.now();
+  const names = ['Ava', 'Ben', 'Chloe', 'Dev', 'Esha', 'Farhan', 'Gita', 'Hari', 'Isha', 'Jay', 'Kavya', 'Leo', 'Maya', 'Noor', 'Om', 'Priya', 'Qasim', 'Riya', 'Sam', 'Tara', 'Uma', 'Vik', 'Wren'];
+  const domains = ['gmail.com', 'gmail.com', 'gmail.com', 'outlook.com', 'student.example.edu'];
+  const iso = (msAgo: number) => new Date(now - msAgo).toISOString();
+  const people = names.map((n, i) => {
+    const joinedDays = Math.floor(rnd() * 28) + 1;
+    const keen = rnd();
+    const confirmed = rnd() > 0.08;
+    const named = confirmed && rnd() > 0.1;
+    const opens = Math.round(keen * 40) + 1;
+    const started = Math.round(keen * 22);
+    const cells = named && rnd() > 0.15 ? Math.round(keen * keen * 900) : null;
+    return {
+      id: `u-${i}`,
+      email: `${n.toLowerCase()}${rnd() > 0.5 ? '.' + Math.floor(rnd() * 99) : ''}@${domains[i % domains.length]}`,
+      created_at: iso(joinedDays * 86_400_000 + rnd() * 3.6e6),
+      last_sign_in_at: confirmed ? iso(rnd() * 5 * 86_400_000) : null,
+      confirmed,
+      name: named ? n : null,
+      friend_code: named ? String(100000 + Math.floor(rnd() * 899999)) : null,
+      share_status: rnd() > 0.55,
+      share_subject: rnd() > 0.85,
+      share_hive: rnd() > 0.1,
+      friends: named ? Math.floor(rnd() * 7) : 0,
+      pending: rnd() > 0.9 ? 1 : 0,
+      devices: 1 + (rnd() > 0.8 ? 1 : 0),
+      last_active: confirmed ? iso(rnd() * (keen > 0.5 ? 1.5 : 18) * 86_400_000) : null,
+      opens,
+      sessions_started: started,
+      sessions_finished: Math.round(started * 0.8),
+      cars_built_events: Math.floor(started / 5),
+      active_days: Math.min(joinedDays, Math.round(keen * 12) + 1),
+      cells,
+      week_cells: cells == null ? null : Math.round(keen * 120 * rnd()),
+      cars: cells == null ? null : Math.floor(cells / 150) + 1,
+      showcase_at: cells == null ? null : iso(rnd() * 3 * 86_400_000),
+      likes_received: Math.floor(rnd() * 6),
+      cheers_received: Math.floor(rnd() * 4),
+      synced: rnd() > 0.5,
+    };
+  }).sort((a, b) => b.created_at.localeCompare(a.created_at));
+  const kinds = ['app_open', 'session_start', 'session_finish', 'app_open', 'car_built', 'welcome_done', 'app_installed'];
+  const activity = Array.from({ length: 40 }, (_, i) => {
+    const p = people[Math.floor(rnd() * people.length)];
+    const signedIn = rnd() > 0.35;
+    return { at: iso(i * 11 * 60_000 + rnd() * 5 * 60_000), name: kinds[Math.floor(rnd() * kinds.length)], email: signedIn ? p.email : null, person: signedIn ? p.name : null, device: Math.floor(rnd() * 0xffffffff).toString(16).padStart(8, '0') };
+  });
+  const hours = [0, 0, 0, 0, 0, 1, 2, 4, 6, 8, 9, 7, 6, 8, 10, 11, 9, 8, 10, 13, 15, 12, 8, 3].map((v) => Math.round(v * (0.7 + rnd() * 0.6)));
+  const monday = new Date(now);
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+  const cars = CARS.slice(0, 14).map((c, i) => ({ id: c.id, owners: Math.max(1, 12 - i), likes: Math.floor(rnd() * 8) })).sort((a, b) => b.owners - a.owners);
+  return {
+    generated_at: new Date().toISOString(),
+    tz: 'UTC',
+    this_week: monday.toISOString().slice(0, 10),
+    events_total: 2840,
+    events_24h: 143,
+    devices_total: 162,
+    events_by_name: { app_open: 1650, session_start: 520, session_finish: 410, car_built: 96, app_installed: 58, welcome_done: 106 },
+    people,
+    activity,
+    by_hour: hours,
+    by_weekday: [84, 91, 78, 96, 70, 52, 49],
+    retention: { day1_eligible: 150, day1_back: 63, week_eligible: 120, week_back: 52, active_today: 38, active_7d: 97, active_30d: 162, users_7d: 17, users_30d: 23 },
+    cars,
+    friend_counts: { '0': 8, '1': 4, '2': 5, '3': 3, '4': 2, '5+': 1 },
+    pending_requests: 2,
   };
 }
 
@@ -388,6 +463,12 @@ export function createMockBackend(): CloudBackend {
       if (!a || !a.email.includes('admin')) throw new CloudError('Only the app\u2019s owner can open the dashboard.', 'validation');
       await wait(300);
       return parseAdminStats(fakeStats(localEvents()));
+    },
+    async adminDetails() {
+      const a = db.session ? db.accounts[db.session] : undefined;
+      if (!a || !a.email.includes('admin')) throw new CloudError('Only the app\u2019s owner can open the dashboard.', 'validation');
+      await wait(300);
+      return parseAdminDetails(fakeDetails());
     },
   };
 }

@@ -1,16 +1,21 @@
 import { useCallback, useEffect, useId, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { cloudConfigured } from '../cloud/config';
-import { loadAdminStats, useCloud } from '../cloud/cloud';
+import { loadAdminDetails, loadAdminStats, useCloud } from '../cloud/cloud';
 import { CloudError } from '../cloud/types';
+import type { AdminDetails } from '../cloud/adminDetails';
+import { ActivityTab, CarsFriendsTab, PeopleTab } from './AdminPeople';
 import { pct, shortDay, sumDaily, visitorFunnel, type AdminStats, type DailyPoint, type FunnelStep } from '../cloud/adminStats';
 import { Bar } from '../components/bits';
 import { Icon } from '../components/Icon';
 
-type Tab = 'overview' | 'visitors' | 'accounts';
+type Tab = 'overview' | 'people' | 'activity' | 'cars' | 'visitors' | 'accounts';
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'overview', label: 'Overview' },
+  { id: 'people', label: 'People' },
+  { id: 'activity', label: 'Activity' },
+  { id: 'cars', label: 'Cars and friends' },
   { id: 'visitors', label: 'Visitors' },
   { id: 'accounts', label: 'Accounts' },
 ];
@@ -115,6 +120,15 @@ function DailyTable({ data }: { data: DailyPoint[] }) {
   );
 }
 
+function DetailsMissing({ message }: { message: string | null }) {
+  return (
+    <div className="banner banner-warn" role="alert">
+      <Icon name="alert" />
+      <p>{message ? `${message} If this keeps showing, run supabase/schema.sql again in Supabase: the detailed view needs one new function.` : 'Loading the detailed view…'}</p>
+    </div>
+  );
+}
+
 function Overview({ s }: { s: AdminStats }) {
   const o = s.overview;
   const a = s.accounts;
@@ -194,11 +208,12 @@ function Visitors({ s }: { s: AdminStats }) {
   );
 }
 
-function Accounts({ s }: { s: AdminStats }) {
+function Accounts({ s, d }: { s: AdminStats; d: AdminDetails | null }) {
   const a = s.accounts;
+  const latest = d ? d.people.slice(0, 8).map((p) => ({ at: p.createdAt, email: p.email, confirmed: p.confirmed, named: !!p.name, friends: p.friends })) : a.recent;
   return (
     <>
-      <p className="muted small">Real accounts, straight from the database. Emails are shortened so this screen doesn’t show whole addresses.</p>
+      <p className="muted small">Real accounts, straight from the database. The People tab has every account with its whole email.</p>
       <section className="tiles" aria-label="Accounts">
         <Tile label="Accounts" value={a.total} hint={`${n(a.signups7d)} new this week`} />
         <Tile label="Email confirmed" value={a.confirmed} hint={`${pct(a.confirmed, a.total)}% of accounts`} />
@@ -227,11 +242,11 @@ function Accounts({ s }: { s: AdminStats }) {
         <h2 id="ac-recent" className="card-title">
           Latest sign-ups
         </h2>
-        {a.recent.length === 0 ? (
+        {latest.length === 0 ? (
           <p className="muted">No accounts yet.</p>
         ) : (
           <ul className="admin-recent">
-            {a.recent.map((r, i) => (
+            {latest.map((r, i) => (
               <li key={`${r.at}-${i}`}>
                 <div>
                   <strong>{r.email}</strong>
@@ -259,6 +274,8 @@ export default function AdminPage() {
   const tabsId = useId();
   const [tab, setTab] = useState<Tab>('overview');
   const [stats, setStats] = useState<AdminStats | null>(null);
+  const [details, setDetails] = useState<AdminDetails | null>(null);
+  const [detailsError, setDetailsError] = useState<string | null>(null);
   const [error, setError] = useState<{ message: string; owner: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   // The owner check is made by the server on the account alone, so an account that hasn't picked a friends name yet still counts.
@@ -269,6 +286,13 @@ export default function AdminPage() {
     try {
       setStats(await loadAdminStats());
       setError(null);
+      // The detailed view is a separate database function, so an owner who hasn't re-run the setup SQL still gets the totals.
+      try {
+        setDetails(await loadAdminDetails());
+        setDetailsError(null);
+      } catch (e) {
+        setDetailsError(e instanceof CloudError ? e.message : 'Couldn’t load the detailed view.');
+      }
     } catch (e) {
       const message = e instanceof CloudError ? e.message : 'Something went wrong. Try again.';
       setError({ message, owner: /owner/i.test(message) });
@@ -344,8 +368,11 @@ export default function AdminPage() {
         </div>
         <div role="tabpanel" id={`${tabsId}-panel`} aria-labelledby={`${tabsId}-${tab}`} className="admin-panel">
           {tab === 'overview' && <Overview s={stats} />}
+          {tab === 'people' && (details ? <PeopleTab d={details} /> : <DetailsMissing message={detailsError} />)}
+          {tab === 'activity' && (details ? <ActivityTab d={details} /> : <DetailsMissing message={detailsError} />)}
+          {tab === 'cars' && (details ? <CarsFriendsTab d={details} /> : <DetailsMissing message={detailsError} />)}
           {tab === 'visitors' && <Visitors s={stats} />}
-          {tab === 'accounts' && <Accounts s={stats} />}
+          {tab === 'accounts' && <Accounts s={stats} d={details} />}
         </div>
         <section className="card" aria-labelledby="ad-notes">
           <h2 id="ad-notes" className="card-title">
@@ -359,7 +386,10 @@ export default function AdminPage() {
               <span>Visitor and studying counts come from anonymous events. People can switch them off in Settings, and some ad blockers stop them, so real numbers are a bit higher.</span>
             </li>
             <li>
-              <span>Accounts and friendships come from the database itself, so they are exact. Study time and subjects are never uploaded, so they can’t appear here.</span>
+              <span>Accounts, emails and friendships come from the database itself, so they are exact. Honey, cars and this week’s league come from what each person’s app has shared with friends, so people who haven’t opened the latest version yet show as “not shared yet”.</span>
+            </li>
+            <li>
+              <span>Study sessions, subjects, topics and notes are never read here, not even for people who back up their study data. Only whether a backup exists is shown.</span>
             </li>
           </ul>
         </section>

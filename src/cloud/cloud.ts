@@ -8,6 +8,7 @@ import { takeAuthRedirect } from './authRedirect';
 import { analytics } from './analytics';
 import { flushDataSync, isNewHere, startDataSync, stopDataSync, wipeCloudCopy } from './dataSync';
 import type { AdminStats } from './adminStats';
+import type { AdminDetails } from './adminDetails';
 import { getState as getMain, subscribe as subscribeMain, updateSettings } from '../store/store';
 import { showToast } from '../hooks/hooks';
 import { computeView } from '../lib/timer';
@@ -218,6 +219,17 @@ export async function loadAdminStats(): Promise<AdminStats> {
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
   try {
     return await b.adminStats(tz); // already converted to safe numbers by the backend
+  } catch (e) {
+    throw e instanceof CloudError ? e : new CloudError(messageOf(e));
+  }
+}
+
+/** Every account, recent activity and more for the owner dashboard. Throws a friendly CloudError if this account isn't the owner. */
+export async function loadAdminDetails(): Promise<AdminDetails> {
+  const b = await loadBackend();
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+  try {
+    return await b.adminDetails(tz);
   } catch (e) {
     throw e instanceof CloudError ? e : new CloudError(messageOf(e));
   }
