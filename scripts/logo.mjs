@@ -12,8 +12,8 @@ const EDGE = 14; // dark outline thickness
 const DARK = [43, 26, 6];
 const HONEY_TOP = [255, 216, 77];
 const HONEY_BOT = [245, 166, 35];
-const BG_TOP = [58, 166, 139];
-const BG_BOT = [29, 85, 71];
+const BG_TOP = [92, 214, 112];
+const BG_BOT = [24, 152, 86];
 const WHITE = [255, 255, 255];
 const CHEEK = [255, 122, 89];
 
@@ -132,7 +132,7 @@ export function sample(px, py, { bg = 'rounded', scale = 1 } = {}) {
   const p = [256 + (px - 256) / scale, 256 + (py - 256) / scale];
   // soft honey glow behind the bee
   const gd = Math.hypot(p[0] - 256, p[1] - 300);
-  if (gd < 250 && bg !== 'none') put(HONEY_TOP, 0.28 * (1 - gd / 250));
+  if (gd < 250 && bg !== 'none') put(HONEY_TOP, 0.16 * (1 - gd / 250));
 
   for (const w of WINGS) {
     if (inEllipse(p, w, 9)) put(DARK);
@@ -168,7 +168,7 @@ export function inner({ bg = 'rounded', scale = 1 } = {}) {
   return (
     `<defs>` +
     `<linearGradient id="hxBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${rgb(BG_TOP)}"/><stop offset="1" stop-color="${rgb(BG_BOT)}"/></linearGradient>` +
-    `<radialGradient id="hxGlow"><stop offset="0" stop-color="${rgb(HONEY_TOP)}" stop-opacity="0.28"/><stop offset="1" stop-color="${rgb(HONEY_TOP)}" stop-opacity="0"/></radialGradient>` +
+    `<radialGradient id="hxGlow"><stop offset="0" stop-color="${rgb(HONEY_TOP)}" stop-opacity="0.16"/><stop offset="1" stop-color="${rgb(HONEY_TOP)}" stop-opacity="0"/></radialGradient>` +
     `<linearGradient id="hxHoney" gradientUnits="userSpaceOnUse" x1="0" y1="${f(HEX_TOP)}" x2="0" y2="${f(HEX_BOT)}"><stop offset="0" stop-color="${rgb(HONEY_TOP)}"/><stop offset="1" stop-color="${rgb(HONEY_BOT)}"/></linearGradient>` +
     `<clipPath id="hxClip"><path d="${roundedHexPath()}"/></clipPath>` +
     `</defs>` +
