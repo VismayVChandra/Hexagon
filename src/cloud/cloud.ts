@@ -557,6 +557,12 @@ async function refreshExtras(b: CloudBackend) {
 
 // ---------- friend profiles: hive, cars, likes, cheers ----------
 
+/** Friendships that began with an invite, for the invite rewards. */
+export async function loadReferrals(): Promise<import('./types').Referral[]> {
+  const b = await loadBackend();
+  return b.getReferrals();
+}
+
 /** The weekly league table: friends who share their hive, and the honey they filled in the week starting `weekStart`. */
 export async function loadLeague(weekStart: string): Promise<LeagueEntry[]> {
   const b = await loadBackend();

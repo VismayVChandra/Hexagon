@@ -90,7 +90,7 @@ export async function recapImage(r: Recap, name: string): Promise<Blob> {
   r.perDay.forEach((ms, i) => {
     const h = ms === 0 ? 8 : Math.max(16, (ms / max) * 120);
     c.fillStyle = ms === 0 ? '#E7E1D2' : '#F5A623';
-    roundRect(c, left + i * (barW + gap), 880 - h, barW, h, 16);
+    roundRect(c, left + i * (barW + gap), 880 - h, barW, h, Math.min(16, h / 2));
     c.fill();
     c.fillStyle = '#5F6964';
     c.font = `700 28px ${FONT}`;

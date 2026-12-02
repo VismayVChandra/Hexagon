@@ -46,6 +46,13 @@ export interface LeagueEntry {
   cells: number | null;
 }
 
+/** A friendship that began with an invite: both people can collect spare honey for it, once. */
+export interface Referral {
+  friendshipId: string;
+  friendName: string;
+  joinedAt: string;
+}
+
 /** The quick, preset ways to cheer a friend on. No free text. */
 export type CheerKind = 'nice' | 'keep_going' | 'fire';
 
@@ -125,6 +132,8 @@ export interface CloudBackend {
   setShowcase(cells: number, cars: { id: string; at: number }[], week: { start: string; cells: number }): Promise<void>;
   /** The weekly league: friends who share their hive, with the honey they filled in the week starting `weekStart`. */
   getLeague(weekStart: string): Promise<LeagueEntry[]>;
+  /** Friendships that began with an invite (the oldest five). */
+  getReferrals(): Promise<Referral[]>;
   /** A friend's honey count and cars, with like counts. */
   getFriendShowcase(friendId: string): Promise<FriendShowcase>;
   /** Like or unlike a friend's car. Resolves to the new like count. */

@@ -60,6 +60,10 @@ describe('a week’s recap', () => {
     const midWeek = buildRecap([], WEEK, at('2026-11-25'));
     expect(midWeek.inProgress).toBe(true);
     expect(midWeek.headline).toMatch(/fresh week/i);
+    // A week still going isn't compared with a whole one, and is never called lighter.
+    const going = buildRecap([s('2026-11-23', 30), s('2026-11-17', 600)], WEEK, at('2026-11-25'));
+    expect(going.changePct).toBeNull();
+    expect(going.headline).toMatch(/good start/i);
   });
 
   it('shows no subject names or ids anywhere', () => {

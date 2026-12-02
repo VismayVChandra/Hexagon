@@ -68,8 +68,9 @@ export function buildRecap(allSessions: StudySession[], weekStart: string, now: 
   const prevFocusMs = totals.get(addDays(weekStart, -7)) ?? 0;
   const earlier = [...totals.entries()].filter(([k]) => k < weekStart).map(([, v]) => v);
   const recordWeek = focusMs > 0 && earlier.length > 0 && focusMs > Math.max(...earlier);
-  const changePct = prevFocusMs > 0 ? Math.round(((focusMs - prevFocusMs) / prevFocusMs) * 100) : null;
   const inProgress = dayKey(now) <= weekEnd;
+  // Comparing a week that is still going with a whole one would be unfair, so it waits until the week is over.
+  const changePct = !inProgress && prevFocusMs > 0 ? Math.round(((focusMs - prevFocusMs) / prevFocusMs) * 100) : null;
 
   const headline =
     focusMs === 0
@@ -84,6 +85,8 @@ export function buildRecap(allSessions: StudySession[], weekStart: string, now: 
           ? `Up ${changePct}% on the week before`
           : changePct != null && changePct <= -10
             ? 'A lighter week. Every week counts.'
+            : inProgress
+            ? 'A good start. Keep the days coming.'
             : 'A steady week. Consistency is the whole game.';
 
   return {
