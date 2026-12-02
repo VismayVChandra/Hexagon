@@ -9,6 +9,7 @@ import { CUE_TONES, type CueTone } from '../types';
 import { cloudConfigured } from '../cloud/config';
 import { presencePromptWanted } from './AccountCard';
 import { useCloud } from '../cloud/cloud';
+import { pushConfigured, pushSupported } from '../cloud/push';
 
 /** Settings → Sounds: the tunes for timers, plus the library of study sounds. */
 export function SoundSettings() {
@@ -140,7 +141,7 @@ export function NotificationSettings() {
             ? 'This browser doesn’t support notifications. On iPhone, add Hexagon to your Home Screen first (iOS 16.4 or later).'
             : perm === 'denied'
               ? 'Blocked for this site. Allow notifications in your browser’s site settings, then switch this on.'
-              : 'Alerts and rewards on your device. Nothing is sent to a server.'
+              : 'Alerts and rewards on your device. Nothing is sent to a server, except for study reminders if you turn them on below.'
         }
       />
       <div className={on ? '' : 'is-dim'}>
@@ -151,8 +152,8 @@ export function NotificationSettings() {
           checked={s.notifyNudges}
           disabled={!on}
           onChange={(v) => updateSettings({ notifyNudges: v })}
-          label="Come-back reminders"
-          description={background ? 'A friendly nudge if you haven’t studied for a day or more. Never at night, one a day at most, and they stop after two weeks away.' : 'A friendly nudge after a day or more away. Your browser can’t send these while Hexagon is closed (they need the installed app on Android Chrome), so you’ll see a come-back card when you open the app instead.'}
+          label="Study reminders"
+          description={pushConfigured && pushSupported() ? 'A friendly nudge at the hour below if you haven’t studied yet, even when Hexagon is closed. It can mention your streak. One a day at most, and it stops after two weeks away. To send it, Hexagon shares your first name, your streak and the last day you studied with its server. On iPhone, add Hexagon to your Home Screen first.' : background ? 'A friendly nudge if you haven’t studied for a day or more. Never at night, one a day at most, and they stop after two weeks away.' : 'A friendly nudge after a day or more away. Your browser can’t send these while Hexagon is closed (they need the installed app on Android Chrome), so you’ll see a come-back card when you open the app instead.'}
         />
         <div className="field">
           <label htmlFor="s-n-hour">Remind me from</label>

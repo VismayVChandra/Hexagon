@@ -6369,3 +6369,15 @@ a.card:active,
     transform: none;
   }
 }
+
+/* Streak freezes */
+.tag-ice {
+  background: color-mix(in srgb, #7ec8f0 28%, var(--surface));
+  color: #1d5f86;
+  border-color: color-mix(in srgb, #7ec8f0 60%, transparent);
+}
+.streak-saved {
+  margin: 6px 0 0;
+  color: #1d5f86;
+  font-weight: 600;
+}

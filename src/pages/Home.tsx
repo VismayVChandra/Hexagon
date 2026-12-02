@@ -15,6 +15,7 @@ import { FriendAvatar } from '../components/bits';
 import { Icon } from '../components/Icon';
 import { COMB_CAPACITY, hiveSummary } from '../lib/hive';
 import { currentStreak, todayMs } from '../lib/stats';
+import { streakState } from '../lib/streak';
 import { MIN, dayKey, formatDuration, greeting } from '../lib/time';
 import { useFriendRows } from '../cloud/useFriendRows';
 
@@ -46,6 +47,7 @@ export default function Home() {
   const todayStudied = todayMs(sessions, now);
   const dailyGoal = settings.dailyGoalMin * MIN;
   const streak = useMemo(() => currentStreak(sessions, now), [sessions, now]);
+  const freezes = useMemo(() => streakState(sessions, now), [sessions, now]);
   const hive = useMemo(() => hiveSummary(sessions), [sessions]);
   const name = settings.displayName.trim();
   const hour = new Date(now).getHours();
@@ -88,10 +90,16 @@ export default function Home() {
                 <Icon name="flame" size={14} /> {streak.days} {streak.days === 1 ? 'day' : 'days'}
               </span>
             )}
+            {freezes.freezes > 0 && (
+              <span className="tag tag-ice" title="A streak freeze covers a missed day for you. You earn one for every 24 honey cells.">
+                <span aria-hidden="true">❄</span> {freezes.freezes} {freezes.freezes === 1 ? 'freeze' : 'freezes'}
+              </span>
+            )}
             <span className="tag tag-green">
               {hive.cells} {hive.cells === 1 ? 'cell' : 'cells'}
             </span>
           </div>
+          {freezes.savedYesterday && <p className="small streak-saved">A freeze covered yesterday, so your streak is safe. Study today to keep it.</p>}
         </div>
       </section>
 

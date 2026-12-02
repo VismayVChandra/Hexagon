@@ -6,6 +6,7 @@ import { useNow } from '../hooks/hooks';
 import { weekCells } from '../lib/league';
 import { pipHiddenOn, pipSay } from '../lib/pip';
 import { currentStreak, todayMs } from '../lib/stats';
+import { streakState } from '../lib/streak';
 import { dayKey, daysBetween, MIN, weekStartKey } from '../lib/time';
 import { useStore } from '../store/store';
 
@@ -39,6 +40,7 @@ export function PipCompanion() {
   const today = dayKey(now);
   const real = data.sessions.filter((s) => !s.demo);
   const streak = currentStreak(data.sessions, now);
+  const freeze = streakState(data.sessions, now);
   const nextExam = [...data.exams].filter((e) => e.date >= today).sort((a, b) => a.date.localeCompare(b.date))[0];
   const line = hidden
     ? null
@@ -55,6 +57,8 @@ export function PipCompanion() {
         examSoon: nextExam ? { subject: data.subjects.find((s) => s.id === nextExam.subjectId)?.name ?? 'Your exam', days: daysBetween(today, nextExam.date) } : null,
         signedIn: cloud.phase === 'signed-in',
         weekCells: weekCells(data.sessions, weekStartKey(today)),
+        freezes: freeze.freezes,
+        savedYesterday: freeze.savedYesterday,
         variant,
       });
 

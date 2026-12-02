@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { addManualSession, deleteSession, useStore, validateManualSession } from '../store/store';
 import { showToast, useNow } from '../hooks/hooks';
+import { MAX_FREEZES, streakState } from '../lib/streak';
 import { DAY_PARTS, MIN_SESSIONS_FOR_PATTERN, RANGES, buildBuckets, calendarCells, currentStreak, focusInsights, longestStreak, sessionDay, sessionsInRange, subjectTotals, sum, totalsByDay, weekMs, type RangeId } from '../lib/stats';
 import { MIN, addDays, daysBetween, dayKey, formatDayLabel, formatDuration, formatShortDate, formatTimeOfDay, parseDayKey } from '../lib/time';
 import { Bar, EmptyState, Field, SubjectDot, subjectColor } from '../components/bits';
@@ -53,6 +54,7 @@ export default function Progress() {
   const avgPerDay = total / Math.max(1, spanDays);
 
   const streak = currentStreak(sessions, now);
+  const freezeInfo = streakState(sessions, now);
   const best = longestStreak(sessions);
   const week = weekMs(sessions, now);
   const cells = useMemo(() => calendarCells(sessions, now, 12), [sessions, now]);
@@ -187,6 +189,13 @@ export default function Progress() {
                   <Icon name="flame" size={16} />
                   <span>
                     Current streak <strong>{streak.days}</strong> · longest <strong>{best}</strong>
+                  </span>
+                </li>
+                <li>
+                  <span aria-hidden="true">❄</span>
+                  <span>
+                    Streak freezes <strong>{freezeInfo.freezes}</strong> of {MAX_FREEZES}
+                    {freezeInfo.cellsToNextFreeze > 0 ? ` · next in ${freezeInfo.cellsToNextFreeze} honey cells` : ' · stock full'}
                   </span>
                 </li>
               </ul>

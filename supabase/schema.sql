@@ -350,6 +350,7 @@ begin
   if auth.uid() is null then raise exception 'Not signed in'; end if;
   delete from public.profiles where id = auth.uid();
   delete from public.events where user_id = auth.uid();
+  delete from public.push_subscriptions where user_id = auth.uid();
 end $$;
 
 -- ---------------------------------------------------------------- usage counts and owner dashboard
@@ -685,10 +686,68 @@ begin
         left join public.visitor_names vn on vn.device_id = d.device_id
       ) x
     ),
-    'visitors_named', (select count(*) from public.visitor_names)
+    'visitors_named', (select count(*) from public.visitor_names),
+    'push_subscribers', (select count(*) from public.push_subscriptions)
   ) into result;
 
   return result;
+end $$;
+
+-- ---------------------------------------------------------------- push reminders
+--
+-- A student who turns on study reminders gives the browser's push address to this table, together with the hour they asked for, their
+-- first name, their streak and the last day they studied. A scheduled job (the send-reminders Edge Function, see docs/FRIENDS_SETUP.md)
+-- sends one short notification a day at that hour if they haven't studied yet. Nothing about what they study is kept.
+-- Only these functions and the service-role job can touch the table.
+create table if not exists public.push_subscriptions (
+  endpoint       text primary key check (char_length(endpoint) between 20 and 700 and endpoint like 'https://%'),
+  p256dh         text not null check (char_length(p256dh) between 20 and 200),
+  auth           text not null check (char_length(auth) between 8 and 100),
+  user_id        uuid references auth.users (id) on delete cascade,
+  tz_offset_min  integer not null default 0 check (tz_offset_min between -840 and 840),
+  remind_hour    integer not null default 18 check (remind_hour between 0 and 23),
+  name           text not null default '' check (char_length(name) <= 30),
+  streak         integer not null default 0 check (streak between 0 and 10000),
+  freezes        integer not null default 0 check (freezes between 0 and 10),
+  last_study_day text not null default '' check (last_study_day = '' or last_study_day ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'),
+  last_sent_day  text not null default '' check (last_sent_day = '' or last_sent_day ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'),
+  created_at     timestamptz not null default now(),
+  updated_at     timestamptz not null default now()
+);
+create index if not exists push_subscriptions_user_idx on public.push_subscriptions (user_id);
+alter table public.push_subscriptions enable row level security;
+
+-- Register this device for reminders, or refresh what the reminder needs. Open to anyone with the public key (students need no account),
+-- so every value is checked by the table, and the endpoint is the key: a device only ever updates its own row.
+create or replace function public.save_push_state(
+  p_endpoint text, p_p256dh text, p_auth text, p_tz_offset integer, p_hour integer,
+  p_name text, p_streak integer, p_freezes integer, p_last_study text)
+returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if p_endpoint is null or p_p256dh is null or p_auth is null then return; end if;
+  insert into public.push_subscriptions (endpoint, p256dh, auth, user_id, tz_offset_min, remind_hour, name, streak, freezes, last_study_day)
+  values (p_endpoint, p_p256dh, p_auth, auth.uid(),
+          least(greatest(coalesce(p_tz_offset, 0), -840), 840),
+          least(greatest(coalesce(p_hour, 18), 0), 23),
+          left(btrim(coalesce(p_name, '')), 30),
+          least(greatest(coalesce(p_streak, 0), 0), 10000),
+          least(greatest(coalesce(p_freezes, 0), 0), 10),
+          case when coalesce(p_last_study, '') ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' then p_last_study else '' end)
+  on conflict (endpoint) do update
+    set p256dh = excluded.p256dh, auth = excluded.auth,
+        user_id = coalesce(excluded.user_id, public.push_subscriptions.user_id),
+        tz_offset_min = excluded.tz_offset_min, remind_hour = excluded.remind_hour, name = excluded.name,
+        streak = excluded.streak, freezes = excluded.freezes, last_study_day = excluded.last_study_day, updated_at = now();
+end $$;
+
+-- Stop reminders for a device.
+create or replace function public.remove_push_subscription(p_endpoint text)
+returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if p_endpoint is null then return; end if;
+  delete from public.push_subscriptions where endpoint = p_endpoint;
 end $$;
 
 -- ---------------------------------------------------------------- study data sync
@@ -988,6 +1047,8 @@ revoke execute on function public.delete_my_data()                              
 revoke execute on function public.log_event(uuid, text)                           from public;
 revoke execute on function public.forget_device(uuid)                             from public;
 revoke execute on function public.set_visitor_name(uuid, text)                     from public;
+revoke execute on function public.save_push_state(text, text, text, integer, integer, text, integer, integer, text) from public;
+revoke execute on function public.remove_push_subscription(text)                   from public;
 revoke execute on function public.is_admin()                                      from public, anon;
 revoke execute on function public.admin_stats(text)                               from public, anon;
 revoke execute on function public.admin_details(text)                             from public, anon;
@@ -1007,6 +1068,8 @@ grant execute on function public.delete_my_data()                               
 grant execute on function public.log_event(uuid, text)                            to anon, authenticated;
 grant execute on function public.forget_device(uuid)                              to anon, authenticated;
 grant execute on function public.set_visitor_name(uuid, text)                      to anon, authenticated;
+grant execute on function public.save_push_state(text, text, text, integer, integer, text, integer, integer, text) to anon, authenticated;
+grant execute on function public.remove_push_subscription(text)                    to anon, authenticated;
 grant execute on function public.is_admin()                                       to authenticated;
 grant execute on function public.admin_stats(text)                                to authenticated;
 grant execute on function public.admin_details(text)                              to authenticated;

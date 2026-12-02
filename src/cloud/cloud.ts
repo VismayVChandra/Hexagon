@@ -239,6 +239,17 @@ export async function loadAdminStats(): Promise<AdminStats> {
   }
 }
 
+/** Register this device for push reminders, or refresh what the reminder needs. Quietly does nothing if it can't (offline, server not updated). */
+export async function savePushState(p: import('./push').PushPayload): Promise<void> {
+  const b = await loadBackend();
+  await b.savePushState(p);
+}
+
+export async function removePushSubscription(endpoint: string): Promise<void> {
+  const b = await loadBackend();
+  await b.removePushSubscription(endpoint);
+}
+
 /** Every account, recent activity and more for the owner dashboard. Throws a friendly CloudError if this account isn't the owner. */
 export async function loadAdminDetails(): Promise<AdminDetails> {
   const b = await loadBackend();

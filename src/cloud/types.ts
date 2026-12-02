@@ -154,6 +154,10 @@ export interface CloudBackend {
 
   /** Record one anonymous usage event for this device (see analytics.ts). */
   logEvent(deviceId: string, name: AnalyticsEvent): Promise<void>;
+  /** Register this device for push reminders, and keep what the reminder needs up to date (see push.ts). */
+  savePushState(p: import('./push').PushPayload): Promise<void>;
+  /** Stop push reminders for a device. */
+  removePushSubscription(endpoint: string): Promise<void>;
   /** Delete every event recorded for a device. */
   forgetDevice(deviceId: string): Promise<void>;
   /** Attach the first name typed in the welcome to a device (see analytics.ts). */

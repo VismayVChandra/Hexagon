@@ -293,6 +293,7 @@ export function ActivityTab({ d }: { d: AdminDetails }) {
         <Tile label="Devices active today" value={r.activeToday} hint={`${n(r.active7d)} in 7 days, ${n(r.active30d)} in 30`} />
         <Tile label="Accounts active, 7 days" value={r.users7d} hint={`${n(r.users30d)} in 30 days`} />
         <Tile label="Events in all" value={d.eventsTotal} hint={`from ${n(d.devicesTotal)} devices`} />
+        <Tile label="Reminders on" value={d.pushSubscribers} hint="Devices that allowed study reminders" />
       </section>
 
       <section className="tiles" aria-label="Coming back">

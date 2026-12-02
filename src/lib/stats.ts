@@ -1,8 +1,8 @@
 import type { StudySession } from '../types';
 import { MIN, addDays, dayKey, daysBetween, weekStartKey } from './time';
+import { streakState } from './streak';
 
-/** A day counts toward the streak once at least this much was studied. */
-export const STREAK_MIN_MS = 10 * MIN;
+export { STREAK_MIN_MS } from './streak';
 
 export type RangeId = '7d' | '30d' | '90d' | 'all';
 
@@ -49,32 +49,16 @@ export function weekMs(sessions: StudySession[], now: number): number {
 }
 
 /** Consecutive qualifying days ending today (or yesterday if today has not qualified yet). */
+/** Consecutive qualifying days ending today (or yesterday if today has not qualified yet), with streak freezes covering missed days. */
 export function currentStreak(sessions: StudySession[], now: number): { days: number; todayDone: boolean } {
-  const totals = totalsByDay(sessions);
-  const today = dayKey(now);
-  const qualifies = (k: string) => (totals.get(k) ?? 0) >= STREAK_MIN_MS;
-  const todayDone = qualifies(today);
-  let cursor = todayDone ? today : addDays(today, -1);
-  let days = 0;
-  while (qualifies(cursor)) {
-    days++;
-    cursor = addDays(cursor, -1);
-  }
+  const { days, todayDone } = streakState(sessions, now);
   return { days, todayDone };
 }
 
 export function longestStreak(sessions: StudySession[]): number {
-  const totals = totalsByDay(sessions);
-  const keys = [...totals.keys()].filter((k) => (totals.get(k) ?? 0) >= STREAK_MIN_MS).sort();
-  let best = 0;
-  let run = 0;
-  let prev: string | null = null;
-  for (const k of keys) {
-    run = prev && daysBetween(prev, k) === 1 ? run + 1 : 1;
-    best = Math.max(best, run);
-    prev = k;
-  }
-  return best;
+  // Replayed up to the last session's day, so a streak that is over doesn't depend on when this is asked.
+  const last = sessions.reduce((m, x) => Math.max(m, x.startedAt), 0);
+  return streakState(sessions, last || Date.now()).longest;
 }
 
 export function subjectTotals(sessions: StudySession[]): { subjectId: string; ms: number; count: number }[] {
