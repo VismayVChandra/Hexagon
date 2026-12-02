@@ -9,6 +9,8 @@ import { formatDuration, MIN } from '../lib/time';
 import type { PomodoroConfig, Scene, TimerMode } from '../types';
 import { useSetupFor, useWelcomeGate } from '../hooks/quickStart';
 import Home from './Home';
+import { CarSearch, CarSearchCount } from '../components/CarSearch';
+import { isSearching, searchCars } from '../lib/carSearch';
 import { CARS, LETTERS, TIERS, brandLetter, buildMs, buildTimeLabel, carById, carsInTier, carsWithLetter, type Tier } from '../data/cars';
 import { CarArt } from '../components/CarArt';
 import { CarPhoto } from '../components/CarPhoto';
@@ -87,6 +89,9 @@ export default function Study() {
   const [carId, setCarId] = useState<string | undefined>(() => linkedCarId ?? startCarId);
   const [tier, setTier] = useState<number>(() => carById(startCarId)?.tier ?? 1);
   const [carView, setCarView] = useState<'tier' | 'az'>('tier');
+  const [carQuery, setCarQuery] = useState('');
+  const carSearching = isSearching(carQuery);
+  const carsFound = searchCars(carQuery);
   const [letter, setLetter] = useState<string>(() => {
     const c = carById(startCarId);
     return c ? brandLetter(c) : (LETTERS[0] ?? 'A');
@@ -676,6 +681,9 @@ export default function Study() {
           {scene === 'car' && (
             <>
               <p className="muted small">Pick a car. The longer you focus, the more of it gets built: frame, wheels, suspension, engine, body, paint. Progress carries over between sessions, and finished cars go in your garage.</p>
+              <CarSearch id="study-car-search" value={carQuery} onChange={setCarQuery} />
+              {carSearching && <CarSearchCount n={carsFound.length} query={carQuery} />}
+              {!carSearching && (
               <div role="radiogroup" aria-label="How to browse cars" className="segmented segmented-sm">
                 <button type="button" role="radio" aria-checked={carView === 'tier'} className={`segment${carView === 'tier' ? ' is-on' : ''}`} onClick={() => setCarView('tier')}>
                   By tier
@@ -684,7 +692,8 @@ export default function Study() {
                   A to Z
                 </button>
               </div>
-              {carView === 'az' && (
+              )}
+              {!carSearching && carView === 'az' && (
                 <div role="radiogroup" aria-label="Brand starts with" className="tier-chips letter-chips">
                   {LETTERS.map((l) => {
                     const inLetter = carsWithLetter(l);
@@ -710,7 +719,7 @@ export default function Study() {
                   })}
                 </div>
               )}
-              <div role="radiogroup" aria-label="Car tier" className="tier-chips" hidden={carView !== 'tier'}>
+              <div role="radiogroup" aria-label="Car tier" className="tier-chips" hidden={carView !== 'tier' || carSearching}>
                 {TIERS.map((t) => {
                   const inTier = carsInTier(t.n);
                   const left = inTier.filter((c) => !collected.has(c.id)).length;
@@ -734,9 +743,9 @@ export default function Study() {
                   );
                 })}
               </div>
-              <p className="muted small">{carView === 'tier' ? TIERS[tier - 1].blurb : 'Brands from A to Z. Each car shows how long it takes to build.'}</p>
+              {!carSearching && <p className="muted small">{carView === 'tier' ? TIERS[tier - 1].blurb : 'Brands from A to Z. Each car shows how long it takes to build.'}</p>}
               <div role="radiogroup" aria-label="Choose a car" className="car-picker">
-                {(carView === 'tier' ? carsInTier(tier as Tier['n']) : carsWithLetter(letter)).map((car) => {
+                {(carSearching ? carsFound : carView === 'tier' ? carsInTier(tier as Tier['n']) : carsWithLetter(letter)).map((car) => {
                   const owned = collected.has(car.id);
                   const progress = owned ? 1 : Math.min(1, (data.builds[car.id] ?? 0) / buildMs(car));
                   const selected = carId === car.id;
@@ -750,6 +759,9 @@ export default function Study() {
                       className={`car-option${selected ? ' is-on' : ''}${owned ? ' is-owned' : ''}`}
                       onClick={() => {
                         setCarId(car.id);
+                        // So the car is still in view when the search is cleared.
+                        setTier(car.tier);
+                        setLetter(brandLetter(car));
                         setErrors((e) => omit(e, 'car'));
                       }}
                     >
@@ -757,7 +769,7 @@ export default function Study() {
                       {!owned && progress > 0 && <Bar value={progress} label={`${car.name} build progress`} />}
                       <small className="car-brand">{car.brand}</small>
                       <span className="car-option-name">{car.model}</span>
-                      <small className="muted">{owned ? 'In your garage' : `${progress > 0 ? `${Math.floor(progress * 100)}% built` : 'Not started'}${carView === 'az' ? ` · ${buildTimeLabel(car)}` : ''}`}</small>
+                      <small className="muted">{owned ? 'In your garage' : `${progress > 0 ? `${Math.floor(progress * 100)}% built` : 'Not started'}${carView === 'az' || carSearching ? ` · ${buildTimeLabel(car)}` : ''}`}</small>
                     </button>
                   );
                 })}
