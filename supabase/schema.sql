@@ -716,6 +716,10 @@ create table if not exists public.push_subscriptions (
 );
 create index if not exists push_subscriptions_user_idx on public.push_subscriptions (user_id);
 alter table public.push_subscriptions enable row level security;
+-- The send-reminders job runs as the service role and reads and tidies this table, so it needs rights on it. The app (anon and signed-in users) gets none:
+-- it only ever goes through save_push_state() and remove_push_subscription().
+revoke all on public.push_subscriptions from anon, authenticated;
+grant select, insert, update, delete on public.push_subscriptions to service_role;
 
 -- Register this device for reminders, or refresh what the reminder needs. Open to anyone with the public key (students need no account),
 -- so every value is checked by the table, and the endpoint is the key: a device only ever updates its own row.
