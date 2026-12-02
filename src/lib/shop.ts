@@ -1,7 +1,7 @@
 import type { StudySession } from '../types';
 import { cellsFromMs, timedMs } from './hive';
 import { MAX_FREEZES } from './streak';
-import { claimReward, isClaimKey } from './quests';
+import { REFERRAL_MAX, claimReward, isClaimKey, isReferralKey } from './quests';
 
 /**
  * The honey shop. Honey cells are never spent: your hive, rank and league always count every cell you have ever filled. What you spend is
@@ -57,7 +57,8 @@ export function sanitizeShop(raw: unknown): ShopState {
   const eq = typeof o.equipped === 'object' && o.equipped !== null ? (o.equipped as Record<string, unknown>) : {};
   const wear = (slot: Slot) => (typeof eq[slot] === 'string' && owned.includes(eq[slot] as string) && itemById(eq[slot] as string)?.slot === slot ? (eq[slot] as string) : undefined);
   const freezeBuys = (Array.isArray(o.freezeBuys) ? o.freezeBuys.filter((x): x is string => typeof x === 'string' && DAY_KEY.test(x)) : []).sort().slice(0, 500);
-  const claimed = [...new Set(Array.isArray(o.claimed) ? o.claimed.filter((x): x is string => typeof x === 'string' && isClaimKey(x)) : [])].sort().slice(-400);
+  // Every reward ever collected is kept (about four a day, so a year is a few dozen kilobytes): dropping old ones would quietly take honey away.
+  const claimed = [...new Set(Array.isArray(o.claimed) ? o.claimed.filter((x): x is string => typeof x === 'string' && isClaimKey(x)) : [])].sort().slice(0, 6000);
   return { owned, equipped: { ...(wear('hat') ? { hat: wear('hat') } : {}), ...(wear('face') ? { face: wear('face') } : {}) }, freezeBuys, claimed };
 }
 
@@ -67,7 +68,10 @@ export function spentHoney(shop: ShopState): number {
 }
 
 /** Honey won from daily quests (spare honey only: the hive doesn't count it). */
-export const questHoney = (shop: ShopState): number => shop.claimed.reduce((n, k) => n + claimReward(k), 0);
+export const questHoney = (shop: ShopState): number => {
+  const refs = shop.claimed.filter(isReferralKey).slice(0, REFERRAL_MAX); // invites pay for the first five friends only
+  return shop.claimed.filter((k) => !isReferralKey(k)).reduce((n, k) => n + claimReward(k), 0) + refs.reduce((n, k) => n + claimReward(k), 0);
+};
 
 /** Honey cells earned in all (the same count as the hive): timed sessions of your own only. */
 export const earnedHoney = (sessions: StudySession[]): number => cellsFromMs(timedMs(sessions.filter((s) => !s.demo)));
@@ -101,7 +105,11 @@ export function equip(shop: ShopState, slot: Slot, id: string | null): ShopState
 }
 
 /** Puts a quest reward in the pile. Collecting the same one twice changes nothing. */
-export const collect = (shop: ShopState, key: string): ShopState => (isClaimKey(key) && !shop.claimed.includes(key) ? { ...shop, claimed: [...shop.claimed, key].sort() } : shop);
+export const collect = (shop: ShopState, key: string): ShopState => {
+  if (!isClaimKey(key) || shop.claimed.includes(key)) return shop;
+  if (isReferralKey(key) && shop.claimed.filter(isReferralKey).length >= REFERRAL_MAX) return shop;
+  return { ...shop, claimed: [...shop.claimed, key].sort() };
+};
 
 /** Joins what two devices bought: everything either one owns, and every freeze bought on either (the larger count for each day). */
 export function mergeShops(a: ShopState, b: ShopState): ShopState {

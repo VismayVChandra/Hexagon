@@ -10,6 +10,7 @@ import { CarOfDayCard } from '../components/CarOfDayCard';
 import { LeagueCard } from '../components/LeagueCard';
 import { ShopCard } from '../components/ShopCard';
 import { QuestsCard } from '../components/QuestsCard';
+import { RecapCard } from '../components/RecapCard';
 import { homeInstallWanted } from '../lib/comeback';
 import { Bee, type BeePose } from '../components/Bee';
 import { HiveMini, MINI_CELLS } from '../components/HiveMini';
@@ -107,6 +108,8 @@ export default function Home() {
       </section>
 
       <SubjectTiles today={today} />
+
+      <RecapCard />
 
       <QuestsCard />
 
