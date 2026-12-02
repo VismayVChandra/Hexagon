@@ -9,6 +9,7 @@ import '@fontsource/atkinson-hyperlegible/latin-400.css'; // "Easier-to-read tex
 import '@fontsource/atkinson-hyperlegible/latin-700.css';
 import './styles.css';
 import { captureAuthRedirect } from './cloud/authRedirect';
+import { watchForUpdates } from './lib/appUpdate';
 
 // Must run before the router sees the URL: confirmation and reset emails link back with a result in the hash.
 captureAuthRedirect();
@@ -23,8 +24,11 @@ createRoot(document.getElementById('root')!).render(
 // This caches the app itself and, for installed apps that allow it, sends come-back reminders (no push server involved).
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register(new URL('sw.js', document.baseURI)).catch(() => {
-      /* offline support is a bonus; the app works without it */
-    });
+    navigator.serviceWorker
+      .register(new URL('sw.js', document.baseURI))
+      .then((reg) => watchForUpdates(navigator.serviceWorker, reg))
+      .catch(() => {
+        /* offline support is a bonus; the app works without it */
+      });
   });
 }
