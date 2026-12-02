@@ -1,6 +1,7 @@
 /* Hexagon service worker — generated into dist/sw.js at build time.
- * Scope: the offline app shell, plus come-back reminders. There is no push server: reminders come from the browser's
- * periodic background sync (installed app on Android Chrome), which wakes this worker now and then.
+ * Scope: the offline app shell, plus reminders. Two sources: push messages from our server (a real notification on a closed phone,
+ * once the student has allowed reminders), and the browser's periodic background sync (installed app on Android Chrome), which
+ * wakes this worker now and then. The app stops the second when the first is active, so nobody gets two.
  *  - Precaches every built file so the app opens offline after the first visit.
  *  - Navigations: network-first with cached shell fallback.
  *  - Same-origin assets: cache-first (hashed filenames never change).
@@ -108,6 +109,26 @@ async function sendNudge() {
   plan.sent = { anchorDay: plan.anchorDay, days: msg.days, on: today };
   await cache.put(NUDGE_URL, new Response(JSON.stringify(plan), { headers: { 'content-type': 'application/json' } }));
 }
+
+// A push message from our server: show it. The page that sent the subscription decided the hour, and the server sends at most one a day.
+self.addEventListener('push', (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch (e) {
+    data = { body: event.data ? event.data.text() : '' };
+  }
+  const icon = new URL('icons/icon-192.png', self.registration.scope).href;
+  event.waitUntil(
+    self.registration.showNotification(data.title || 'Hexagon', {
+      body: data.body || 'Ready for a focused block?',
+      tag: data.tag || 'hexagon-reminder',
+      icon: icon,
+      badge: icon,
+      data: { url: data.url || new URL('./#/study', self.registration.scope).href },
+    }),
+  );
+});
 
 self.addEventListener('periodicsync', (event) => {
   if (event.tag === 'hexagon-nudge') event.waitUntil(sendNudge().catch(() => undefined));

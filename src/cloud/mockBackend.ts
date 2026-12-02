@@ -214,6 +214,7 @@ function fakeDetails(): unknown {
     friend_counts: { '0': 8, '1': 4, '2': 5, '3': 3, '4': 2, '5+': 1 },
     pending_requests: 2,
     visitors_named: 14,
+    push_subscribers: 9,
     visitors: Array.from({ length: 30 }, (_, i) => {
       const keen = rnd();
       const opens = Math.max(1, Math.round(keen * 25));
@@ -481,6 +482,12 @@ export function createMockBackend(): CloudBackend {
     async logEvent(_deviceId, name) {
       void _deviceId;
       localStorage.setItem(EVENTS_KEY, JSON.stringify([...localEvents(), name].slice(-500)));
+    },
+    async savePushState() {
+      // Nothing to keep in the development stand-in.
+    },
+    async removePushSubscription() {
+      // Nothing to keep in the development stand-in.
     },
     async setVisitorName() {
       // Nothing to keep in the development stand-in.

@@ -118,6 +118,45 @@ The "Continue with Google" button is already in the app. It works as soon as Goo
 
 Nothing else changes in the app. A Google sign-in creates the same kind of account as an email one (same friends, same dashboard row), and the name typed in the welcome becomes the friends name. If the button says Google sign-in "isn't switched on yet", step 4 isn't done.
 
+## 7. Study reminders (push notifications)
+
+This is what lets Hexagon send a real notification to a phone where the app is closed: "Your 5-day streak is waiting." It needs a push key, one small scheduled job, and a few minutes. Until it is set up the app keeps working and falls back to the older on-device reminder (installed Android Chrome only).
+
+1. **Make the push keys.** In a terminal in the project folder run `npx web-push generate-vapid-keys`. It prints a **Public Key** and a **Private Key**. The public key is safe to share. The private key is a secret: only ever paste it into Supabase, never into the app, a chat or GitHub.
+2. **Give the app the public key.** In Vercel, open the project → **Settings → Environment Variables**, add `VITE_VAPID_PUBLIC_KEY` with the public key (for Production), then **Redeploy**. Until this is set the reminder settings behave as before.
+3. **Re-run `supabase/schema.sql`** in the Supabase SQL editor. It adds the `push_subscriptions` table and two functions.
+4. **Create the sender.** In Supabase open **Edge Functions → Deploy a new function → Via Editor**, name it `send-reminders`, paste the whole of `supabase/functions/send-reminders/index.ts`, and deploy. Open the function's settings and switch **Verify JWT off** (the schedule calls it with a secret instead of a login).
+5. **Add its secrets** (Edge Functions → **Secrets**):
+   - `VAPID_PUBLIC_KEY`: the public key from step 1
+   - `VAPID_PRIVATE_KEY`: the private key from step 1
+   - `VAPID_SUBJECT`: `mailto:` plus your email, for example `mailto:you@example.com`
+   - `CRON_SECRET`: any long random string you make up (30 or more characters)
+6. **Schedule it every hour.** In the SQL editor run this, putting your own secret from step 5 where it says so:
+
+   ```sql
+   create extension if not exists pg_cron;
+   create extension if not exists pg_net;
+   select cron.schedule('hexagon-reminders', '5 * * * *', $$
+     select net.http_post(
+       url := 'https://YOUR-PROJECT-REF.supabase.co/functions/v1/send-reminders',
+       headers := jsonb_build_object('Content-Type', 'application/json', 'x-cron-secret', 'PASTE_YOUR_CRON_SECRET'),
+       body := '{}'::jsonb
+     );
+   $$);
+   ```
+
+7. **Try it.** On a phone, open the app, go to **Settings → Notifications**, switch notifications on and allow them. Then call the function by hand to see the result (it answers with how many it checked and sent):
+
+   ```powershell
+   Invoke-RestMethod -Method Post -Uri "https://YOUR-PROJECT-REF.supabase.co/functions/v1/send-reminders" -Headers @{ "x-cron-secret" = "PASTE_YOUR_CRON_SECRET" }
+   ```
+
+   A reminder only goes out at the hour the student chose (6 pm by default), once a day, and only if they haven't studied yet that day. To test sooner, set "Remind me from" to the current hour in Settings.
+
+**On iPhone** push only works once the app is added to the Home Screen (iOS 16.4 or later). The app already suggests this after a first session.
+
+**What is stored:** for each device that turns reminders on, the browser's push address, the hour, the first name, the streak, the number of streak freezes and the last day studied. Never what was studied. Turning reminders off in Settings, or "Delete my friends data", removes it. It is described on the privacy page.
+
 ## Keys: what is safe
 
 | Key | Where it lives | Safe in the app? |

@@ -101,6 +101,8 @@ export interface AdminDetails {
   visitors: Visitor[];
   /** How many devices have a name on record. */
   visitorsNamed: number;
+  /** How many devices have study reminders switched on. */
+  pushSubscribers: number;
 }
 
 const obj = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
@@ -198,6 +200,7 @@ export function parseAdminDetails(raw: unknown): AdminDetails {
       } satisfies Visitor;
     }),
     visitorsNamed: num(r.visitors_named),
+    pushSubscribers: num(r.push_subscribers),
   };
 }
 

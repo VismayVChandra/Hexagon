@@ -10,6 +10,7 @@ import { audioReady, playCue, scheduleCue, type Cue, type CueHandle } from '../l
 import { resumeAudio } from '../lib/ambient';
 import { rewardMessage, timerAlert } from '../lib/messages';
 import { showNotification, syncNudges } from '../lib/notify';
+import { syncPush } from '../cloud/push';
 import type { Settings } from '../types';
 
 const CUE_FOR: Record<CueEventKind, Cue> = { timerDone: 'timerDone', focusEnd: 'focusEnd', breakEnd: 'breakEnd', milestone: 'milestone', goal: 'goal', car: 'reward' };
@@ -199,7 +200,11 @@ export function CueHost() {
   const examCount = data.exams.length;
   useEffect(() => {
     const d = getState().data;
-    void syncNudges({ enabled: d.settings.notify && d.settings.notifyNudges, hour: d.settings.nudgeHour, name: d.settings.displayName.trim(), sessions: d.sessions, exams: d.exams, subjectName: (id) => d.subjects.find((x) => x.id === id)?.name });
+    const wanted = d.settings.notify && d.settings.notifyNudges;
+    // Push reminders (a real notification on a closed phone) come first. When they're active the on-device reminder stands down, so nobody gets two.
+    void syncPush({ enabled: wanted, hour: d.settings.nudgeHour, name: d.settings.displayName, sessions: d.sessions }).then((pushed) =>
+      syncNudges({ enabled: wanted && !pushed, hour: d.settings.nudgeHour, name: d.settings.displayName.trim(), sessions: d.sessions, exams: d.exams, subjectName: (id) => d.subjects.find((x) => x.id === id)?.name }),
+    );
   }, [settings.notify, settings.notifyNudges, settings.nudgeHour, settings.displayName, realSessions, examCount]);
 
   return wantsSound && !audioOn ? (
