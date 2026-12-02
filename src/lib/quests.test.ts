@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CHEST_ID, CHEST_REWARD, POOL, claimKey, claimReward, isClaimKey, questBoard, questProgress, questsForDay, questById, type QuestContext } from './quests';
+import { CHEST_ID, CHEST_REWARD, LEAGUE_REWARD, POOL, claimKey, claimReward, isClaimKey, isLeagueKey, leagueKey, questBoard, questProgress, questsForDay, questById, type QuestContext } from './quests';
 import type { StudySession } from '../types';
 
 const MIN = 60_000;
@@ -123,5 +123,18 @@ describe('claimed rewards', () => {
     expect(isClaimKey('2026-12-02:nope')).toBe(false);
     expect(isClaimKey('yesterday:long')).toBe(false);
     expect(POOL.every((q) => q.reward > 0 && q.target > 0)).toBe(true);
+  });
+});
+
+describe('the class league reward', () => {
+  it('is remembered by week, and is worth its fixed amount', () => {
+    expect(leagueKey('2026-11-30')).toBe('league:2026-11-30');
+    expect(isLeagueKey('league:2026-11-30')).toBe(true);
+    expect(isClaimKey('league:2026-11-30')).toBe(true);
+    expect(claimReward('league:2026-11-30')).toBe(LEAGUE_REWARD);
+  });
+
+  it('refuses keys that are not a week', () => {
+    for (const k of ['league:', 'league:soon', 'league:2026-11-30:x', 'leagues:2026-11-30', 'league:20261130']) expect(isClaimKey(k)).toBe(false);
   });
 });

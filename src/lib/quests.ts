@@ -50,8 +50,12 @@ export const REFERRAL_MAX = 5;
 export const claimKey = (day: string, id: string) => `${day}:${id}`;
 export const referralKey = (friendshipId: string) => `referral:${friendshipId}`;
 export const isReferralKey = (k: string) => /^referral:[0-9a-f-]{36}$/.test(k);
-export const isClaimKey = (k: string) => isReferralKey(k) || (/^\d{4}-\d{2}-\d{2}:[a-z0-9-]+$/.test(k) && (k.endsWith(`:${CHEST_ID}`) || !!questById(k.slice(11))));
-export const claimReward = (key: string): number => (isReferralKey(key) ? REFERRAL_REWARD : key.endsWith(`:${CHEST_ID}`) ? CHEST_REWARD : (questById(key.slice(11))?.reward ?? 0));
+/** Spare honey for moving up a division in the class league: once for each week it happens, remembered as "league:" and that week's Monday. */
+export const LEAGUE_REWARD = 25;
+export const leagueKey = (week: string) => `league:${week}`;
+export const isLeagueKey = (k: string) => /^league:\d{4}-\d{2}-\d{2}$/.test(k);
+export const isClaimKey = (k: string) => isReferralKey(k) || isLeagueKey(k) || (/^\d{4}-\d{2}-\d{2}:[a-z0-9-]+$/.test(k) && (k.endsWith(`:${CHEST_ID}`) || !!questById(k.slice(11))));
+export const claimReward = (key: string): number => (isReferralKey(key) ? REFERRAL_REWARD : isLeagueKey(key) ? LEAGUE_REWARD : key.endsWith(`:${CHEST_ID}`) ? CHEST_REWARD : (questById(key.slice(11))?.reward ?? 0));
 
 export interface QuestContext {
   /** All of the student's own sessions (sample data already left out). */
