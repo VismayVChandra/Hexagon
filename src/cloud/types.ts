@@ -1,4 +1,5 @@
 import type { AdminStats } from './adminStats';
+import type { AdminDetails } from './adminDetails';
 import type { AnalyticsEvent } from './analytics';
 
 /** Shapes shared by the cloud layer. The backend itself lives behind `CloudBackend`. */
@@ -157,6 +158,8 @@ export interface CloudBackend {
   isAdmin(): Promise<boolean>;
   /** Totals for the owner dashboard. Owner only. */
   adminStats(timeZone: string): Promise<AdminStats>;
+  /** Every account, the latest activity, popular cars and more. Owner only. */
+  adminDetails(timeZone: string): Promise<AdminDetails>;
 }
 
 export class CloudError extends Error {

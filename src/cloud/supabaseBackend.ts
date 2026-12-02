@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { CLOUD_KEY, CLOUD_URL } from './config';
 import { parseAdminStats } from './adminStats';
+import { parseAdminDetails } from './adminDetails';
 import { CloudError, type AddFriendResult, type CloudBackend, type CloudProfile, type CloudUser, type FriendShowcase, type PresenceUpdate, type ReceivedCheer, type RemoteFriend, type UserDataRead, type UserDataWrite } from './types';
 
 interface ProfileRow {
@@ -38,7 +39,7 @@ function wrap(e: unknown): CloudError {
   if (/failed to fetch|network|load failed/i.test(msg)) return new CloudError('Can’t reach the server. Check your connection and try again.', 'network');
   if (/not signed in|jwt|invalid claim|user from sub claim|refresh token/i.test(msg)) return new CloudError('You’ve been signed out. Please sign in again.', 'auth');
   if (/not allowed/i.test(msg) && err?.code === 'P0001') return new CloudError('Only the app’s owner can open the dashboard.', 'validation');
-  if (/admin_stats|is_admin|log_event/i.test(msg) && /could not find the function|schema cache/i.test(msg)) return new CloudError('The dashboard needs the latest setup SQL. Run supabase/schema.sql again in Supabase.', 'server');
+  if (/admin_stats|admin_details|is_admin|log_event/i.test(msg) && /could not find the function|schema cache/i.test(msg)) return new CloudError('The dashboard needs the latest setup SQL. Run supabase/schema.sql again in Supabase.', 'server');
   if (/sync_get|sync_put|sync_delete|user_data/i.test(msg) && /could not find|schema cache|does not exist/i.test(msg)) return new CloudError('Syncing needs the latest setup SQL. The app’s owner needs to run supabase/schema.sql again in Supabase.', 'server');
   if (/showcase|car_likes|like_car|send_cheer|get_cheers|share_garage|get_league|week_cells/i.test(msg) && /could not find|schema cache|does not exist/i.test(msg)) return new CloudError('Friend profiles need the latest setup SQL. The app’s owner needs to run supabase/schema.sql again in Supabase.', 'server');
   if (/could not find the function|schema cache/i.test(msg)) return new CloudError('The friends database isn’t set up yet. The app’s owner needs to run the setup SQL in Supabase.', 'server');
@@ -224,6 +225,9 @@ export async function createSupabaseBackend(): Promise<CloudBackend> {
     },
     async adminStats(timeZone) {
       return parseAdminStats(await run<unknown>(sb.rpc('admin_stats', { p_tz: timeZone })));
+    },
+    async adminDetails(timeZone) {
+      return parseAdminDetails(await run<unknown>(sb.rpc('admin_details', { p_tz: timeZone })));
     },
   };
 }

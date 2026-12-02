@@ -21,7 +21,7 @@
 --   * Usage counts (events): the app may record anonymous events such as "opened the app" or "finished a session", tagged
 --     with a random per-device id (and the account id if the person is signed in). Never names, subjects, topics, notes or
 --     study content. People can switch this off in Settings, which also deletes their device's events.
---   * The owner dashboard: only accounts listed in public.admins can call admin_stats(), which returns totals only.
+--   * The owner dashboard: only accounts listed in public.admins can call admin_stats() (totals) and admin_details() (accounts, activity, popular cars; never the private study copy).
 --     To make yourself the owner, run the one-line snippet at the very bottom of this file with your own email.
 
 -- ---------------------------------------------------------------- tables
@@ -490,6 +490,142 @@ begin
   return result;
 end $$;
 
+-- The owner's detailed view: every account (full email, name, friend code, sign-up and last sign-in, what it shares, how much it has done),
+-- the latest activity, when people use the app, popular cars, friend counts and the weekly league. Owner only, read only.
+-- It reads usage events, profiles, friendships and the shared showcase. It does NOT read user_data (the private copy of study
+-- sessions, subjects and notes), so nothing a student typed, and no study time that was not already shared with friends, is shown.
+create or replace function public.admin_details(p_tz text default 'UTC')
+returns jsonb
+language plpgsql security definer stable set search_path = public as $$
+declare
+  tz     text := coalesce(nullif(btrim(p_tz), ''), 'UTC');
+  today  date;
+  wk     text;
+  result jsonb;
+begin
+  if auth.uid() is null or not exists (select 1 from public.admins where user_id = auth.uid()) then
+    raise exception 'Not allowed';
+  end if;
+  begin
+    perform now() at time zone tz;
+  exception when others then
+    tz := 'UTC';
+  end;
+  today := (now() at time zone tz)::date;
+  wk := date_trunc('week', now() at time zone tz)::date::text;
+
+  select jsonb_build_object(
+    'generated_at', now(),
+    'tz', tz,
+    'this_week', wk,
+    'events_total', (select count(*) from public.events),
+    'events_24h',   (select count(*) from public.events where created_at > now() - interval '1 day'),
+    'devices_total',(select count(distinct device_id) from public.events),
+    'events_by_name', (select coalesce(jsonb_object_agg(name, n), '{}'::jsonb) from (select name, count(*) n from public.events group by name) e),
+
+    'people', (
+      select coalesce(jsonb_agg(x.p order by x.created desc), '[]'::jsonb) from (
+        select u.created_at as created, jsonb_build_object(
+          'id', u.id,
+          'email', u.email,
+          'created_at', u.created_at,
+          'last_sign_in_at', u.last_sign_in_at,
+          'confirmed', u.email_confirmed_at is not null,
+          'name', pr.display_name,
+          'friend_code', pr.friend_code,
+          'share_status', coalesce(pr.share_presence, false),
+          'share_subject', coalesce(pr.share_subject, false),
+          'share_hive', coalesce(pr.share_garage, false),
+          'friends', (select count(*) from public.friendships f
+                       where f.status = 'accepted' and (f.requester = u.id or f.addressee = u.id)),
+          'pending', (select count(*) from public.friendships f
+                       where f.status = 'pending' and (f.requester = u.id or f.addressee = u.id)),
+          'devices', (select count(distinct e.device_id) from public.events e where e.user_id = u.id),
+          'last_active', (select max(e.created_at) from public.events e where e.user_id = u.id),
+          'opens', (select count(*) from public.events e where e.user_id = u.id and e.name = 'app_open'),
+          'sessions_started', (select count(*) from public.events e where e.user_id = u.id and e.name = 'session_start'),
+          'sessions_finished', (select count(*) from public.events e where e.user_id = u.id and e.name = 'session_finish'),
+          'cars_built_events', (select count(*) from public.events e where e.user_id = u.id and e.name = 'car_built'),
+          'active_days', (select count(distinct (e.created_at at time zone tz)::date) from public.events e where e.user_id = u.id),
+          'cells', sc.cells,
+          'week_cells', case when sc.week_start is null then null when sc.week_start = wk then sc.week_cells else 0 end,
+          'cars', case when sc.user_id is null then null else jsonb_array_length(sc.cars) end,
+          'showcase_at', sc.updated_at,
+          'likes_received', (select count(*) from public.car_likes l where l.owner_id = u.id),
+          'cheers_received', (select count(*) from public.cheers c where c.to_user = u.id),
+          'synced', exists (select 1 from public.user_data d where d.user_id = u.id)
+        ) as p
+        from auth.users u
+        left join public.profiles pr on pr.id = u.id
+        left join public.showcase sc on sc.user_id = u.id
+        order by u.created_at desc
+        limit 1000
+      ) x
+    ),
+
+    'activity', (
+      select coalesce(jsonb_agg(jsonb_build_object(
+               'at', e.created_at,
+               'name', e.name,
+               'email', u.email,
+               'person', pr.display_name,
+               'device', left(e.device_id::text, 8)
+             ) order by e.created_at desc), '[]'::jsonb)
+        from (select * from public.events order by created_at desc limit 80) e
+        left join auth.users u on u.id = e.user_id
+        left join public.profiles pr on pr.id = e.user_id
+    ),
+
+    'by_hour', (
+      select coalesce(jsonb_agg(coalesce(h.n, 0) order by g.hr), '[]'::jsonb)
+        from generate_series(0, 23) g(hr)
+        left join (select extract(hour from created_at at time zone tz)::int hr, count(*) n
+                     from public.events where name = 'session_start' and created_at > now() - interval '60 days' group by 1) h on h.hr = g.hr
+    ),
+    'by_weekday', (
+      select coalesce(jsonb_agg(coalesce(w.n, 0) order by g.d), '[]'::jsonb)
+        from generate_series(1, 7) g(d)
+        left join (select extract(isodow from created_at at time zone tz)::int d, count(*) n
+                     from public.events where name = 'session_start' and created_at > now() - interval '60 days' group by 1) w on w.d = g.d
+    ),
+
+    'retention', (
+      with first as (select device_id, min((created_at at time zone tz)::date) d0 from public.events where name = 'app_open' group by device_id),
+           days as (select distinct device_id, (created_at at time zone tz)::date d from public.events where name = 'app_open')
+      select jsonb_build_object(
+        'day1_eligible', (select count(*) from first where d0 <= today - 1),
+        'day1_back',     (select count(*) from first f where f.d0 <= today - 1
+                           and exists (select 1 from days x where x.device_id = f.device_id and x.d = f.d0 + 1)),
+        'week_eligible', (select count(*) from first where d0 <= today - 7),
+        'week_back',     (select count(*) from first f where f.d0 <= today - 7
+                           and exists (select 1 from days x where x.device_id = f.device_id and x.d > f.d0 and x.d <= f.d0 + 7)),
+        'active_today',  (select count(distinct device_id) from days where d = today),
+        'active_7d',     (select count(distinct device_id) from days where d > today - 7),
+        'active_30d',    (select count(distinct device_id) from days where d > today - 30),
+        'users_7d',      (select count(distinct user_id) from public.events where user_id is not null and created_at > now() - interval '7 days'),
+        'users_30d',     (select count(distinct user_id) from public.events where user_id is not null and created_at > now() - interval '30 days')
+      )
+    ),
+
+    'cars', (
+      select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'owners', c.owners, 'likes', coalesce(l.n, 0)) order by c.owners desc, coalesce(l.n, 0) desc), '[]'::jsonb)
+        from (select car->>'id' as id, count(*) as owners from public.showcase s, jsonb_array_elements(s.cars) car group by 1) c
+        left join (select car_id, count(*) as n from public.car_likes group by 1) l on l.car_id = c.id
+    ),
+
+    'friend_counts', (
+      select coalesce(jsonb_object_agg(z.k, z.n), '{}'::jsonb) from (
+        select case when f.n >= 5 then '5+' else f.n::text end as k, count(*) as n from (
+          select p.id, (select count(*) from public.friendships fr
+                         where fr.status = 'accepted' and (fr.requester = p.id or fr.addressee = p.id)) as n
+            from public.profiles p) f group by 1) z
+    ),
+    'pending_requests', (select count(*) from public.friendships where status = 'pending')
+  ) into result;
+
+  return result;
+end $$;
+
 -- ---------------------------------------------------------------- study data sync
 
 -- My saved study data. If I pass the revision I already hold and nothing changed, the (large) document is left out.
@@ -788,6 +924,7 @@ revoke execute on function public.log_event(uuid, text)                         
 revoke execute on function public.forget_device(uuid)                             from public;
 revoke execute on function public.is_admin()                                      from public, anon;
 revoke execute on function public.admin_stats(text)                               from public, anon;
+revoke execute on function public.admin_details(text)                             from public, anon;
 revoke execute on function public.sync_get(bigint)                                from public, anon;
 revoke execute on function public.sync_put(jsonb, bigint)                         from public, anon;
 revoke execute on function public.sync_delete()                                   from public, anon;
@@ -805,6 +942,7 @@ grant execute on function public.log_event(uuid, text)                          
 grant execute on function public.forget_device(uuid)                              to anon, authenticated;
 grant execute on function public.is_admin()                                       to authenticated;
 grant execute on function public.admin_stats(text)                                to authenticated;
+grant execute on function public.admin_details(text)                              to authenticated;
 grant execute on function public.sync_get(bigint)                                 to authenticated;
 grant execute on function public.sync_put(jsonb, bigint)                          to authenticated;
 grant execute on function public.sync_delete()                                    to authenticated;

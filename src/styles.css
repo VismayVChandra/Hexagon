@@ -5748,3 +5748,149 @@ svg.comb-hive {
 .league-week-bar .bar-fill {
   display: block;
 }
+
+/* ---------- admin: people, activity, cars ---------- */
+.admin-page > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.admin-page .segmented {
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.admin-page .segmented .segment {
+  flex: 0 0 auto;
+  padding-left: 14px;
+  padding-right: 14px;
+  white-space: nowrap;
+}
+.pp-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.pp-tools .row {
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.pp-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.pp-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.pp-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+.pp-who {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.pp-email {
+  overflow-wrap: anywhere;
+  font-size: 1.02rem;
+}
+.pp-head .badge {
+  flex: none;
+}
+.pp-grid {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0;
+}
+@media (min-width: 640px) {
+  .pp-grid {
+    grid-template-columns: 1fr 1fr;
+    column-gap: 24px;
+  }
+}
+.pp-field {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 14px;
+  padding: 7px 0;
+  border-top: 1px solid var(--line);
+  font-size: 0.875rem;
+}
+.pp-field dt {
+  color: var(--muted);
+  flex: none;
+}
+.pp-field dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.pp-rows {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.pp-rows-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.9rem;
+  margin-bottom: 4px;
+}
+.pp-feed {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.pp-feed li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+}
+.pp-feed li:first-child {
+  border-top: 0;
+}
+.pp-feed li > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.pp-feed-who {
+  overflow-wrap: anywhere;
+}
+.pp-feed-at {
+  white-space: nowrap;
+  flex: none;
+}
+.pp-sub {
+  margin: 14px 0 4px;
+  font-size: 0.95rem;
+}
+.pp-top {
+  margin: 0;
+  padding-left: 20px;
+}
+.pp-top li {
+  padding: 3px 0;
+}
+.pp-top li strong {
+  float: right;
+}
