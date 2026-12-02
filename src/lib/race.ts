@@ -1,4 +1,4 @@
-import type { BodyStyle, Car } from '../data/cars';
+import { CARS, type BodyStyle, type Car } from '../data/cars';
 
 /**
  * The race: two cars from your garage lap a track while you study. Everything here is pure maths (no drawing), so it is
@@ -93,9 +93,38 @@ export function trackPoints(count: number): TrackPoint[] {
 
 const STYLE_BONUS: Record<BodyStyle, number> = { supercar: 0.02, coupe: 0.01, sedan: 0, hatch: -0.005, suv: -0.01, limo: -0.015 };
 
-/** How quick a car is: about 0.93 for a starter hatchback to about 1.08 for a hypercar. */
-export function rating(car: Pick<Car, 'tier' | 'style'>): number {
-  return 1 + (car.tier - 3.5) * 0.012 + STYLE_BONUS[car.style];
+/** What a race needs to know about a car. `topKmh` is optional: without it a car races like an average car of its tier. */
+export type Racer = Pick<Car, 'tier' | 'style'> & { topKmh?: number };
+
+/** How much one km/h of top speed, above or below the average for the car's tier, adds to or takes from its rating. */
+export const EDGE_PER_KMH = 0.0004;
+/** The most a car's real top speed can add or take away. */
+export const MAX_EDGE = 0.035;
+
+const TIER_AVG_KMH: Record<number, number> = (() => {
+  const sum: Record<number, { s: number; n: number }> = {};
+  for (const c of CARS) {
+    if (!c.topKmh) continue;
+    const t = (sum[c.tier] ??= { s: 0, n: 0 });
+    t.s += c.topKmh;
+    t.n++;
+  }
+  return Object.fromEntries(Object.entries(sum).map(([tier, t]) => [tier, t.s / t.n]));
+})();
+
+/**
+ * The edge a car gets from its real top speed compared with the other cars of its tier. Cars of one tier are otherwise equal, so this is
+ * what lets a Jesko usually beat a LaFerrari. Zero for a car with no known speed (it races like an average car of its tier).
+ */
+export function speedEdge(car: Racer): number {
+  const avg = TIER_AVG_KMH[car.tier];
+  if (!car.topKmh || avg == null) return 0;
+  return Math.max(-MAX_EDGE, Math.min(MAX_EDGE, (car.topKmh - avg) * EDGE_PER_KMH));
+}
+
+/** How quick a car is: about 0.93 for a starter hatchback to about 1.08 for a hypercar, nudged by its real top speed. */
+export function rating(car: Racer): number {
+  return 1 + (car.tier - 3.5) * 0.012 + STYLE_BONUS[car.style] + speedEdge(car);
 }
 
 // ---------- seeded luck ----------
@@ -202,7 +231,7 @@ export interface Race {
   at(ms: number): RaceState;
 }
 
-export function createRace(seed: string, a: Pick<Car, 'tier' | 'style'>, b: Pick<Car, 'tier' | 'style'>): Race {
+export function createRace(seed: string, a: Racer, b: Racer): Race {
   const ra = rating(a);
   const rb = rating(b);
   const gps: GrandPrix[] = [];
@@ -270,7 +299,7 @@ export interface RaceResult {
   grandPrix: number;
 }
 
-export function raceResult(seed: string, a: Pick<Car, 'tier' | 'style'>, b: Pick<Car, 'tier' | 'style'>, ms: number): RaceResult {
+export function raceResult(seed: string, a: Racer, b: Racer, ms: number): RaceResult {
   const s = createRace(seed, a, b).at(ms);
   const tie = s.wins[0] === s.wins[1];
   const winner: 0 | 1 = tie ? s.leader : s.wins[0] > s.wins[1] ? 0 : 1;
@@ -278,7 +307,7 @@ export function raceResult(seed: string, a: Pick<Car, 'tier' | 'style'>, b: Pick
 }
 
 /** Whether the slower car won a Grand Prix: the "upset" moment. */
-export function isUpset(a: Pick<Car, 'tier' | 'style'>, b: Pick<Car, 'tier' | 'style'>, winner: 0 | 1): boolean {
+export function isUpset(a: Racer, b: Racer, winner: 0 | 1): boolean {
   const ra = rating(a);
   const rb = rating(b);
   if (Math.abs(ra - rb) < 0.02) return false;

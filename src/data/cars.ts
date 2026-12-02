@@ -1,4 +1,5 @@
 import { MIN } from '../lib/time';
+import { TOP_SPEED_KMH } from './carSpeeds';
 import type { GarageItem } from '../types';
 
 /**
@@ -43,6 +44,8 @@ export interface Car {
   shade: string;
   /** Optional stripe colour for the sporty ones. */
   accent?: string;
+  /** Top speed in km/h (rounded), if known. Used only to tell cars of one tier apart in a race. */
+  topKmh?: number;
 }
 
 /** Darken a #rrggbb colour by `amount` (0..1). */
@@ -56,7 +59,7 @@ export function darken(hex: string, amount: number): string {
 }
 
 function car(id: string, brand: string, model: string, tier: Tier['n'], style: BodyStyle, color: string, accent?: string): Car {
-  return { id, brand, model, name: `${brand} ${model}`, tier, buildMin: TIERS[tier - 1].buildMin, style, color, shade: darken(color, 0.3), accent };
+  return { id, brand, model, name: `${brand} ${model}`, tier, buildMin: TIERS[tier - 1].buildMin, style, color, shade: darken(color, 0.3), accent, topKmh: TOP_SPEED_KMH[id] };
 }
 
 const ALL_CARS: Car[] = [
