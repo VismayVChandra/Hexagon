@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ago, eventLabel, filterPeople, leagueSpread, parseAdminDetails, peopleCsv, personStatus, type Person } from './adminDetails';
+import { ago, eventLabel, filterPeople, filterVisitors, leagueSpread, parseAdminDetails, peopleCsv, personStatus, visitorStatus, type Person, type Visitor } from './adminDetails';
 
 const NOW = new Date('2026-12-02T12:00:00Z').getTime();
 const hoursAgo = (h: number) => new Date(NOW - h * 3_600_000).toISOString();
@@ -131,5 +131,52 @@ describe('small helpers', () => {
     expect(head.startsWith('Email,Name')).toBe(true);
     expect(row.startsWith('ava@gmail.com,"Ava ""A"", Jr"')).toBe(true);
     expect(head.split(',')).toHaveLength(20);
+  });
+});
+
+function visitor(patch: Partial<Visitor> = {}): Visitor {
+  return { device: 'ab12cd34', name: 'Chandra', email: null, firstSeen: hoursAgo(80), lastSeen: hoursAgo(2), opens: 4, sessionsStarted: 2, sessionsFinished: 1, carsBuilt: 0, installed: false, welcomed: true, activeDays: 2, ...patch };
+}
+
+describe('anonymous visitors', () => {
+  it('parses devices safely, with or without a name', () => {
+    const d = parseAdminDetails({ visitors_named: '3', visitors: [{ device: 'abcd1234', name: 'Chandra', first_seen: '2026-12-01T10:00:00Z', opens: '5', welcomed: true, sessions_started: 2 }, { device: 'ffff0000', name: '' }, 'junk'] });
+    expect(d.visitorsNamed).toBe(3);
+    expect(d.visitors).toHaveLength(3);
+    expect(d.visitors[0]).toMatchObject({ device: 'abcd1234', name: 'Chandra', opens: 5, welcomed: true, sessionsStarted: 2, email: null });
+    expect(d.visitors[1].name).toBeNull();
+    expect(parseAdminDetails(null).visitors).toEqual([]);
+  });
+
+  const list = [
+    visitor({ device: 'a1', name: 'Chandra', lastSeen: hoursAgo(1), sessionsFinished: 3, opens: 9 }),
+    visitor({ device: 'b2', name: null, lastSeen: hoursAgo(5), sessionsFinished: 0, sessionsStarted: 0, welcomed: false, opens: 1 }),
+    visitor({ device: 'c3', name: 'Ava', email: 'ava@gmail.com', lastSeen: hoursAgo(30), sessionsFinished: 1, opens: 4 }),
+  ];
+
+  it('searches name, email and device', () => {
+    expect(filterVisitors(list, 'chand', 'all', 'recent').map((v) => v.device)).toEqual(['a1']);
+    expect(filterVisitors(list, 'gmail', 'all', 'recent').map((v) => v.device)).toEqual(['c3']);
+    expect(filterVisitors(list, 'B2', 'all', 'recent').map((v) => v.device)).toEqual(['b2']);
+  });
+
+  it('filters by name and sign-in', () => {
+    expect(filterVisitors(list, '', 'named', 'recent').map((v) => v.device)).toEqual(['a1', 'c3']);
+    expect(filterVisitors(list, '', 'unnamed', 'recent').map((v) => v.device)).toEqual(['b2']);
+    expect(filterVisitors(list, '', 'signedin', 'recent').map((v) => v.device)).toEqual(['c3']);
+    expect(filterVisitors(list, '', 'anonymous', 'recent').map((v) => v.device)).toEqual(['a1', 'b2']);
+  });
+
+  it('sorts as asked, with unnamed devices last by name', () => {
+    expect(filterVisitors(list, '', 'all', 'sessions').map((v) => v.device)).toEqual(['a1', 'c3', 'b2']);
+    expect(filterVisitors(list, '', 'all', 'opens').map((v) => v.device)).toEqual(['a1', 'c3', 'b2']);
+    expect(filterVisitors(list, '', 'all', 'name').map((v) => v.device)).toEqual(['c3', 'a1', 'b2']);
+  });
+
+  it('says in plain words how far each device got', () => {
+    expect(visitorStatus(visitor({ sessionsFinished: 2 }), NOW).label).toBe('Studied');
+    expect(visitorStatus(visitor({ sessionsFinished: 0, sessionsStarted: 1 }), NOW).label).toBe('Started a session, finished none');
+    expect(visitorStatus(visitor({ welcomed: false, sessionsStarted: 0, sessionsFinished: 0 }), NOW).label).toBe('Opened, hasn’t started');
+    expect(visitorStatus(visitor({ sessionsStarted: 0, sessionsFinished: 0, lastSeen: hoursAgo(24 * 10) }), NOW).label).toBe('Set up, then went quiet');
   });
 });

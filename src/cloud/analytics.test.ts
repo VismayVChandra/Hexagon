@@ -185,3 +185,63 @@ describe('dashboard numbers', () => {
     expect(sumDaily(s.daily, 'signups')).toBe(3);
   });
 });
+
+describe('sending the welcome name', () => {
+  function setup(enabled = true) {
+    const log: string[] = [];
+    const store = new Map<string, string>();
+    const sink = {
+      logEvent: async (_d: string, n: string) => void log.push(`event:${n}`),
+      forgetDevice: async () => void log.push('forget'),
+      setVisitorName: async (_d: string, n: string) => void log.push(`name:${n}`),
+    };
+    const t = createTracker({ storage: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => void store.set(k, v), removeItem: (k) => void store.delete(k) }, isEnabled: () => enabled, uuid: () => 'dev-1' });
+    return { t, sink, log, store };
+  }
+
+  it('sends the name after the events, once', async () => {
+    const { t, sink, log } = setup();
+    t.attach(sink);
+    t.track('welcome_done');
+    t.setName('  Chandra  ');
+    await t.flush();
+    expect(log).toEqual(['event:welcome_done', 'name:Chandra']);
+    await t.flush();
+    expect(log).toHaveLength(2);
+  });
+
+  it('keeps the name until a server is connected', async () => {
+    const { t, sink, log } = setup();
+    t.setName('Chandra');
+    expect(log).toEqual([]);
+    t.attach(sink);
+    await t.flush();
+    expect(log).toEqual(['name:Chandra']);
+  });
+
+  it('sends nothing when usage counts are off, and forgets a waiting name when switched off', async () => {
+    const off = setup(false);
+    off.t.attach(off.sink);
+    off.t.setName('Chandra');
+    await off.t.flush();
+    expect(off.log).toEqual([]);
+
+    const on = setup();
+    on.t.setName('Chandra');
+    on.t.optOut();
+    on.t.attach(on.sink);
+    await on.t.flush();
+    expect(on.log).not.toContain('name:Chandra');
+  });
+
+  it('ignores a blank name and trims a long one to 30 characters', async () => {
+    const { t, sink, log } = setup();
+    t.attach(sink);
+    t.setName('   ');
+    await t.flush();
+    expect(log).toEqual([]);
+    t.setName('x'.repeat(50));
+    await t.flush();
+    expect(log).toEqual([`name:${'x'.repeat(30)}`]);
+  });
+});

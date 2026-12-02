@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { carById } from '../data/cars';
 import { Bar } from '../components/bits';
 import { pct } from '../cloud/adminStats';
-import { PERSON_SORTS, ago, eventLabel, filterPeople, leagueSpread, peopleCsv, personStatus, type AdminDetails, type Person, type PersonSort } from '../cloud/adminDetails';
+import { PERSON_SORTS, VISITOR_FILTERS, VISITOR_SORTS, ago, eventLabel, filterPeople, filterVisitors, leagueSpread, peopleCsv, personStatus, visitorStatus, type AdminDetails, type Person, type PersonSort, type Visitor, type VisitorFilter, type VisitorSort } from '../cloud/adminDetails';
 
 const n = (v: number) => v.toLocaleString();
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '—');
@@ -140,6 +140,100 @@ export function PeopleTab({ d }: { d: AdminDetails }) {
         <ul className="pp-list">
           {list.map((p) => (
             <PersonCard key={p.id} p={p} now={now} />
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}
+
+function VisitorCard({ v, now }: { v: Visitor; now: number }) {
+  const st = visitorStatus(v, now);
+  return (
+    <li className="card pp-card">
+      <div className="pp-head">
+        <div className="pp-who">
+          <strong className="pp-email">{v.name ?? 'No name given'}</strong>
+          <span className="muted small">{v.email ? `Signed in as ${v.email}` : `Not signed in · device ${v.device}`}</span>
+        </div>
+        <span className={`badge${st.tone === 'warn' ? ' badge-warn' : ''}`}>{st.label}</span>
+      </div>
+      <dl className="pp-grid">
+        <Field k="First seen" v={`${when(v.firstSeen)} (${ago(v.firstSeen, now)})`} />
+        <Field k="Last seen" v={`${when(v.lastSeen)} (${ago(v.lastSeen, now)})`} />
+        <Field k="Days active" v={n(v.activeDays)} />
+        <Field k="Times opened" v={n(v.opens)} />
+        <Field k="Sessions" v={`${n(v.sessionsStarted)} started, ${n(v.sessionsFinished)} finished`} />
+        <Field k="Cars built" v={n(v.carsBuilt)} />
+        <Field k="Finished the welcome" v={yesNo(v.welcomed)} />
+        <Field k="Installed on home screen" v={yesNo(v.installed)} />
+      </dl>
+    </li>
+  );
+}
+
+/** Every device that has opened the app, with the first name typed in the welcome where there is one. */
+export function VisitorsListTab({ d }: { d: AdminDetails }) {
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<VisitorFilter>('all');
+  const [sort, setSort] = useState<VisitorSort>('recent');
+  const now = new Date(d.generatedAt).getTime();
+  const list = useMemo(() => filterVisitors(d.visitors, query, filter, sort), [d.visitors, query, filter, sort]);
+  const total = d.visitors.length;
+  const named = d.visitors.filter((v) => v.name).length;
+  const signedIn = d.visitors.filter((v) => v.email).length;
+  const studied = d.visitors.filter((v) => v.sessionsFinished > 0).length;
+  const week = d.visitors.filter((v) => now - new Date(v.lastSeen).getTime() < 7 * 86_400_000).length;
+  const stuck = d.visitors.filter((v) => v.welcomed && v.sessionsStarted === 0).length;
+
+  return (
+    <>
+      <p className="muted small">
+        Every phone or browser that has opened Hexagon, signed in or not, newest activity first (the latest {n(d.visitors.length)}). A name is the first name typed in the welcome. Each device is listed separately, so someone using two phones shows twice, and clearing browser data makes a returning person look new.
+      </p>
+      <section className="tiles" aria-label="Devices at a glance">
+        <Tile label="Devices" value={total} hint={`${n(week)} seen this week`} />
+        <Tile label="Gave a name" value={named} hint={`${pct(named, total)}% of devices`} />
+        <Tile label="Studied" value={studied} hint="Finished at least one session" />
+        <Tile label="Set up, never started" value={stuck} hint={`${n(signedIn)} signed in`} />
+      </section>
+
+      <section className="card pp-tools" aria-label="Find and filter devices">
+        <div className="field">
+          <label htmlFor="vl-q">Search by name, email or device</label>
+          <input id="vl-q" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="e.g. Chandra" autoComplete="off" />
+        </div>
+        <div className="field">
+          <label htmlFor="vl-f">Show</label>
+          <select id="vl-f" value={filter} onChange={(e) => setFilter(e.target.value as VisitorFilter)}>
+            {VISITOR_FILTERS.map((f) => (
+              <option key={f.id} value={f.id}>
+                {f.label}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="vl-s">Order</label>
+          <select id="vl-s" value={sort} onChange={(e) => setSort(e.target.value as VisitorSort)}>
+            {VISITOR_SORTS.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.label}
+              </option>
+            ))}
+          </select>
+        </div>
+        <span className="muted small" role="status">
+          Showing {n(list.length)} of {n(total)}
+        </span>
+      </section>
+
+      {list.length === 0 ? (
+        <p className="muted">{total === 0 ? 'No devices recorded yet.' : 'No device matches that.'}</p>
+      ) : (
+        <ul className="pp-list">
+          {list.map((v) => (
+            <VisitorCard key={v.device} v={v} now={now} />
           ))}
         </ul>
       )}

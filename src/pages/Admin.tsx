@@ -4,16 +4,17 @@ import { cloudConfigured } from '../cloud/config';
 import { loadAdminDetails, loadAdminStats, useCloud } from '../cloud/cloud';
 import { CloudError } from '../cloud/types';
 import type { AdminDetails } from '../cloud/adminDetails';
-import { ActivityTab, CarsFriendsTab, PeopleTab } from './AdminPeople';
+import { ActivityTab, CarsFriendsTab, PeopleTab, VisitorsListTab } from './AdminPeople';
 import { pct, shortDay, sumDaily, visitorFunnel, type AdminStats, type DailyPoint, type FunnelStep } from '../cloud/adminStats';
 import { Bar } from '../components/bits';
 import { Icon } from '../components/Icon';
 
-type Tab = 'overview' | 'people' | 'activity' | 'cars' | 'visitors' | 'accounts';
+type Tab = 'overview' | 'people' | 'anon' | 'activity' | 'cars' | 'visitors' | 'accounts';
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'overview', label: 'Overview' },
   { id: 'people', label: 'People' },
+  { id: 'anon', label: 'Anonymous' },
   { id: 'activity', label: 'Activity' },
   { id: 'cars', label: 'Cars and friends' },
   { id: 'visitors', label: 'Visitors' },
@@ -173,7 +174,7 @@ function Visitors({ s }: { s: AdminStats }) {
   return (
     <>
       <p className="muted small">
-        Anonymous: a random id on each device, never a name. This counts everyone who opens the app, signed in or not. {s.trackingSince ? `Counting since ${new Date(s.trackingSince).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}; earlier visits weren’t recorded.` : 'No visits recorded yet.'}
+        Anonymous: a random id on each device. The Anonymous tab adds a first name where someone typed one in the welcome. This counts everyone who opens the app, signed in or not. {s.trackingSince ? `Counting since ${new Date(s.trackingSince).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}; earlier visits weren’t recorded.` : 'No visits recorded yet.'}
       </p>
       <section className="tiles" aria-label="Visitors">
         <Tile label="Today" value={o.visitorsToday} />
@@ -369,6 +370,7 @@ export default function AdminPage() {
         <div role="tabpanel" id={`${tabsId}-panel`} aria-labelledby={`${tabsId}-${tab}`} className="admin-panel">
           {tab === 'overview' && <Overview s={stats} />}
           {tab === 'people' && (details ? <PeopleTab d={details} /> : <DetailsMissing message={detailsError} />)}
+          {tab === 'anon' && (details ? <VisitorsListTab d={details} /> : <DetailsMissing message={detailsError} />)}
           {tab === 'activity' && (details ? <ActivityTab d={details} /> : <DetailsMissing message={detailsError} />)}
           {tab === 'cars' && (details ? <CarsFriendsTab d={details} /> : <DetailsMissing message={detailsError} />)}
           {tab === 'visitors' && <Visitors s={stats} />}

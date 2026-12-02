@@ -79,6 +79,7 @@ export default function Welcome() {
     if (subjectId && examValid) saveExam({ subjectId, date: examDate, notes: '', targetHours: 10 });
     updateSettings({ onboarded: true, displayName: first.slice(0, 30), dailyGoalMin: goal });
     analytics.track('welcome_done');
+    analytics.setName(first);
     // Make the first tap on Home land on the first subject.
     const firstId = [...ids.values()][0];
     if (firstId && getState().data.settings.lastSubjectId == null) updateSettings({ lastSubjectId: firstId });
@@ -135,7 +136,7 @@ export default function Welcome() {
             <label htmlFor="ob-name">First name</label>
             <input id="ob-name" autoComplete="given-name" maxLength={30} value={name} autoFocus onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && next()} />
           </div>
-          <p className="muted small">Only you and friends you add see this.</p>
+          <p className="muted small">Friends you add will see this.</p>
           {cloudConfigured && (
             <button
               type="button"

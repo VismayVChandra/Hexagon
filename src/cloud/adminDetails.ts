@@ -37,6 +37,25 @@ export interface Person {
   synced: boolean;
 }
 
+/** One device (a phone or browser) that has opened the app, signed in or not. */
+export interface Visitor {
+  /** The first 8 characters of its random id, enough to tell devices apart. */
+  device: string;
+  /** The first name typed in the welcome, if any. */
+  name: string | null;
+  /** The account's email if this device was ever signed in. */
+  email: string | null;
+  firstSeen: string;
+  lastSeen: string;
+  opens: number;
+  sessionsStarted: number;
+  sessionsFinished: number;
+  carsBuilt: number;
+  installed: boolean;
+  welcomed: boolean;
+  activeDays: number;
+}
+
 export interface ActivityItem {
   at: string;
   name: string;
@@ -79,6 +98,9 @@ export interface AdminDetails {
   /** Accounts by number of friends: keys "0" to "4" and "5+". */
   friendCounts: Record<string, number>;
   pendingRequests: number;
+  visitors: Visitor[];
+  /** How many devices have a name on record. */
+  visitorsNamed: number;
 }
 
 const obj = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
@@ -158,6 +180,24 @@ export function parseAdminDetails(raw: unknown): AdminDetails {
     }),
     friendCounts: Object.fromEntries(Object.entries(obj(r.friend_counts)).map(([k, v]) => [k, num(v)])),
     pendingRequests: num(r.pending_requests),
+    visitors: arr(r.visitors).map((x) => {
+      const v = obj(x);
+      return {
+        device: str(v.device),
+        name: strOrNull(v.name),
+        email: strOrNull(v.email),
+        firstSeen: str(v.first_seen),
+        lastSeen: str(v.last_seen),
+        opens: num(v.opens),
+        sessionsStarted: num(v.sessions_started),
+        sessionsFinished: num(v.sessions_finished),
+        carsBuilt: num(v.cars_built),
+        installed: v.installed === true,
+        welcomed: v.welcomed === true,
+        activeDays: num(v.active_days),
+      } satisfies Visitor;
+    }),
+    visitorsNamed: num(r.visitors_named),
   };
 }
 
@@ -242,4 +282,53 @@ export function peopleCsv(people: Person[]): string {
   const head = ['Email', 'Name', 'Friend code', 'Signed up', 'Last sign-in', 'Last active', 'Email confirmed', 'Friends', 'Devices', 'App opens', 'Sessions started', 'Sessions finished', 'Active days', 'Honey cells', 'Honey this week', 'Cars', 'Likes received', 'Shares status', 'Shares subject', 'Shares hive'];
   const rows = people.map((p) => [p.email, p.name, p.friendCode, p.createdAt, p.lastSignInAt, p.lastActive, p.confirmed, p.friends, p.devices, p.opens, p.sessionsStarted, p.sessionsFinished, p.activeDays, p.cells, p.weekCells, p.cars, p.likesReceived, p.shareStatus, p.shareSubject, p.shareHive]);
   return [head, ...rows].map((r) => r.map(csvCell).join(',')).join('\n');
+}
+
+export type VisitorSort = 'recent' | 'newest' | 'sessions' | 'opens' | 'name';
+export type VisitorFilter = 'all' | 'named' | 'unnamed' | 'signedin' | 'anonymous';
+
+export const VISITOR_SORTS: { id: VisitorSort; label: string }[] = [
+  { id: 'recent', label: 'Last seen' },
+  { id: 'newest', label: 'Newest first' },
+  { id: 'sessions', label: 'Most sessions' },
+  { id: 'opens', label: 'Most opens' },
+  { id: 'name', label: 'Name A to Z' },
+];
+
+export const VISITOR_FILTERS: { id: VisitorFilter; label: string }[] = [
+  { id: 'all', label: 'Everyone' },
+  { id: 'named', label: 'Gave a name' },
+  { id: 'unnamed', label: 'No name' },
+  { id: 'signedin', label: 'Signed in' },
+  { id: 'anonymous', label: 'Not signed in' },
+];
+
+/** Devices matching the search (name, email or device id) and the filter, in the chosen order. */
+export function filterVisitors(visitors: Visitor[], query: string, filter: VisitorFilter, sort: VisitorSort): Visitor[] {
+  const q = query.trim().toLowerCase();
+  const keep: Record<VisitorFilter, (v: Visitor) => boolean> = {
+    all: () => true,
+    named: (v) => !!v.name,
+    unnamed: (v) => !v.name,
+    signedin: (v) => !!v.email,
+    anonymous: (v) => !v.email,
+  };
+  const list = visitors.filter((v) => keep[filter](v) && (!q || (v.name ?? '').toLowerCase().includes(q) || (v.email ?? '').toLowerCase().includes(q) || v.device.toLowerCase().includes(q)));
+  const by: Record<VisitorSort, (a: Visitor, b: Visitor) => number> = {
+    recent: (a, b) => time(b.lastSeen) - time(a.lastSeen),
+    newest: (a, b) => time(b.firstSeen) - time(a.firstSeen),
+    sessions: (a, b) => b.sessionsFinished - a.sessionsFinished || b.sessionsStarted - a.sessionsStarted,
+    opens: (a, b) => b.opens - a.opens,
+    name: (a, b) => (a.name ?? '\uffff').localeCompare(b.name ?? '\uffff'),
+  };
+  return list.sort(by[sort]);
+}
+
+/** A plain-words status for a device. */
+export function visitorStatus(v: Visitor, now: number): { label: string; tone: 'good' | 'warn' | 'quiet' } {
+  if (v.sessionsFinished > 0) return { label: 'Studied', tone: 'good' };
+  if (v.sessionsStarted > 0) return { label: 'Started a session, finished none', tone: 'warn' };
+  if (!v.welcomed) return { label: 'Opened, hasn’t started', tone: 'quiet' };
+  const days = (now - time(v.lastSeen)) / 86_400_000;
+  return { label: days < 3 ? 'Set up, yet to study' : 'Set up, then went quiet', tone: 'warn' };
 }
