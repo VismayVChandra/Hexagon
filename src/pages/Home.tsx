@@ -6,6 +6,7 @@ import { AdminLink, UsageNotice } from '../components/AdminLink';
 import { AccountPrompt, PresencePrompt } from '../components/AccountCard';
 import { SubjectTiles } from '../components/Courses';
 import { NotifyPrompt } from '../components/AlertSettings';
+import { CarOfDayCard } from '../components/CarOfDayCard';
 import { Bee, type BeePose } from '../components/Bee';
 import { HiveMini, MINI_CELLS } from '../components/HiveMini';
 import { FriendAvatar } from '../components/bits';
@@ -93,6 +94,8 @@ export default function Home() {
       </section>
 
       <SubjectTiles today={today} />
+
+      <CarOfDayCard />
 
       {/* One gentle prompt at a time: the first one that applies is shown, the rest wait their turn. */}
       <div className="prompt-slot">

@@ -5393,3 +5393,101 @@ svg.comb-hive {
   font-size: 1.15rem;
   font-weight: 700;
 }
+
+/* ---------- car of the day ---------- */
+.cod-card {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px 12px 12px;
+  color: inherit;
+  text-decoration: none;
+}
+.cod-thumb {
+  width: 92px;
+  flex: none;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  border-radius: 12px;
+}
+.cod-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.cod-text strong {
+  font-size: 1.05rem;
+  line-height: 1.25;
+}
+.cod-text .eyebrow {
+  margin: 0;
+}
+.cod-hero {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: 20px;
+}
+.cod-credit {
+  margin-top: -8px;
+  text-align: center;
+}
+.cod-tagline {
+  font-family: var(--serif);
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.cod-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: -6px;
+}
+.cod-story {
+  font-size: 1.02rem;
+  line-height: 1.65;
+}
+.cod-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.cod-facts li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  line-height: 1.45;
+}
+.cod-hex {
+  flex: none;
+  width: 16px;
+  height: 18px;
+  margin-top: 3px;
+  background: var(--honey);
+  clip-path: url(#hex-round);
+}
+.cod-pill {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--honey) 22%, var(--surface)), var(--surface));
+  border-color: color-mix(in srgb, var(--honey) 55%, var(--line));
+}
+.cod-pill .eyebrow {
+  margin: 0;
+}
+.cod-pill-text {
+  font-family: var(--serif);
+  font-size: 1.15rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.cod-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+.cod-share {
+  align-self: center;
+}

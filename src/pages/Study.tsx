@@ -78,8 +78,13 @@ export default function Study() {
   const allCollected = todo.length === 0;
   // Offer the car you've made the most progress on first, otherwise the cheapest one left.
   const bestIn = (cars: typeof CARS) => [...cars].filter((c) => !collected.has(c.id)).sort((a, b) => (data.builds[b.id] ?? 0) / buildMs(b) - (data.builds[a.id] ?? 0) / buildMs(a) || a.tier - b.tier)[0];
-  const startCarId = initial.scene === 'car' && initial.carId ? initial.carId : bestIn(CARS)?.id;
-  const [carId, setCarId] = useState<string | undefined>(() => startCarId);
+  // Arriving from a car's story (Car of the day): that car is chosen to build, and stays chosen when the subject changes.
+  const [linkedCarId] = useState<string | undefined>(() => {
+    const c = carById(params.get('car') ?? undefined);
+    return c && !collected.has(c.id) ? c.id : undefined;
+  });
+  const startCarId = linkedCarId ?? (initial.scene === 'car' && initial.carId ? initial.carId : bestIn(CARS)?.id);
+  const [carId, setCarId] = useState<string | undefined>(() => linkedCarId ?? startCarId);
   const [tier, setTier] = useState<number>(() => carById(startCarId)?.tier ?? 1);
   const [carView, setCarView] = useState<'tier' | 'az'>('tier');
   const [letter, setLetter] = useState<string>(() => {
@@ -93,7 +98,7 @@ export default function Study() {
     .filter((c): c is NonNullable<typeof c> => !!c);
   const canRace = ownedCars.length >= 2;
   const [raceIds, setRaceIds] = useState<[string, string]>(() => initial.raceCars ?? [ownedCars[0]?.id ?? '', ownedCars[1]?.id ?? '']);
-  const [scene, setScene] = useState<Scene>(() => (initial.scene === 'car' && allCollected ? 'honeycomb' : initial.scene === 'race' && !canRace ? 'honeycomb' : initial.scene));
+  const [scene, setScene] = useState<Scene>(() => (linkedCarId ? 'car' : initial.scene === 'car' && allCollected ? 'honeycomb' : initial.scene === 'race' && !canRace ? 'honeycomb' : initial.scene));
   const [addingSubject, setAddingSubject] = useState(data.subjects.length === 0);
   const [newSubject, setNewSubject] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -120,6 +125,7 @@ export default function Study() {
       long: String(s.config.pomodoro?.longBreakMin ?? data.settings.pomodoro.longBreakMin),
       cycles: String(s.config.pomodoro?.cyclesBeforeLong ?? data.settings.pomodoro.cyclesBeforeLong),
     });
+    if (linkedCarId) return; // the car picked from its story stays picked
     setScene(s.scene === 'car' && allCollected ? 'honeycomb' : s.scene === 'race' && !canRace ? 'honeycomb' : s.scene);
     if (s.scene === 'race' && s.raceCars) setRaceIds(s.raceCars);
     const remembered = s.scene === 'car' ? carById(s.carId) : undefined;
