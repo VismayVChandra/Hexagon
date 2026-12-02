@@ -47,6 +47,7 @@ export default function Reward() {
   if (milestone) rows.push({ icon: 'flag', title: `${summary.streakDays} days in a row`, sub: 'A milestone', badge: '+1' });
   else if (summary.streakExtended) rows.push({ icon: 'flame', title: summary.streakDays > 1 ? `${summary.streakDays}-day streak` : 'Streak started', badge: summary.streakDays > 1 ? '+1' : undefined });
   if (summary.newBestStreak && !milestone) rows.push({ icon: 'check', title: 'Your longest streak yet' });
+  if (summary.freezeEarned) rows.push({ icon: 'flame', title: 'Streak freeze earned', sub: 'It will cover a missed day for you', badge: '+1' });
   if (summary.goalReached) rows.push({ icon: 'check', title: 'Daily goal reached', sub: `${formatDuration(summary.todayMs)} today` });
   if (summary.tasks && summary.tasks.total > 0) rows.push({ icon: 'check', title: summary.tasks.done === summary.tasks.total ? `Plan complete: all ${summary.tasks.total} done` : `Plan: ${summary.tasks.done} of ${summary.tasks.total} done` });
 

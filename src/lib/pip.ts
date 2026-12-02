@@ -22,6 +22,9 @@ export interface PipContext {
   examSoon: { subject: string; days: number } | null;
   signedIn: boolean;
   weekCells: number;
+  /** Streak freezes in stock, and whether one covered yesterday. */
+  freezes: number;
+  savedYesterday: boolean;
   /** Picks between equivalent lines, and changes each time Pip is tapped. */
   variant: number;
 }
@@ -59,7 +62,8 @@ export function pipSay(c: PipContext): PipLine | null {
       if (c.realSessions === 0) return { pose: 'waving', text: pick(['Tap a subject below. Five minutes fills your first honey cell.', 'Your first cell is five minutes away. Tap a subject to start.'], c.variant) };
       if (goalReached) return { pose: 'cheering', text: `Daily goal done${nameBit(c.name)}! Anything more is a bonus.` };
       if (c.examSoon && c.examSoon.days <= 7) return { pose: 'focused', text: examLine(c.examSoon) };
-      if (c.streakDays >= 3 && !c.todayCounted) return { pose: 'streak', text: `Your ${c.streakDays}-day streak is waiting for today. 25 minutes keeps it going.` };
+      if (c.savedYesterday) return { pose: 'streak', text: `A streak freeze covered yesterday${nameBit(c.name)}. Study today to keep your ${c.streakDays}-day streak.` };
+      if (c.streakDays >= 3 && !c.todayCounted) return { pose: 'streak', text: c.freezes > 0 ? `Your ${c.streakDays}-day streak is waiting for today. A freeze has your back, but a short block is better.` : `Your ${c.streakDays}-day streak is waiting for today. 25 minutes keeps it going.` };
       if (minutes > 0) return { pose: 'cheering', text: `${minutes} minute${minutes === 1 ? '' : 's'} so far today. Lovely rhythm${nameBit(c.name)}.` };
       return greeting(hour, c.name, c.variant);
     }

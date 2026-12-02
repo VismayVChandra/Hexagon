@@ -243,6 +243,8 @@ export interface SessionSummary {
   streakExtended: boolean;
   /** The current streak is the longest the student has had. */
   newBestStreak: boolean;
+  /** This session earned a streak freeze (one for every 24 honey cells). */
+  freezeEarned?: boolean;
   weekMs: number;
   weeklyGoalMs: number;
   /** Honey cells this session added to the hive. */

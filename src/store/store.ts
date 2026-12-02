@@ -8,6 +8,7 @@ import { uid } from '../lib/id';
 import { computeView, isAway, extendCountdown, pause, resume, skipBreak, stopAtLastSeen } from '../lib/timer';
 import { dayKey as dayKeyOf, isValidDayKey } from '../lib/time';
 import { currentStreak, longestStreak, todayMs, weekMs } from '../lib/stats';
+import { streakState } from '../lib/streak';
 import { GOLDEN_SESSION_MS, cellsFromMs, goldenDayKeys, rankFor, timedMs } from '../lib/hive';
 import { applyBuild, buildMs, carById } from '../data/cars';
 import { MIN } from '../lib/time';
@@ -401,6 +402,7 @@ export function finishSession(notes: string, focus?: FocusRating, now = Date.now
   const dailyGoalMs = state.data.settings.dailyGoalMin * MIN;
   const prevStreak = currentStreak(before, now);
   const streak = currentStreak(after, now);
+  const freezeEarned = streakState(after, now).freezes > streakState(before, now).freezes;
   const today = todayMs(after, now);
 
   // Rewards: honey cells, bee rank, today's golden cell, and car progress. Only timed sessions earn them.
@@ -423,6 +425,7 @@ export function finishSession(notes: string, focus?: FocusRating, now = Date.now
     streakDays: streak.days,
     streakExtended: !prevStreak.todayDone && streak.todayDone,
     newBestStreak: streak.days >= 2 && streak.days > longestStreak(before),
+    freezeEarned: freezeEarned || undefined,
     weekMs: weekMs(after, now),
     weeklyGoalMs: state.data.settings.weeklyGoalMin * MIN,
     cellsAdded: cellsAfter - cellsBefore,

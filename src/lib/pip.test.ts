@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { pipHiddenOn, pipSay, sessionPip, type PipContext, type SessionMoment } from './pip';
 
 const NOON = new Date('2026-12-02T13:00:00').getTime();
-const base: PipContext = { route: '/', now: NOON, name: 'Ava', todayMs: 0, goalMs: 90 * 60_000, streakDays: 0, todayCounted: false, hasSubjects: true, realSessions: 3, examSoon: null, signedIn: false, weekCells: 0, variant: 0 };
+const base: PipContext = { route: '/', now: NOON, name: 'Ava', todayMs: 0, goalMs: 90 * 60_000, streakDays: 0, todayCounted: false, hasSubjects: true, realSessions: 3, examSoon: null, signedIn: false, weekCells: 0, freezes: 0, savedYesterday: false, variant: 0 };
 const say = (patch: Partial<PipContext>) => pipSay({ ...base, ...patch });
 
 describe('Pip on Home', () => {
@@ -27,6 +27,13 @@ describe('Pip on Home', () => {
   it('reminds of a streak that today hasn’t counted for yet', () => {
     expect(say({ streakDays: 4 })?.text).toContain('4-day streak');
     expect(say({ streakDays: 4, todayCounted: true })?.text).not.toContain('streak');
+  });
+
+  it('mentions a streak freeze: one in stock, or one that just saved the streak', () => {
+    expect(say({ streakDays: 5, freezes: 1 })?.text).toMatch(/freeze has your back/);
+    const saved = say({ streakDays: 5, savedYesterday: true });
+    expect(saved?.text).toMatch(/freeze covered yesterday/);
+    expect(saved?.text).toContain('5-day streak');
   });
 
   it('is sleepy late at night and greets by time of day otherwise', () => {
