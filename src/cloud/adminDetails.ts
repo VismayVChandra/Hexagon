@@ -214,6 +214,7 @@ export const EVENT_LABEL: Record<string, string> = {
   welcome_done: 'Finished the welcome',
   welcome_shown: 'Opened the welcome',
   app_interact: 'Touched or scrolled the app',
+  app_error: 'Hit a crash screen',
 };
 
 export const eventLabel = (name: string) => EVENT_LABEL[name] ?? name;

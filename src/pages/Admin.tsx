@@ -163,6 +163,7 @@ function Overview({ s }: { s: AdminStats }) {
         <Tile label="Installed the app" value={o.installed} hint="Added to home screen" />
         <Tile label="Sessions finished" value={o.sessionsFinished} hint={`${n(o.sessionsStarted)} started`} />
         <Tile label="Cars built" value={o.carsBuilt} />
+        <Tile label="Crash screens" value={o.crashes7d} hint="Last 7 days. Should be 0." />
       </section>
     </>
   );

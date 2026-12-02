@@ -121,6 +121,7 @@ function fakeStats(events: string[]): unknown {
       welcomed: Math.round(visitorsTotal * 0.2) + count('welcome_done'),
       interacted: Math.round(visitorsTotal * 0.6),
       welcome_shown: Math.round(visitorsTotal * 0.3),
+      crashes_7d: 2,
       cars_built: Math.round(visitorsTotal * 0.3) + count('car_built'),
       signed_in_devices: Math.round(accountsTotal * 1.1),
       friend_devices: Math.round(accountsTotal * 0.6),
