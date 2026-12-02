@@ -125,7 +125,7 @@ This is what lets Hexagon send a real notification to a phone where the app is c
 1. **Make the push keys.** In a terminal in the project folder run `npx web-push generate-vapid-keys`. It prints a **Public Key** and a **Private Key**. The public key is safe to share. The private key is a secret: only ever paste it into Supabase, never into the app, a chat or GitHub.
 2. **Give the app the public key.** In Vercel, open the project → **Settings → Environment Variables**, add `VITE_VAPID_PUBLIC_KEY` with the public key (for Production), then **Redeploy**. Until this is set the reminder settings behave as before.
 3. **Re-run `supabase/schema.sql`** in the Supabase SQL editor. It adds the `push_subscriptions` table and two functions.
-4. **Create the sender.** In Supabase open **Edge Functions → Deploy a new function → Via Editor**, name it `send-reminders`, paste the whole of `supabase/functions/send-reminders/index.ts`, and deploy. Open the function's settings and switch **Verify JWT off** (the schedule calls it with a secret instead of a login).
+4. **Create the sender.** In Supabase open **Edge Functions → Deploy a new function → Via Editor** and name it `send-reminders`. It has two files. Paste the whole of `supabase/functions/send-reminders/index.ts` into `index.ts`, then click **Add File**, name it `logic.ts`, and paste in `supabase/functions/send-reminders/logic.ts`. Deploy. Open the function's settings and switch **Verify JWT off** (the schedule calls it with a secret instead of a login). If the test in step 7 fails, open the function's **Logs** tab: the error is written there.
 5. **Add its secrets** (Edge Functions → **Secrets**):
    - `VAPID_PUBLIC_KEY`: the public key from step 1
    - `VAPID_PRIVATE_KEY`: the private key from step 1
