@@ -6782,3 +6782,8 @@ a.card:active,
   font-size: 1.35rem;
   line-height: 1.15;
 }
+
+/* ---------- car search ---------- */
+.car-search input {
+  width: 100%;
+}

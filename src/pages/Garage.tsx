@@ -8,6 +8,8 @@ import { LikesBadge } from '../components/LikesBadge';
 import { Bar } from '../components/bits';
 import { CarArt } from '../components/CarArt';
 import { CarPhoto } from '../components/CarPhoto';
+import { CarSearch, CarSearchCount } from '../components/CarSearch';
+import { isSearching, searchCars } from '../lib/carSearch';
 import { CAR_PHOTOS } from '../data/carPhotos';
 import { CAR_MODELS } from '../data/carModels';
 
@@ -23,6 +25,9 @@ export default function Garage() {
     return started?.tier ?? TIERS.find((t) => carsInTier(t.n).some((c) => !owned.has(c.id)))?.n ?? 1;
   });
   const [letter, setLetter] = useState<string>(LETTERS[0] ?? 'A');
+  const [query, setQuery] = useState('');
+  const searching = isSearching(query);
+  const found = searchCars(query);
 
   const grid = (cars: Car[], showTime: boolean) => (
     <ul className="garage-grid">
@@ -85,6 +90,10 @@ export default function Garage() {
         </section>
       )}
 
+      <CarSearch id="garage-search" value={query} onChange={setQuery} />
+      {searching && <CarSearchCount n={found.length} query={query} />}
+
+      {!searching && (
       <div role="radiogroup" aria-label="How to list cars" className="segmented segmented-sm">
         <button type="button" role="radio" aria-checked={view === 'tier'} className={`segment${view === 'tier' ? ' is-on' : ''}`} onClick={() => setView('tier')}>
           By tier
@@ -93,8 +102,9 @@ export default function Garage() {
           A to Z
         </button>
       </div>
+      )}
 
-      {view === 'tier' ? (
+      {!searching && (view === 'tier' ? (
         <div role="radiogroup" aria-label="Tier" className="gr-chips">
           {TIERS.map((t) => {
             const have = carsInTier(t.n).filter((c) => owned.has(c.id)).length;
@@ -123,10 +133,10 @@ export default function Garage() {
             );
           })}
         </div>
-      )}
+      ))}
 
-      {view === 'tier' && <p className="muted small gr-blurb">{TIERS[tier - 1].blurb}</p>}
-      {grid(cars, view === 'az')}
+      {!searching && view === 'tier' && <p className="muted small gr-blurb">{TIERS[tier - 1].blurb}</p>}
+      {searching ? grid(found, true) : grid(cars, view === 'az')}
 
       <Link to="/study" className="btn btn-primary">
         Start a build
