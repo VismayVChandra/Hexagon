@@ -230,4 +230,298 @@ export const CAR_STORIES: Record<string, CarStory> = {
     facts: ['Mate Rimac started with a home-built electric BMW', 'Four electric motors, about 1,914 hp', '“Nevera” means a sudden storm in Croatian'],
     pill: 'Rimac started with a home-built electric car and grew from there. You don’t need a perfect setup: a desk and a timer are enough to start.',
   },
+  'maruti-wagon-r': {
+    tag: 'The tall boy of Indian roads',
+    story:
+      'The Wagon R is a tall, boxy hatchback that stands out for how much space it packs into a small footprint. The first Suzuki Wagon R appeared in Japan in 1993, and Maruti brought it to India in 1999. Its upright shape gives generous headroom and an easy seating position, which is why it became a favourite with families and fleets alike.',
+    facts: ['The first Wagon R appeared in Japan in 1993', 'Launched in India in 1999', 'A tall body gives lots of headroom in a small footprint'],
+    pill: 'The Wagon R gets more room by building upwards, not outwards. Get more from your next hour the same way: go deeper into one topic instead of skimming five.',
+  },
+  'hyundai-creta': {
+    tag: 'The compact SUV that took over',
+    story:
+      'Hyundai launched the Creta in India in 2015, and it quickly became one of the best-selling compact SUVs in the country. It arrived at the right moment: Indian buyers wanted something taller and bolder than a hatchback, but not a huge car. A second generation followed in 2020, and the Creta name is now used in many other countries too.',
+    facts: ['Launched in India in 2015', 'The second generation arrived in 2020', 'Sold in many countries under the Creta name'],
+    pill: 'The Creta won buyers by being the right size at the right time. Match your study to the time you really have: a focused 25 minutes today beats a plan for three hours you won’t get.',
+  },
+  'kia-seltos': {
+    tag: 'Kia’s first car in India',
+    story:
+      'Kia entered India in 2019 with the Seltos, built at its plant in Anantapur, Andhra Pradesh. It was a first impression for a new brand in a crowded market, and it worked: the Seltos sold strongly from the start. Kia built its Indian reputation on one very good car before launching any others.',
+    facts: ['Launched in India in 2019', 'Built at Kia’s plant in Anantapur, Andhra Pradesh', 'The first Kia model sold in India'],
+    pill: 'Kia built its name in India with one very good car. Do the same with one subject: make it your strongest before you spread to the next.',
+  },
+  'renault-kwid': {
+    tag: 'Designed with India in mind',
+    story:
+      'The Kwid launched in India in 2015 with the look of a small SUV at the price of a hatchback. Renault developed it largely in India, at its engineering and design centres in India, and then sold it in other countries too. Its high ground clearance suits rough roads, and its tall stance gives it a bolder presence than most cars in its class.',
+    facts: ['Launched in India in 2015', 'Largely developed at Renault’s centres in India', 'High ground clearance for rough roads'],
+    pill: 'Renault designed the Kwid for the roads it would actually drive on. Plan for the exam you will actually face: do one past paper today.',
+  },
+  'suzuki-jimny': {
+    tag: 'A tiny 4x4 with a huge reputation',
+    story:
+      'The first Suzuki Jimny appeared in Japan in 1970 and has stayed true to one idea ever since: a small, light off-roader with a ladder frame and proper four-wheel drive. Its short length and low weight let it go places much bigger SUVs can’t. The fourth generation arrived in 2018, and a five-door version was launched in India in 2023.',
+    facts: ['The first Jimny appeared in 1970', 'A ladder frame with four-wheel drive and a low range', 'The fourth generation launched in 2018'],
+    pill: 'The Jimny can go where bigger SUVs can’t because it carries less weight. Carry less into your study: one subject, one goal, one hour.',
+  },
+  'honda-civic': {
+    tag: 'The small car that made Honda big in America',
+    story:
+      'Honda launched the Civic in 1972, and when the 1973 oil crisis made fuel economy matter, it was ready: small, efficient and well built. In the mid-1970s its CVCC engine met strict US emissions rules without a catalytic converter, which surprised the whole industry. Over the decades the Civic grew into one of the world’s best-known compact cars.',
+    facts: ['Launched in 1972', 'The CVCC engine met US emissions rules without a catalytic converter', 'Honda built it small and efficient just before fuel prices jumped'],
+    pill: 'Honda was ready when the oil crisis hit because it had already built an efficient car. Be ready for your exam by studying a little before the pressure starts.',
+  },
+  'toyota-corolla': {
+    tag: 'The best-selling name in car history',
+    story:
+      'The Corolla debuted in 1966 as a simple, affordable, reliable family car. It kept those three promises through twelve generations and became the best-selling car nameplate in history: Toyota sold its 50-millionth Corolla in July 2021. It shows that being dependable, again and again, can matter more than being exciting.',
+    facts: ['Launched in 1966', 'Toyota sold its 50-millionth Corolla in 2021', 'Twelve generations so far'],
+    pill: 'The Corolla sold more than any other car by being dependable year after year. Be dependable too: the same two focused hours, at the same time, every day.',
+  },
+  'tesla-model-3': {
+    tag: 'The electric car for everyone',
+    story:
+      'Tesla began delivering the Model 3 in 2017 as its first car aimed at ordinary buyers rather than the wealthy. It was cheaper than the Model S and had a minimalist interior built around one large touchscreen. Production at first was famously difficult, but the Model 3 went on to become one of the world’s best-selling electric cars.',
+    facts: ['First deliveries in 2017', 'One central touchscreen replaces most of the buttons', 'One of the world’s best-selling electric cars'],
+    pill: 'Tesla’s first Model 3 production was a mess, and they kept fixing it until it worked. If your first week of studying is messy, fix it and keep going.',
+  },
+  'audi-a3': {
+    tag: 'Premium in a small package',
+    story:
+      'Audi launched the A3 in 1996 as a premium compact hatchback, built on a platform shared with the Volkswagen Golf. The idea was to give small-car buyers a better interior and a more refined feel. Later versions added a sedan, a cabriolet and a plug-in hybrid, and the A3 helped define the premium compact class.',
+    facts: ['Launched in 1996', 'Shares its platform family with the VW Golf', 'Later versions added a sedan, a cabriolet and a plug-in hybrid'],
+    pill: 'The A3 shares its bones with the Golf but earns more through quality of finish. Same time, better finish: spend five minutes at the end of each session tidying your notes.',
+  },
+  'mercedes-a-class': {
+    tag: 'The car that failed the moose test',
+    story:
+      'On 21 October 1997, Swedish magazine Teknikens Värld tipped over a brand-new Mercedes A-Class in a sharp swerve known as the elk or moose test. It was a very public embarrassment. Mercedes responded: it fitted new tyres and made electronic stability control standard from February 1998, then retested the car in front of journalists, and it passed. The episode helped bring stability control to ordinary cars.',
+    facts: ['Launched in 1997', 'The elk test rollover was on 21 October 1997', 'Stability control became standard on it from February 1998'],
+    pill: 'Mercedes turned a very public failure into a fix that made the car safer. Treat a bad mock-test result the same way: find the exact question you missed and redo it.',
+  },
+  'skoda-octavia': {
+    tag: 'From bicycles to bestseller',
+    story:
+      'Škoda began in 1895 as Laurin & Klement, a Czech company making bicycles, and later cars. The Octavia name first appeared in 1959, and the modern Octavia launched in 1996 after Volkswagen took over the company. Practical, roomy and good value, it grew into one of the best-selling cars in Central Europe.',
+    facts: ['Škoda started in 1895 as Laurin & Klement, a bicycle maker', 'The first Octavia dates from 1959', 'The modern Octavia launched in 1996'],
+    pill: 'Škoda started with bicycles and ended up building cars. Start with the easy exercises today and work up to the hard ones.',
+  },
+  'bmw-3-series': {
+    tag: 'The Ultimate Driving Machine',
+    story:
+      'The 3 Series arrived in 1975 and set the standard for the sporty small sedan: rear-wheel drive, a weight split close to 50:50 and precise steering. BMW’s famous slogan, “The Ultimate Driving Machine”, was built largely on this car. For decades, other brands’ sporty sedans have been compared with it.',
+    facts: ['Launched in 1975', 'Rear-wheel drive with a weight split close to 50:50', 'Now in its seventh generation'],
+    pill: 'The 3 Series is balanced: its weight is shared almost equally front to back. Balance your subjects too: give each one a block this week, not just your favourite.',
+  },
+  'bmw-x5': {
+    tag: 'The luxury SUV that drove like a car',
+    story:
+      'BMW launched the X5 in 2000 and called it a Sports Activity Vehicle, not an SUV, because it was built to handle like a BMW car while staying tall and spacious. It is made at BMW’s plant in Spartanburg, South Carolina, in the United States. The X5 helped make the luxury SUV a standard type of car.',
+    facts: ['Launched in 2000', 'BMW calls it a “Sports Activity Vehicle”', 'Built in Spartanburg, South Carolina'],
+    pill: 'BMW built the X5 to be two things at once: roomy and sharp. You can be both too: take real breaks and still do focused blocks.',
+  },
+  'bmw-m4': {
+    tag: 'Made by BMW’s motorsport division',
+    story:
+      'BMW’s M division began in 1972 as BMW Motorsport GmbH, a small team making racing cars. It later turned to road cars, and the M4, which took that name in 2014, is its sporty coupe. The M4 uses a turbocharged six-cylinder engine and is a favourite on both the road and the track.',
+    facts: ['BMW M began in 1972', 'The M4 name arrived in 2014', 'Powered by a turbocharged six-cylinder engine'],
+    pill: 'BMW M started as a small racing team and grew into a famous brand. Small, serious practice grows into big skills: ten minutes of past-paper questions a day adds up.',
+  },
+  'audi-r8': {
+    tag: 'Iron Man’s car',
+    story:
+      'The R8, launched in 2006, was Audi’s first mid-engine road supercar, and it borrowed its name from the R8 race car that won Le Mans again and again. Its V10 version shares an engine family with the Lamborghini Gallardo. It also became a film star when Tony Stark drove one in the first Iron Man film in 2008.',
+    facts: ['Launched in 2006', 'Named after Audi’s Le Mans-winning R8 race car', 'Tony Stark drives one in Iron Man (2008)'],
+    pill: 'The road R8 borrowed its name from a car that won Le Mans again and again. Borrow from your own best session: repeat what worked last time.',
+  },
+  'audi-q7': {
+    tag: 'Audi’s first SUV',
+    story:
+      'The Q7 arrived in 2005 as Audi’s first SUV and a rival to the BMW X5. It could seat seven and used Audi’s quattro all-wheel drive. The Q in its name stands for quattro, and the car began Audi’s long line of Q-series SUVs.',
+    facts: ['Launched in 2005', 'Audi’s first SUV', 'Seats up to seven'],
+    pill: 'The Q7 was Audi’s first try at a new kind of car, and it opened a whole range. Try a new method today, like explaining the topic out loud, and see if it opens up your revision.',
+  },
+  'mercedes-c-class': {
+    tag: 'The Baby Benz grows up',
+    story:
+      'The C-Class replaced the Mercedes 190, nicknamed the Baby Benz, in 1993 and became one of the brand’s best-selling models. It offered Mercedes comfort and safety in a smaller, more affordable sedan. For many buyers it was their first Mercedes, which is why it has been called the way into the three-pointed star.',
+    facts: ['Launched in 1993', 'Replaced the 190, nicknamed the Baby Benz', 'One of Mercedes’s best-selling models'],
+    pill: 'The C-Class is the way into a big brand. Your first 25 minutes is the way into a big topic: just begin.',
+  },
+  'porsche-macan': {
+    tag: 'A tiger dressed as a sports car',
+    story:
+      'Porsche introduced the Macan in 2014, a compact SUV with the handling of a sports car. “Macan” comes from the Indonesian word for tiger. It was a gamble for a company famous for the 911, but the Macan became one of Porsche’s best-selling models and helped pay for its sports cars.',
+    facts: ['Launched in 2014', '“Macan” means tiger in Indonesian', 'One of Porsche’s best-selling models'],
+    pill: 'Porsche took a risk on an SUV and it ended up paying for the sports cars it loves. Do the less exciting subject first today, and it will pay for the fun one.',
+  },
+  'jaguar-f-type': {
+    tag: 'The E-Type’s successor',
+    story:
+      'The F-Type arrived in 2013 as the spiritual successor to the Jaguar E-Type of 1961, a car often called one of the most beautiful ever made. It is a two-seat sports car with a loud, distinctive exhaust note. Its design echoes the E-Type, with the long bonnet and short tail.',
+    facts: ['Launched in 2013', 'The successor in spirit to the 1961 E-Type', 'Known for its loud exhaust note'],
+    pill: 'The F-Type carried a 50-year-old idea into a new car. Revisit old notes today: what you learnt last term is your own E-Type.',
+  },
+  'dodge-challenger': {
+    tag: 'Old-school muscle, brought up to date',
+    story:
+      'The Dodge Challenger first appeared in 1970 and returned in 2008 with styling taken straight from the original. Its most extreme versions were the 2018 SRT Demon, with 808 hp on pump fuel and 840 hp on race fuel, and the 2023 Demon 170, which made 1,025 hp on E85 and was the last of the line. The Challenger bowed out after 15 years back on the market.',
+    facts: ['The first Challenger was in 1970, revived in 2008', 'The 2018 Demon made 808 hp on pump fuel and 840 on race fuel', 'The final Demon 170 (2023) made 1,025 hp on E85'],
+    pill: 'The Challenger came back after decades by being itself, only more so. Come back to a topic you dropped and give it a second go.',
+  },
+  'datsun-240z': {
+    tag: 'The sports car for ordinary people',
+    story:
+      'Nissan sold it as the Datsun 240Z in many markets and as the Fairlady Z in Japan from 1969. It was fast, good-looking and cheap at a time when sports cars were expensive and often unreliable. It started the Z family, which Nissan still builds today.',
+    facts: ['Launched in 1969, as the Fairlady Z in Japan', 'A 2.4-litre straight-six engine', 'The Z family is still made today'],
+    pill: 'The 240Z made a fun car affordable. Make studying easier to start: put your book out tonight so tomorrow you can begin in one move.',
+  },
+  'lancia-delta-integrale': {
+    tag: 'Six world titles in a row',
+    story:
+      'The Lancia Delta Integrale won the World Rally Championship for manufacturers six years in a row, from 1987 to 1992, which is still a record. It was a small family hatchback turned into a rally monster with turbo power and all-wheel drive. Road versions let ordinary drivers have something close to the rally car.',
+    facts: ['Six manufacturers’ titles in a row, 1987 to 1992', 'Turbocharged with all-wheel drive', 'Started life as a small family hatchback'],
+    pill: 'The Integrale won six titles in a row, one season at a time. Don’t plan the whole exam period: win today’s session.',
+  },
+  'subaru-wrx-sti': {
+    tag: 'Rally blue and gold',
+    story:
+      'Subaru’s Impreza WRX STI came out of rallying. Colin McRae won the 1995 World Rally Championship drivers’ title in a Subaru Impreza, and the blue-and-gold road cars brought that feeling to ordinary drivers. Its horizontally opposed “boxer” engine sits low in the car and gives it a low centre of gravity.',
+    facts: ['Colin McRae won the 1995 WRC title in an Impreza', 'A horizontally opposed “boxer” engine', 'All-wheel drive'],
+    pill: 'The boxer engine sits low, so the car stays stable. A steady routine keeps you stable too: same wake-up time, same first task.',
+  },
+  'mitsubishi-lancer-evolution': {
+    tag: 'Four titles for Tommi',
+    story:
+      'Tommi Mäkinen won four World Rally Championship drivers’ titles in a row, from 1996 to 1999, in a Mitsubishi Lancer Evolution. The Evo was a family sedan reworked with turbocharged power, all-wheel drive and clever differentials. Mitsubishi built ten generations before it ended in 2016.',
+    facts: ['Mäkinen won the WRC drivers’ title four times in a row, 1996 to 1999', 'Ten generations, Evolution I to X', 'Production ended in 2016'],
+    pill: 'Mäkinen won four titles in a row by being consistent, not by peaking once. A steady hour every day beats one big weekend.',
+  },
+  'volvo-xc90': {
+    tag: 'The company that gave away the seat belt',
+    story:
+      'Volvo launched the XC90 in 2002, a big family SUV built around its reputation for safety. That reputation has a famous origin: in 1959 Volvo engineer Nils Bohlin invented the three-point seat belt, and Volvo opened the patent so that any carmaker could use it. It has been credited with saving at least a million lives.',
+    facts: ['The XC90 launched in 2002', 'Nils Bohlin invented the three-point seat belt for Volvo', 'Volvo opened the patent to all carmakers'],
+    pill: 'Volvo gave the seat belt away because safety mattered more than profit. Share your notes with a friend today: explaining something is the quickest way to learn it.',
+  },
+  'tesla-model-y': {
+    tag: 'The world’s best-selling car',
+    story:
+      'The Model Y, an electric crossover related to the Model 3, began deliveries in 2020. In 2023 it became the best-selling car of any kind in the world, the first electric car ever to do so, according to industry data. Tesla uses very large single castings for parts of its body, which replace many small parts and make the car simpler to build.',
+    facts: ['Deliveries began in 2020', 'The world’s best-selling car in 2023, the first EV to be so', 'Large cast parts replace many small ones'],
+    pill: 'Tesla simplified the Model Y by replacing many small parts with a few big ones. Simplify your notes: turn a page of small points into one clear diagram.',
+  },
+  'ferrari-488': {
+    tag: 'The turbo returns',
+    story:
+      'The 488 GTB, launched in 2015, was Ferrari’s first mid-engine V8 with turbochargers since the legendary F40. Turbos let the 3.9-litre engine make 670 PS, with more power and better efficiency than the naturally aspirated engine it replaced. The name 488 comes from the size of each cylinder, about 488 cc.',
+    facts: ['Launched in 2015', 'The first turbocharged mid-engine Ferrari V8 since the F40', 'The name comes from 488 cc per cylinder'],
+    pill: 'Ferrari added turbos to get more from the same size of engine. Add a technique, like recalling without peeking, to get more from the same hour.',
+  },
+  'lamborghini-huracan': {
+    tag: 'A bull with a V10',
+    story:
+      'The Huracán replaced the Gallardo in 2014. Its name comes from a Spanish fighting bull of 1879 that was known for its courage. A 5.2-litre V10 sits behind the seats and drives all four wheels. Lamborghini names most of its cars after bulls, and its badge is a charging one.',
+    facts: ['Launched in 2014', 'Named after a fighting bull from 1879', 'A 5.2-litre V10 with all-wheel drive'],
+    pill: 'The Huracán’s bull was famous for courage. Start the hard chapter now: courage only has to last the first five minutes.',
+  },
+  'lamborghini-urus': {
+    tag: 'A super SUV',
+    story:
+      'The Urus, launched in 2018, put Lamborghini’s sports-car attitude into an SUV. Its name comes from the urus, or aurochs, the extinct wild ox that is the ancestor of domestic cattle. Lamborghini had built a rugged SUV before, the LM002 of the 1980s, but the Urus brought the idea to a far bigger audience and became its best-selling model.',
+    facts: ['Launched in 2018', 'Named after the urus, the extinct ancestor of domestic cattle', 'Its predecessor in spirit was the LM002 of the 1980s'],
+    pill: 'Lamborghini went back to an idea from the 1980s and made it work this time. Retry a method you gave up on, with what you know now.',
+  },
+  'rolls-royce-phantom': {
+    tag: 'Two men who met in Manchester',
+    story:
+      'On 4 May 1904, Charles Rolls, a car dealer, was introduced to Henry Royce, an engineer, at a hotel in Manchester. Royce built the cars and Rolls sold them, and the company became Rolls-Royce Limited in 1906. The Phantom name, first used in 1925, has stood for the company’s top car ever since, and the Spirit of Ecstasy figure on the bonnet dates from 1911.',
+    facts: ['Rolls and Royce met in 1904; the company was formed in 1906', 'The Phantom name dates from 1925', 'The Spirit of Ecstasy figure dates from 1911'],
+    pill: 'Rolls and Royce were stronger together: one built, one sold. Find a study partner and quiz each other for 20 minutes.',
+  },
+  'corvette-c8': {
+    tag: 'The Corvette finally goes mid-engine',
+    story:
+      'Chevrolet has built the Corvette since 1953, but for decades its engine always sat at the front. Engineer Zora Arkus-Duntov championed a mid-engine Corvette, but he never saw one reach production. It finally arrived with the C8 in 2020, and its balance and grip jumped dramatically.',
+    facts: ['The Corvette launched in 1953', 'The C8, in 2020, is the first mid-engine production Corvette', 'Zora Arkus-Duntov pushed for a mid-engine Corvette for years'],
+    pill: 'It took Chevrolet decades to make the change an engineer wanted. If a better way of studying occurs to you, try it this week instead of waiting.',
+  },
+  'aston-martin-vantage': {
+    tag: 'Where Aston got its name',
+    story:
+      'Aston Martin took its name from Lionel Martin, whose cars raced at the Aston Hill climb near Aston Clinton, England, in the early 1900s. The Vantage name has marked its sportiest models for decades. James Bond’s Aston Martin DB5 first appeared on screen in Goldfinger in 1964, which made the brand famous around the world.',
+    facts: ['Named partly after the Aston Hill climb', 'Vantage marks the sportiest Astons', 'James Bond’s DB5 first appeared in Goldfinger, 1964'],
+    pill: 'Lionel Martin took the name of the hill he loved to race on. Name your hardest topic out loud today, then take it on.',
+  },
+  'pagani-huayra': {
+    tag: 'The god of the wind',
+    story:
+      'Horacio Pagani, born in Argentina, builds supercars in Italy. His Huayra, shown in 2011, is named after Huayra-tata, a wind god of the Andes. It has a twin-turbo V12 built for it by Mercedes-AMG, and its aerodynamics adjust as it drives. Pagani often says he wants his cars to be both art and science.',
+    facts: ['Revealed in 2011', 'Named after the Andean wind god Huayra-tata', 'A twin-turbo Mercedes-AMG V12'],
+    pill: 'Pagani treats his cars as both art and science. Study the same way: understand the principle first, then practise problems.',
+  },
+  'porsche-918': {
+    tag: 'Under seven minutes',
+    story:
+      'On 4 September 2013, the Porsche 918 Spyder lapped the Nürburgring Nordschleife in 6 minutes 57 seconds, the first road car to go under seven minutes. It is a plug-in hybrid with a V8 and two electric motors. Porsche limited production to 918 cars, matching its name.',
+    facts: ['Lapped the Nürburgring in 6:57 in 2013', 'A plug-in hybrid: a V8 plus two electric motors', 'Production was limited to 918 cars'],
+    pill: 'Seven minutes sounded impossible until Porsche beat it. Pick a target that feels impossible, like finishing a past paper in time, and try it once.',
+  },
+  'aston-martin-valkyrie': {
+    tag: 'Designed by an F1 genius',
+    story:
+      'The Valkyrie was designed with Adrian Newey, the Formula 1 engineer behind many championship-winning cars. It presses itself onto the road using tunnels under the car rather than huge wings. A 6.5-litre naturally aspirated V12 by Cosworth revs to around 11,000 rpm. It is a road car built with a race car’s thinking.',
+    facts: ['Co-designed with F1 engineer Adrian Newey', 'A 6.5-litre naturally aspirated Cosworth V12', 'Uses tunnels under the car to press itself down'],
+    pill: 'Newey solved speed with aerodynamics, not just more power. Don’t just study longer; fix what slows you down, like phone notifications.',
+  },
+  'gordon-murray-t-50': {
+    tag: 'The fan car',
+    story:
+      'Gordon Murray designed the McLaren F1 of 1992, long regarded as one of the greatest cars ever made. His T.50 is a successor in spirit: lightweight, with the driver sitting in the middle and a large fan at the back that boosts the grip. Its Cosworth V12 revs to 12,100 rpm, a record for a production car. Only 100 are being built.',
+    facts: ['Designed by Gordon Murray, creator of the McLaren F1', 'The driver sits in the middle, with a passenger on each side', 'Its V12 revs to 12,100 rpm'],
+    pill: 'Murray put the driver in the middle so everything else could be right. Put your hardest task in the middle of your best-energy time.',
+  },
+  'w-motors-lykan-hypersport': {
+    tag: 'The car that jumped between skyscrapers',
+    story:
+      'In the 2015 film Furious 7, a Lykan HyperSport crashes through one skyscraper in Abu Dhabi and into another, a scene that made the car famous. It was built by W Motors, a company founded by Lebanese engineers and based in Dubai. Only seven road cars were planned, at about 3.4 million dollars each. The stunts used replica cars.',
+    facts: ['Appears in Furious 7 (2015)', 'Only seven road cars were planned', 'About $3.4 million each'],
+    pill: 'That jump looked impossible but was planned scene by scene. Plan your next hour step by step and the hard part looks easier.',
+  },
+  'smart-fortwo': {
+    tag: 'Swatch meets Mercedes',
+    story:
+      'The name Smart stands for Swatch Mercedes ART, because the idea began with Swatch watch founder Nicolas Hayek and was built with Mercedes-Benz. The ForTwo is only about 2.5 metres long and seats two, so it can squeeze into parking spots other cars pass by. It was made for crowded cities.',
+    facts: ['Smart stands for Swatch Mercedes ART', 'About 2.5 metres long', 'Seats two'],
+    pill: 'Smart is small on purpose: it’s made for crowded cities. Make your study small for a crowded week: one subject, 25 minutes.',
+  },
+  'wuling-hongguang-mini-ev': {
+    tag: 'The tiny EV that topped China’s sales',
+    story:
+      'Wuling’s Hongguang Mini EV launched in China in July 2020 at a starting price of around 28,800 yuan, about 4,000 dollars. It is only about 2.9 metres long, but it became the best-selling electric car in China. It proved that many people wanted a small, cheap electric car for short city trips.',
+    facts: ['Launched in China in 2020', 'Started at around 28,800 yuan', 'Passed a million sales by early 2023'],
+    pill: 'The Mini EV won because it did one small job really well. Pick one small job today and do it really well: finish one topic’s questions.',
+  },
+  'yugo-45': {
+    tag: 'The cheapest new car in America',
+    story:
+      'Yugoslavia’s Zastava built the Yugo, and in 1985 it went on sale in the United States for $3,990, making it the cheapest new car there. Thousands of people queued to buy one. It was far from perfect and became a punchline, but it gave many families their first new car.',
+    facts: ['Built by Zastava in Yugoslavia', 'Sold in the US from 1985 for $3,990', 'The cheapest new car in America at the time'],
+    pill: 'The Yugo wasn’t perfect, but it got people moving at a price they could afford. A short, imperfect session beats none: start now.',
+  },
+  'lotus-emira': {
+    tag: 'The last petrol Lotus',
+    story:
+      'The Emira, revealed in 2021, is the last Lotus with a petrol engine, as the company moves to electric cars. Lotus’s founder, Colin Chapman, is often credited with the rule “simplify, then add lightness”. The Emira keeps that spirit: light, nimble and tuned for handling rather than raw power.',
+    facts: ['Revealed in 2021', 'Lotus’s last petrol-only car', 'Colin Chapman’s rule: “simplify, then add lightness”'],
+    pill: 'Chapman’s rule was to simplify, then add lightness. Do the same to tonight’s plan: cut it to the three most important topics, then start.',
+  },
+  'ineos-grenadier': {
+    tag: 'Born in a pub',
+    story:
+      'When the old Land Rover Defender ended production in 2016, British billionaire Jim Ratcliffe decided to build a successor himself. The idea was worked out in a London pub called The Grenadier, which gave the car its name. The Grenadier is a boxy 4x4 built on a ladder frame, with BMW six-cylinder engines.',
+    facts: ['Planned in The Grenadier pub in London', 'Built with BMW six-cylinder engines', 'Meant as a successor in spirit to the original Defender'],
+    pill: 'Ratcliffe saw a gap and built the car himself. If your syllabus has a gap, like a topic nobody explained, fill it yourself with one good source today.',
+  },
 };
