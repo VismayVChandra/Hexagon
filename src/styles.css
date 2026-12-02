@@ -5894,3 +5894,12 @@ svg.comb-hive {
 .pp-top li strong {
   float: right;
 }
+
+.gf-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.gf-card > p {
+  margin: 0;
+}
