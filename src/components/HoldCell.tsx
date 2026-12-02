@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { holdProgress } from '../lib/holdFill';
 import { haptic } from '../hooks/hooks';
+import { Burst } from './Burst';
 
 const HEX = '50,3 92,27 92,73 50,97 8,73 8,27';
 
@@ -67,6 +68,7 @@ export function HoldCell({ onDone, haptics = true }: { onDone: () => void; hapti
         <polygon points={HEX} className="hold-cell-fill" style={{ clipPath: `inset(${(1 - p) * 100}% 0 0 0)` }} />
         <polygon points={HEX} className="hold-cell-edge" />
       </svg>
+      {done && <Burst count={22} />}
       <span className="hold-cell-label" aria-hidden="true">
         {done ? '+1 cell' : p > 0.05 ? 'Keep holding…' : 'Hold me'}
       </span>
