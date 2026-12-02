@@ -3,7 +3,8 @@ import { cloudConfigured } from './config';
 /**
  * Anonymous usage counts, so the app's owner can see how Hexagon is really used (visits, sessions started, and so on).
  *
- *  - Only a fixed list of event names is ever sent. Never a name, subject, topic, note or anything typed by the student.
+ *  - Only a fixed list of event names is ever sent, never a subject, topic or note. The one thing typed that is sent is the first name from
+ *    the welcome (setName), kept against the device id so the owner can tell visitors apart. It is described on the privacy page.
  *  - Each device has a random id (kept in this browser only), so the same phone is counted once rather than many times.
  *  - If the student is signed in, the server can also link events to their account. Otherwise they stay anonymous.
  *  - It can be switched off in Settings, which also asks the server to delete this device's events.
@@ -17,6 +18,8 @@ export const ANALYTICS_EVENTS: readonly AnalyticsEvent[] = ['app_open', 'session
 export interface EventSink {
   logEvent(deviceId: string, name: AnalyticsEvent): Promise<void>;
   forgetDevice(deviceId: string): Promise<void>;
+  /** Attach the first name typed in the welcome to this device, so the owner can tell visitors apart. */
+  setVisitorName?(deviceId: string, name: string): Promise<void>;
 }
 
 interface KeyValue {
@@ -39,6 +42,7 @@ export interface TrackerOptions {
 const DEVICE_KEY = 'hexagon.device';
 const QUEUE_KEY = 'hexagon.events';
 const FORGET_KEY = 'hexagon.forget';
+const NAME_KEY = 'hexagon.visitorname';
 
 export function createTracker(opts: TrackerOptions) {
   const { storage, uuid } = opts;
@@ -87,6 +91,22 @@ export function createTracker(opts: TrackerOptions) {
     }
   }
 
+  function readName(): string {
+    try {
+      return storage?.getItem(NAME_KEY) ?? '';
+    } catch {
+      return '';
+    }
+  }
+  function writeName(name: string) {
+    try {
+      if (name) storage?.setItem(NAME_KEY, name);
+      else storage?.removeItem(NAME_KEY);
+    } catch {
+      /* optional */
+    }
+  }
+
   function deviceId(): string {
     try {
       const saved = storage?.getItem(DEVICE_KEY);
@@ -120,6 +140,10 @@ export function createTracker(opts: TrackerOptions) {
           await sink.logEvent(deviceId(), queue[0]);
           queue = queue.slice(1);
           writeQueue();
+        } else if (readName() && opts.isEnabled() && sink.setVisitorName) {
+          // After the events, so the device is already known to the server when its name arrives.
+          await sink.setVisitorName(deviceId(), readName());
+          writeName('');
         } else {
           break;
         }
@@ -139,6 +163,13 @@ export function createTracker(opts: TrackerOptions) {
       writeQueue();
       void flush();
     },
+    /** Remember the first name typed in the welcome; it is sent with the next events (if usage counts are on). */
+    setName(name: string): void {
+      const clean = name.trim().slice(0, 30);
+      if (!clean || !opts.isEnabled()) return;
+      writeName(clean);
+      void flush();
+    },
     /** Connect the server. Anything waiting is sent now. */
     attach(next: EventSink | null): void {
       sink = next;
@@ -149,6 +180,7 @@ export function createTracker(opts: TrackerOptions) {
     optOut(): void {
       queue = [];
       writeQueue();
+      writeName('');
       const id = (() => {
         try {
           return storage?.getItem(DEVICE_KEY) ?? memoryId;

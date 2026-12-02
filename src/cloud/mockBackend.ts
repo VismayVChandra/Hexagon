@@ -213,6 +213,28 @@ function fakeDetails(): unknown {
     cars,
     friend_counts: { '0': 8, '1': 4, '2': 5, '3': 3, '4': 2, '5+': 1 },
     pending_requests: 2,
+    visitors_named: 14,
+    visitors: Array.from({ length: 30 }, (_, i) => {
+      const keen = rnd();
+      const opens = Math.max(1, Math.round(keen * 25));
+      const started = Math.round(keen * 10 * rnd());
+      const p = people[i % people.length];
+      const signedIn = i % 4 === 0;
+      return {
+        device: Math.floor(rnd() * 0xffffffff).toString(16).padStart(8, '0'),
+        name: i % 3 === 2 ? null : names[(i * 7) % names.length],
+        email: signedIn ? p.email : null,
+        first_seen: iso((1 + Math.floor(rnd() * 20)) * 86_400_000),
+        last_seen: iso(rnd() * 8 * 86_400_000),
+        opens,
+        sessions_started: started,
+        sessions_finished: Math.round(started * 0.7),
+        cars_built: Math.floor(started / 4),
+        installed: rnd() > 0.7,
+        welcomed: rnd() > 0.35,
+        active_days: Math.min(opens, 1 + Math.floor(keen * 9)),
+      };
+    }),
   };
 }
 
@@ -459,6 +481,9 @@ export function createMockBackend(): CloudBackend {
     async logEvent(_deviceId, name) {
       void _deviceId;
       localStorage.setItem(EVENTS_KEY, JSON.stringify([...localEvents(), name].slice(-500)));
+    },
+    async setVisitorName() {
+      // Nothing to keep in the development stand-in.
     },
     async forgetDevice() {
       localStorage.removeItem(EVENTS_KEY);

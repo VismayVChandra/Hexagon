@@ -82,6 +82,15 @@ create index if not exists events_name_idx    on public.events (name, created_at
 alter table public.events drop constraint if exists events_name_check;
 alter table public.events add constraint events_name_check check (name in ('app_open', 'session_start', 'session_finish', 'car_built', 'app_installed', 'welcome_done'));
 
+-- The first name a visitor typed in the welcome, kept against their anonymous device id so the owner can tell visitors apart.
+-- Only set_visitor_name() writes it and only admin_details() reads it. It is deleted with the device's events.
+create table if not exists public.visitor_names (
+  device_id  uuid primary key,
+  name       text not null check (char_length(name) between 1 and 30),
+  updated_at timestamptz not null default now()
+);
+alter table public.visitor_names enable row level security;
+
 -- Accounts allowed to open the owner dashboard.
 create table if not exists public.admins (
   user_id uuid primary key references auth.users (id) on delete cascade
@@ -379,6 +388,24 @@ language plpgsql security definer set search_path = public as $$
 begin
   if p_device is null then return; end if;
   delete from public.events where device_id = p_device;
+  delete from public.visitor_names where device_id = p_device;
+end $$;
+
+-- Record the first name a visitor typed in the welcome. Anyone with the public key may call it, so it is strict: the device must already
+-- have sent events, the name is trimmed to 30 characters, and a name can change at most once a minute.
+create or replace function public.set_visitor_name(p_device uuid, p_name text)
+returns void
+language plpgsql security definer set search_path = public as $$
+declare n text := left(btrim(coalesce(p_name, '')), 30);
+begin
+  if p_device is null or n = '' then return; end if;
+  if not exists (select 1 from public.events where device_id = p_device) then return; end if;
+  insert into public.visitor_names (device_id, name) values (p_device, n)
+  on conflict (device_id) do update set name = excluded.name, updated_at = now()
+   where public.visitor_names.updated_at < now() - interval '1 minute';
+  if random() < 0.01 then
+    delete from public.visitor_names where updated_at < now() - interval '400 days';
+  end if;
 end $$;
 
 -- Is the signed-in account the owner?
@@ -620,7 +647,45 @@ begin
                          where fr.status = 'accepted' and (fr.requester = p.id or fr.addressee = p.id)) as n
             from public.profiles p) f group by 1) z
     ),
-    'pending_requests', (select count(*) from public.friendships where status = 'pending')
+    'pending_requests', (select count(*) from public.friendships where status = 'pending'),
+
+    'visitors', (
+      select coalesce(jsonb_agg(x.v order by x.last_seen desc), '[]'::jsonb) from (
+        select d.last_seen, jsonb_build_object(
+          'device', left(d.device_id::text, 8),
+          'name', vn.name,
+          'email', (select u.email from auth.users u where u.id = d.user_id),
+          'first_seen', d.first_seen,
+          'last_seen', d.last_seen,
+          'opens', d.opens,
+          'sessions_started', d.started,
+          'sessions_finished', d.finished,
+          'cars_built', d.cars,
+          'installed', d.installed,
+          'welcomed', d.welcomed,
+          'active_days', d.active_days
+        ) as v
+        from (
+          select e.device_id,
+                 (array_agg(e.user_id order by e.created_at desc) filter (where e.user_id is not null))[1] as user_id,
+                 min(e.created_at) as first_seen,
+                 max(e.created_at) as last_seen,
+                 count(*) filter (where e.name = 'app_open') as opens,
+                 count(*) filter (where e.name = 'session_start') as started,
+                 count(*) filter (where e.name = 'session_finish') as finished,
+                 count(*) filter (where e.name = 'car_built') as cars,
+                 bool_or(e.name = 'app_installed') as installed,
+                 bool_or(e.name = 'welcome_done') as welcomed,
+                 count(distinct (e.created_at at time zone tz)::date) as active_days
+            from public.events e
+           group by e.device_id
+           order by max(e.created_at) desc
+           limit 500
+        ) d
+        left join public.visitor_names vn on vn.device_id = d.device_id
+      ) x
+    ),
+    'visitors_named', (select count(*) from public.visitor_names)
   ) into result;
 
   return result;
@@ -922,6 +987,7 @@ revoke execute on function public.list_friends()                                
 revoke execute on function public.delete_my_data()                                from public, anon;
 revoke execute on function public.log_event(uuid, text)                           from public;
 revoke execute on function public.forget_device(uuid)                             from public;
+revoke execute on function public.set_visitor_name(uuid, text)                     from public;
 revoke execute on function public.is_admin()                                      from public, anon;
 revoke execute on function public.admin_stats(text)                               from public, anon;
 revoke execute on function public.admin_details(text)                             from public, anon;
@@ -940,6 +1006,7 @@ grant execute on function public.list_friends()                                 
 grant execute on function public.delete_my_data()                                 to authenticated;
 grant execute on function public.log_event(uuid, text)                            to anon, authenticated;
 grant execute on function public.forget_device(uuid)                              to anon, authenticated;
+grant execute on function public.set_visitor_name(uuid, text)                      to anon, authenticated;
 grant execute on function public.is_admin()                                       to authenticated;
 grant execute on function public.admin_stats(text)                                to authenticated;
 grant execute on function public.admin_details(text)                              to authenticated;

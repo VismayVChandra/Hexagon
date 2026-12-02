@@ -156,6 +156,8 @@ export interface CloudBackend {
   logEvent(deviceId: string, name: AnalyticsEvent): Promise<void>;
   /** Delete every event recorded for a device. */
   forgetDevice(deviceId: string): Promise<void>;
+  /** Attach the first name typed in the welcome to a device (see analytics.ts). */
+  setVisitorName(deviceId: string, name: string): Promise<void>;
   /** Is the signed-in account the app's owner? */
   isAdmin(): Promise<boolean>;
   /** Totals for the owner dashboard. Owner only. */
