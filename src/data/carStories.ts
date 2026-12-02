@@ -797,4 +797,277 @@ export const CAR_STORIES: Record<string, CarStory> = {
     facts: ['Iso began by making refrigerators', 'Its Isetta bubble car was licensed to BMW', 'The Grifo used an American Corvette V8'],
     pill: 'Iso built refrigerators, then bubble cars, then a supercar. You can grow into something new: let this semester be the start of one.',
   },
+  'maruti-brezza': {
+    tag: 'The compact SUV that dropped its first name',
+    story:
+      'Maruti launched the Brezza on 8 March 2016 as the Vitara Brezza, a compact SUV with a 1.3-litre diesel engine. Autocar India calls it Maruti’s first compact SUV, and it quickly became a favourite on crowded Indian roads. When the second generation arrived in June 2022, Maruti dropped Vitara and called it simply the Brezza, saying the name could stand on its own.',
+    facts: ['Launched on 8 March 2016 as the Vitara Brezza', 'The first version had only a 1.3-litre diesel engine', 'The Vitara part of the name was dropped in 2022'],
+    pill: 'The Brezza grew popular enough to drop its borrowed name. Earn your own name in one subject: pick the one you avoid and give it this next hour.',
+  },
+  'bmw-x1': {
+    tag: 'The small SUV that went front-wheel drive',
+    story:
+      'The first BMW X1 arrived in 2009 as the smallest SUV in the range, a compact car with a raised seat and a higher ride. BMW calls its SUVs Sports Activity Vehicles. With the second generation in 2015 it changed in a big way: it moved to a front-wheel-drive-based platform, which gave more space inside for people and luggage in the same size of car.',
+    facts: ['The first X1 launched in 2009', 'BMW calls its SUVs Sports Activity Vehicles', 'The 2015 generation moved to a front-wheel-drive-based platform'],
+    pill: 'BMW rebuilt the X1’s layout to fit more in the same size. Rearrange your notes today so the same pages hold more: cut each topic down to one clean page.',
+  },
+  'bmw-x2': {
+    tag: 'The coupe-style SUV with a badge on its side',
+    story:
+      'BMW showed the X2 as a concept at the 2016 Paris Motor Show, then put it on sale in 2018. It takes the X1’s basic ingredients and gives them a sportier, lower look. The most noticeable detail is the BMW roundel on each rear pillar, which BMW described on the concept as a sporty coupe cue from its own history.',
+    facts: ['Shown as a concept in Paris in 2016', 'On sale from 2018', 'Has a BMW roundel on each rear pillar'],
+    pill: 'The X2 takes the same ingredients as the X1 and makes them look new. Pick one topic you think you know and explain it in a different way today, in a drawing.',
+  },
+  'audi-a4': {
+    tag: 'The A4 replaced a legend with a new name',
+    story:
+      'In 1994 Audi introduced the A4 to replace the Audi 80, a car sold for more than twenty years. The new name began a naming system in which A means a saloon and the number shows the size of the car. The A4 became one of Audi’s best-known models and could be had with quattro all-wheel drive, a system that helped make the brand famous.',
+    facts: ['Introduced in 1994 as the replacement for the Audi 80', 'Audi’s motto is Vorsprung durch Technik: advantage through technology', 'Available with quattro all-wheel drive'],
+    pill: 'Audi’s motto means advantage through technology. Improve your technique today: after each page, close the book and write what you remember.',
+  },
+  'audi-q3': {
+    tag: 'The Q3 that was built at another brand’s factory',
+    story:
+      'Audi launched the first Q3 in 2011 as its smallest SUV. Though it is an Audi, the first generation was built at the Martorell plant in Spain, which is better known for SEAT cars. The Q3 sat below the Q5 and Q7 and let more buyers into the Audi SUV family. A second generation followed in 2018.',
+    facts: ['Launched in 2011', 'The first generation was built in Martorell, Spain', 'A second generation arrived in 2018'],
+    pill: 'The Q3 was an Audi built in a SEAT factory, and nobody minded. Study somewhere new today, a library or another room, and see if it helps you focus.',
+  },
+  'bmw-x3': {
+    tag: 'The one built by a contract maker',
+    story:
+      'BMW launched the X3 in 2003 as a smaller companion to the X5. The first generation was not built in a BMW plant at all: the Austrian company Magna Steyr made it in Graz. From the second generation BMW built it in Spartanburg in the United States. It is one of BMW’s best-selling models and is still on sale.',
+    facts: ['Launched in 2003', 'The first generation was built by Magna Steyr in Graz, Austria', 'Later generations are built in Spartanburg, USA'],
+    pill: 'BMW trusted a partner for the first X3, and it worked. Ask a friend who is good at your hardest subject for ten minutes of help today.',
+  },
+  'ferrari-f8': {
+    tag: 'A tribute to the engine itself',
+    story:
+      'Ferrari revealed the F8 Tributo at the Geneva Motor Show in 2019 as the replacement for the 488 GTB. The word Tributo is a tribute to Ferrari’s V8 engine. Its 3.9-litre twin-turbo V8 makes 720 PS (metric horsepower), about 710 in the usual units, and the same engine family won International Engine of the Year several years running.',
+    facts: ['Revealed at the Geneva Motor Show in 2019', 'Its 3.9-litre twin-turbo V8 makes about 710 hp', 'Ferrari says it reaches 100 km/h in 2.9 seconds'],
+    pill: 'Ferrari named the F8 in honour of the thing that made it great. Name the one habit that carries your studying and do it first today.',
+  },
+  'mercedes-amg-one': {
+    tag: 'A Formula 1 engine with number plates',
+    story:
+      'Mercedes-AMG showed the Project One in 2017, with a plan to put the engine of its Formula 1 car into a road car. The AMG One has a 1.6-litre turbocharged V6 hybrid based on the F1 power unit, with more than 1,000 horsepower in total. Mercedes planned to build 275 of them, all sold before they were made.',
+    facts: ['Shown as the Project One in 2017', 'A 1.6-litre turbo V6 hybrid based on its F1 engine', 'Limited to 275 cars'],
+    pill: 'The AMG One took years to move from a racing idea to a road car. Make a plan today for the topic that feels too big: write five steps and do the first.',
+  },
+  'ariel-atom': {
+    tag: 'The car without a body',
+    story:
+      'The Ariel Atom started as a student project: Niki Smart designed it at Coventry University in 1996, and Ariel began building it in 2000. It has no roof, no doors and no body panels, just an exposed steel frame with the engine and seats right out in the open. That makes it very light, and very fast for its size.',
+    facts: ['Began as a university project in 1996', 'Production began in 2000', 'It has an exposed frame and no doors or roof'],
+    pill: 'The Atom is quick because it carries nothing extra. Strip your next hour down: phone out of reach, one subject, nothing extra open.',
+  },
+  'buick-regal': {
+    tag: 'From grandma’s sedan to the Darth Vader car',
+    story:
+      'Buick has used the Regal name since 1973. The most famous Regal was the Grand National of the 1980s, painted black and powered by a turbocharged V6. By 1987 it was quick enough to take on many sports cars of the time, and fans nicknamed it the Darth Vader car. Buick itself was founded in 1903 and was the first brand of General Motors.',
+    facts: ['The Regal name dates from 1973', 'The 1980s Grand National had a turbocharged V6', 'Buick was founded in 1903 and was GM’s first brand'],
+    pill: 'A car known as a comfortable sedan turned out to be fast. You may be better at a subject than you think: do ten questions in it and check.',
+  },
+  'byd-seal': {
+    tag: 'A battery maker turned car giant',
+    story:
+      'BYD began in 1995 making rechargeable batteries, and the company says its name means Build Your Dreams. The Seal electric sedan launched in China in 2022 and uses BYD’s own Blade battery, built into the structure of the car. It went on sale in India in 2024 and is one of the models that showed how fast Chinese carmakers had grown.',
+    facts: ['BYD began in 1995 as a battery maker', 'Launched in China in 2022', 'On sale in India from 2024'],
+    pill: 'BYD started with batteries and ended up making cars. Master one small skill today, like one type of problem, and let it carry the rest.',
+  },
+  'cupra-formentor': {
+    tag: 'A brand named after a racing cup',
+    story:
+      'Cupra began as a sporty version of SEAT, and its name comes from Cup Racing. It became its own brand in 2018, and the Formentor was the first car made only for Cupra. It is named after Cap de Formentor, a famous cape on the Spanish island of Mallorca. The Formentor went on sale in 2020 as a coupe-styled crossover.',
+    facts: ['Cupra became its own brand in 2018', 'The Formentor was the first car made only for Cupra', 'Named after Cap de Formentor in Mallorca'],
+    pill: 'Cupra grew from a trim level into a brand of its own. Turn one small habit into a daily one: the same 25 minutes at the same time.',
+  },
+  'eagle-talon': {
+    tag: 'Three badges, one car',
+    story:
+      'The Eagle Talon was built from 1990 to 1998 at Diamond-Star Motors in Normal, Illinois, a joint factory of Chrysler and Mitsubishi. The same car was also sold as the Mitsubishi Eclipse and the Plymouth Laser. The sportiest Talon, the TSi AWD, had a turbocharged 2.0-litre engine and all-wheel drive. Chrysler retired the Eagle brand in 1998.',
+    facts: ['Built from 1990 to 1998 in Normal, Illinois', 'Sold as the Eclipse and Laser by other brands', 'The TSi AWD had a turbo engine and all-wheel drive'],
+    pill: 'One car wore three badges and was the same underneath. Don’t compare yourself to others today: the same hour of focus counts the same for everyone.',
+  },
+  'fisker-ocean': {
+    tag: 'The designer’s electric SUV',
+    story:
+      'The Fisker Ocean comes from Henrik Fisker, the designer behind the Aston Martin DB9 and the BMW Z8. The electric SUV was built for Fisker by Magna Steyr in Graz, Austria. Its best-known feature is California Mode, which lowers every window, including the rear glass, at the touch of a button. Fisker’s company later ran into trouble, so Oceans are rare.',
+    facts: ['Designed under Henrik Fisker, who also designed the Aston Martin DB9', 'Built by Magna Steyr in Graz, Austria', 'California Mode lowers all the windows at once'],
+    pill: 'Fisker is known for design first and the rest second. Design your hour before you start: write the one thing you will finish.',
+  },
+  'force-gurkha': {
+    tag: 'The Indian off-roader with a Mercedes heart',
+    story:
+      'Force Motors, based in Pune, builds the Gurkha, a tough off-road vehicle with a 2.6-litre diesel engine from the Mercedes-Benz family. The company has made Mercedes engines in India since the 1970s. The Gurkha is used by the Indian Army as a light strike vehicle, and in 2025 Force announced an order of nearly 3,000 for the Indian defence forces.',
+    facts: ['Built by Force Motors in Pune', 'Uses a 2.6-litre diesel from the Mercedes-Benz family', 'Used by the Indian Army as a light strike vehicle'],
+    pill: 'The Gurkha is built to keep going where roads end. Study the chapter you find rough today: ten slow minutes beat none.',
+  },
+  'genesis-g80': {
+    tag: 'A new brand with an old idea',
+    story:
+      'Hyundai launched a Genesis sedan in 2008, then announced in 2015 that Genesis would become a luxury brand of its own. The G80 is that sedan with a new name, introduced in 2016 under the new brand. The second generation, from 2020, has a design built around two thin lines of light at the front and back. The word Genesis means a beginning.',
+    facts: ['Hyundai started the Genesis sedan in 2008', 'Genesis became its own brand in 2015', 'The second-generation G80 arrived in 2020'],
+    pill: 'Genesis means beginning, and a whole brand grew from one car. Begin today’s hardest task with just two minutes and see what follows.',
+  },
+  'great-wall-tank-300': {
+    tag: 'The boxy off-roader with a tank turn',
+    story:
+      'The Tank 300 went on sale in China in December 2020, and Great Wall Motors made Tank an off-road brand of its own in 2021, with the 300 as its first car. It has a ladder frame, locking differentials, low-range gears and a tank turn mode that can spin the car around almost on the spot. Its boxy shape is part of the charm.',
+    facts: ['On sale in China from December 2020', 'Has a ladder frame and locking differentials', 'Has a tank turn mode for spinning in place'],
+    pill: 'The Tank 300 can turn on the spot when the way is blocked. If a topic stops you, switch to a different one for twenty minutes, then come back.',
+  },
+  'infiniti-q50': {
+    tag: 'A car that steers with wires',
+    story:
+      'Infiniti was launched by Nissan in 1989 as its luxury brand. In 2013 it introduced the Q50, which brought in the Q naming for its sedans. A feature called Direct Adaptive Steering, offered from 2014, connects the steering wheel to the front wheels electronically instead of only by a mechanical shaft. A backup mechanical link remains for safety.',
+    facts: ['Infiniti started in 1989 as Nissan’s luxury brand', 'The Q50 launched in 2013', 'Direct Adaptive Steering connects wheel and tyres electronically'],
+    pill: 'The Q50 kept a backup link even with the clever system. Back up your work today: save your notes in two places.',
+  },
+  'isuzu-d-max': {
+    tag: 'A name meaning fifty bells',
+    story:
+      'Isuzu takes its name from the Isuzu River, which flows past the Ise Shrine in Japan, and the word can be translated as fifty bells. The company chose it in the 1930s. The D-Max pickup launched in 2002 and is built in Thailand, where pickups are a part of everyday life for farmers, builders and families alike.',
+    facts: ['Named after the Isuzu River near the Ise Shrine', 'Isuzu can be translated as fifty bells', 'The D-Max launched in 2002'],
+    pill: 'The D-Max is made to haul a load every day. Be the person who shows up daily: the same short block at the same time beats a long one now and then.',
+  },
+  'karma-revero': {
+    tag: 'The car that came back from the dead',
+    story:
+      'Karma Automotive in California was formed in 2014 when the Chinese company Wanxiang bought the assets of Fisker Automotive, which had gone bankrupt. Its Revero is the updated version of the Fisker Karma. It is an extended-range electric car: it runs on its battery, and a petrol engine acts only as a generator to recharge it when needed.',
+    facts: ['Karma Automotive was formed in 2014 from Fisker’s assets', 'The Revero is an updated Fisker Karma', 'A petrol engine works as a generator for the battery'],
+    pill: 'Karma rebuilt something that had collapsed. A bad result is not the end: redo the questions you got wrong today.',
+  },
+  'lincoln-navigator': {
+    tag: 'Named after a president',
+    story:
+      'Henry Leland, who founded Lincoln in 1917, named it after Abraham Lincoln, the first president he voted for. The Navigator arrived in 1997 as a 1998 model and was Lincoln’s first SUV, built on the same base as the Ford Expedition. It added a luxury touch to a big truck and started a trend in large, comfortable SUVs.',
+    facts: ['Lincoln was founded by Henry Leland in 1917', 'Named after Abraham Lincoln', 'The Navigator was Lincoln’s first SUV'],
+    pill: 'Leland named his company after a man he admired. Write down one person whose way of working you admire and borrow one of their habits today.',
+  },
+  'lucid-air': {
+    tag: 'The range record from a young company',
+    story:
+      'Lucid’s Air electric sedan was rated by the US EPA at 520 miles of range in 2021, the longest of any electric car at the time. That figure was for the Dream Edition Range on 19-inch wheels. The Dream Edition Performance trim makes 1,111 horsepower. Production began in late 2021, building cars from a company that was still new.',
+    facts: ['EPA-rated at 520 miles for the Dream Edition Range in 2021', 'The Dream Edition Performance makes 1,111 hp', 'Production began in late 2021'],
+    pill: 'Lucid reached a record by squeezing out more from every part. Go for efficiency today: stop at the first sign you are scrolling and return.',
+  },
+  'mg-hector': {
+    tag: 'The British badge that began in Oxford',
+    story:
+      'MG stands for Morris Garages, a name from 1924 in Oxford, England. MG is now owned by the Chinese company SAIC. In June 2019 it launched the Hector, its first car in India, built at a factory in Halol, Gujarat. MG called it India’s first internet car, because the large screen could connect online for maps and other services.',
+    facts: ['MG began in 1924 in Oxford', 'The Hector launched in India in June 2019', 'MG called it India’s first internet car'],
+    pill: 'MG started small in Oxford and grew in a new country. Start a topic you have never opened today: read the first page only.',
+  },
+  'nio-et7': {
+    tag: 'A battery you swap in minutes',
+    story:
+      'NIO is a Chinese electric car company founded in 2014. It revealed the ET7 sedan in January 2021 and began deliveries in March 2022. NIO’s unusual idea is battery swapping: at its stations, a car’s empty battery is replaced by a full one in a few minutes, about three by NIO’s own account, instead of waiting for it to charge.',
+    facts: ['NIO was founded in 2014', 'The ET7 was revealed in January 2021', 'Battery swapping takes about three minutes, says NIO'],
+    pill: 'NIO saved time by swapping instead of waiting. When you are tired, take a short break and come back fresh, rather than pushing through a poor hour.',
+  },
+  'noble-m600': {
+    tag: 'Seven hundred horsepower of plain driving',
+    story:
+      'Noble, based in Barwell in Leicestershire, unveiled the M600 at the Goodwood Revival in September 2009. Its 4.4-litre twin-turbo V8 comes from an engine Yamaha developed for Volvo, and the driver can choose 450, 550 or 650 horsepower. The M600 is built for people who want to feel the car and keeps its driver aids simple.',
+    facts: ['Unveiled at the Goodwood Revival in 2009', 'A twin-turbo 4.4-litre V8 from Yamaha', 'The driver can choose 450, 550 or 650 hp'],
+    pill: 'The M600 lets the driver choose how much power to use. Choose your pace today: pick how many hours you will study and stick to it.',
+  },
+  'polestar-2': {
+    tag: 'From racing team to electric brand',
+    story:
+      'Polestar began as a Swedish racing team and later became Volvo’s performance partner before turning into a brand of electric cars. The Polestar 2, revealed in 2019, was its first fully electric car. It was also the first car to have Google’s Android Automotive system built in, with Google Maps and Google Assistant running right on its screen.',
+    facts: ['Polestar began as a Swedish racing team', 'The Polestar 2 was revealed in 2019', 'It was the first car with Android Automotive built in'],
+    pill: 'Polestar changed from a racing team into a car brand. Use what you already know in a new way: turn today’s notes into questions to test yourself.',
+  },
+  'qoros-3': {
+    tag: 'The Chinese sedan that aced the crash test',
+    story:
+      'Qoros was started in 2007 as a joint venture between Chery and Israel Corporation. Its first car, the Qoros 3 sedan, was tested by Euro NCAP in 2013 and became the first car developed in China to earn five stars. Its overall score of 88 per cent was the highest of any car Euro NCAP tested that year.',
+    facts: ['Qoros began in 2007 as a joint venture of Chery and Israel Corporation', 'The first China-developed car to earn five Euro NCAP stars', 'Scored 88 per cent, the best of 2013'],
+    pill: 'The Qoros 3 earned its stars by passing a hard test. Test yourself today: do a past paper question under time and mark it honestly.',
+  },
+  'seat-leon': {
+    tag: 'The hatchback named after a Spanish city',
+    story:
+      'SEAT is a Spanish brand founded in 1950, and it names many of its cars after Spanish cities. The Leon, launched in 1999, is named after León. In 2014 the Leon Cupra 280 took the Nürburgring record for the fastest front-wheel-drive car, with a lap just under 7 minutes 59 seconds. The record was beaten soon after, but the Leon is still a hot-hatch favourite.',
+    facts: ['SEAT was founded in 1950', 'The Leon launched in 1999 and is named after the city of León', 'The Leon Cupra 280 took the Nürburgring front-wheel-drive record in 2014'],
+    pill: 'The Leon held its record only briefly, and it still counts. A short win still counts: finish one small task today and tick it off.',
+  },
+  'ssangyong-rexton': {
+    tag: 'Twin dragons and a royal name',
+    story:
+      'SsangYong means twin dragons in Korean. The Rexton launched in 2001 as the company’s big SUV, and its name starts with Rex, the Latin word for king. Its diesel engines were licensed from Mercedes-Benz, and from 2004 some versions came with a Mercedes five-speed automatic gearbox. It was built for tough roads and towing.',
+    facts: ['SsangYong means twin dragons in Korean', 'The Rexton launched in 2001', 'Its early diesels were licensed from Mercedes-Benz'],
+    pill: 'The Rexton borrowed Mercedes engineering and made it its own. Learn from a good textbook solution, then close it and redo the problem yourself.',
+  },
+  'ssc-tuatara': {
+    tag: 'The record that was corrected',
+    story:
+      'SSC’s Tuatara, named after a New Zealand reptile, announced about 316 mph in October 2020. Viewers found problems in the videos, and SSC admitted its data was wrong. In January 2021 it ran again at the Kennedy Space Center and reported an average of 282.9 mph over two directions, a figure it said was independently certified.',
+    facts: ['SSC first announced about 316 mph in 2020', 'SSC admitted problems with the data', 'It reran in January 2021 and averaged 282.9 mph'],
+    pill: 'SSC owned up to a mistake and ran the test again. Check your own work today: redo the three answers you are least sure about.',
+  },
+  'uaz-hunter': {
+    tag: 'The Soviet jeep that kept going',
+    story:
+      'The UAZ-469 was designed in the Soviet Union to replace an older army jeep, and UAZ’s plant in Ulyanovsk, founded in 1941, began building it in 1972. For years it served mainly in the military, and civilians could not buy it until the late 1980s. The Hunter is a modernised 469, and the same basic car stayed in production for decades.',
+    facts: ['The UAZ plant in Ulyanovsk was founded in 1941', 'The UAZ-469 entered production in 1972', 'The Hunter is a modernised 469'],
+    pill: 'The UAZ stayed in production for decades by being simple and strong. Don’t chase fancy methods today: re-read your notes and do practice questions.',
+  },
+  'ultima-gtr': {
+    tag: 'The kit car that outbraked a Ferrari',
+    story:
+      'Ultima Sports in Hinckley, Leicestershire, sells the GTR as a car for owners to build themselves. In 2006 a GTR driven by company director Richard Marlow went from 0 to 100 mph and back to a stop in 9.4 seconds. Ultima says that beat the Ferrari Enzo’s 10.9 seconds, and its own car did it again and again over the years.',
+    facts: ['Sold as a car to build yourself', 'In 2006 it went 0–100–0 mph in 9.4 seconds', 'Ultima says the Ferrari Enzo took 10.9 seconds'],
+    pill: 'The Ultima shows that a car built by hand can beat a factory icon. Build your own summary sheet today, from memory, instead of copying one.',
+  },
+  'vinfast-vf-8': {
+    tag: 'A car company built in under two years',
+    story:
+      'VinFast is a Vietnamese car brand founded in 2017 by Vingroup. Its factory on Cat Hai island near Hai Phong was built in 21 months, the company says, and its first cars were delivered in 2019. The VF 8 electric SUV arrived in 2022 and was one of the cars that carried VinFast to the United States.',
+    facts: ['Founded in 2017 by Vingroup', 'The factory was built in 21 months, the company says', 'The VF 8 electric SUV arrived in 2022'],
+    pill: 'VinFast moved fast by starting before it felt ready. Start today’s session now, and fix the plan as you go.',
+  },
+  'wiesmann-gt-mf5': {
+    tag: 'The gecko with a BMW V10',
+    story:
+      'Wiesmann was founded in 1988 in Dülmen, Germany, by the brothers Martin and Friedhelm Wiesmann, and its badge is a gecko. The GT MF5 was a hand-built coupe powered by the V10 engine from the BMW M5. Cars were assembled by hand in a small workshop in Dülmen, a few at a time.',
+    facts: ['Founded in 1988 in Dülmen, Germany', 'The badge is a gecko', 'The GT MF5 used the V10 from the BMW M5'],
+    pill: 'Wiesmann built each car by hand, slowly and carefully. Do one assignment slowly today and check every step.',
+  },
+  'xiaomi-su7': {
+    tag: 'A phone company builds a car',
+    story:
+      'Xiaomi, famous for phones, announced in 2021 that it would build electric cars. The SU7 launched on 28 March 2024, priced from about 215,900 yuan, and Xiaomi said it received 88,898 firm orders in the first 24 hours. Some of those orders could be refunded within seven days, which Xiaomi counted in its figure.',
+    facts: ['Xiaomi announced its car plans in 2021', 'Launched on 28 March 2024', 'Xiaomi reported 88,898 firm orders in 24 hours'],
+    pill: 'Xiaomi moved from phones to cars and learned a new field. Pick a topic you think is not for you and give it one honest hour.',
+  },
+  'xpeng-p7': {
+    tag: 'The smart sedan that went public',
+    story:
+      'XPeng is a Chinese electric car company founded in 2014. It showed the P7 sedan in 2019 and began deliveries in June 2020, with a driver-assistance system called XPILOT. In August 2020 XPeng listed its shares on the New York Stock Exchange, and the P7 helped it grow quickly from a young start-up.',
+    facts: ['XPeng was founded in 2014', 'P7 deliveries began in June 2020', 'XPeng listed on the New York Stock Exchange in August 2020'],
+    pill: 'XPeng grew from a start-up to a listed company in six years. Plan a small step forward today: one chapter, one day.',
+  },
+  'yangwang-u9': {
+    tag: 'The electric supercar that can jump',
+    story:
+      'Yangwang is a luxury brand of BYD, and the U9 is its electric supercar. It launched in China on 25 February 2024 priced at 1.68 million yuan, with four motors making about 1,300 horsepower, BYD says. Its DiSus-X suspension is unusual: it can lift each wheel by itself, and BYD has shown the car jumping in place.',
+    facts: ['Launched in China on 25 February 2024', 'Four electric motors make about 1,300 hp, BYD says', 'BYD has shown it jumping in place on its suspension'],
+    pill: 'The U9 can control every wheel on its own. Treat each subject on its own today: give each its own short, focused block.',
+  },
+  'zeekr-001': {
+    tag: 'The electric shooting brake',
+    story:
+      'Zeekr is the electric brand of Geely. The brand and its first car, the 001, were unveiled in April 2021, and deliveries began that October. The 001 is a shooting brake, a sleek estate with a sloping roof. In 2023 a quad-motor 001 FR arrived with about 1,250 horsepower, one of the most powerful cars its size.',
+    facts: ['The brand and the 001 were unveiled in April 2021', 'Deliveries began in October 2021', 'The 2023 001 FR makes about 1,250 hp'],
+    pill: 'Zeekr went from first car to a fast one in two years. Look at how far you have come since last week, and add one more step.',
+  },
+  'zenvo-tsr-s': {
+    tag: 'A Danish hypercar with a clever wing',
+    story:
+      'Zenvo is a small Danish company in Præstø that builds hypercars by hand. The TSR-S has a 5.8-litre V8 with two superchargers, making 1,177 horsepower in its top setting, and three power levels let the driver choose a gentler 700 horsepower instead. It was shown at the Geneva Motor Show and was priced at around 1.45 million euros.',
+    facts: ['Built by hand in Præstø, Denmark', 'A 5.8-litre twin-supercharged V8 with 1,177 hp at its highest setting', 'Three power levels, from 700 hp up'],
+    pill: 'The TSR-S lets the driver choose gentler or fiercer. Choose the level for your hour today: if you are tired, do a lighter task, but still do one.',
+  },
 };
