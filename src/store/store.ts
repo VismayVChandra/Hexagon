@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import type { ActiveSession, AppData, EndReason, Exam, FocusRating, Friend, PlanTask, RaceCars, RecoveryChoice, Scene, SessionSummary, Settings, SetupMemory, StudySession, Subject, TimerConfig } from '../types';
+import type { ActiveSession, AppData, EndReason, EntryPoint, Exam, FocusRating, Friend, PlanTask, RaceCars, RecoveryChoice, Scene, SessionSummary, Settings, SetupMemory, StudySession, Subject, TimerConfig } from '../types';
 import { rememberSetup } from '../lib/setup';
 import { LocalStorageAdapter, MemoryAdapter, STORAGE_KEY, StorageError, parseAppData, type StudyStorage } from '../storage/adapter';
 import { emptyData, SUBJECT_COLORS } from '../data/seed';
@@ -17,6 +17,7 @@ import { MIN } from '../lib/time';
 import { DEBUT_MIN_RESULT_MS, debutClock, isUpset, raceResult } from '../lib/race';
 import { showToast } from '../hooks/hooks';
 import { analytics } from '../cloud/analytics';
+import { trackCountdownDone, trackOpen, type SessionStatus, type TimerEventName } from '../cloud/timerEvents';
 
 export interface StoreState {
   status: 'loading' | 'ready' | 'error';
@@ -143,6 +144,7 @@ export async function initStore(): Promise<void> {
       await storage.save(data).catch(() => set({ persistFailed: true }));
     }
     set({ status: 'ready', data, away: detectAway(data, Date.now()) });
+    if (data.active && state.away) announceRecovery(data.active, Date.now());
   } catch (e) {
     const err = e instanceof StorageError ? e : new StorageError('unavailable', 'Something went wrong while opening your data.');
     set({ status: 'error', loadError: { kind: err.kind, message: err.message } });
@@ -206,6 +208,35 @@ export function deleteSubject(id: string): Result<null> {
   return { ok: true, value: null };
 }
 
+// ---------- the trail of events about each session (see cloud/timerEvents.ts) ----------
+
+/** Only when usage counts are on, and never in the way of studying. */
+function trackTimer(name: TimerEventName, a: ActiveSession, extra: Parameters<typeof trackOpen>[2] = {}, now = Date.now()) {
+  if (state.data.settings.analytics) trackOpen(name, a, extra, now);
+}
+function trackZero(a: ActiveSession, now: number) {
+  if (state.data.settings.analytics) trackCountdownDone(a, now);
+}
+
+/** Hexagon is about to ask about a session that was left behind. Asked once per question: the same silence gives the same event. */
+function announceRecovery(a: ActiveSession, now: number) {
+  trackZero(a, now);
+  trackTimer('study_session_recovery_shown', a, { once: String(a.lastSeenAt), awayMs: Math.max(0, now - a.lastSeenAt) }, now);
+}
+
+/** A "still alive" event about every five minutes while a session runs: enough to see how long it was kept open, not enough to flood. */
+export const HEARTBEAT_EVENT_MS = 5 * MIN;
+let beat = { id: '', at: 0 };
+function noteHeartbeat(a: ActiveSession, now: number) {
+  if (beat.id !== a.id) {
+    beat = { id: a.id, at: now }; // the first one comes a full interval after the app first saw this session
+    return;
+  }
+  if (now - beat.at < HEARTBEAT_EVENT_MS) return;
+  beat.at = now;
+  trackTimer('study_session_heartbeat', a, { lastHeartbeatAt: now }, now);
+}
+
 // ---------- active session ----------
 
 /** For a car being built: it and the car built most recently before it, which it will race once it is finished. None if the garage is empty. */
@@ -228,6 +259,8 @@ export interface StartParams {
   roomId?: string;
   /** What the student plans to get done (each line becomes a tick-off task). */
   tasks?: string[];
+  /** Where the session is being started from, for knowing which doors students use. */
+  entry?: EntryPoint;
 }
 
 /** Turns typed lines into tasks: trimmed, no blanks, no duplicates, at most 12. */
@@ -264,6 +297,7 @@ export function startSession(p: StartParams, now = Date.now()): Result<ActiveSes
     carId: p.scene === 'car' ? p.carId : undefined,
     raceCars: p.scene === 'race' ? p.raceCars : debutRaceCars(p.scene === 'car' ? p.carId : undefined, state.data.garage),
     tasks: makeTasks(p.tasks),
+    entry: p.entry,
   };
   const setup: SetupMemory = {
     config: p.config,
@@ -286,6 +320,7 @@ export function startSession(p: StartParams, now = Date.now()): Result<ActiveSes
     p.friendIds,
   );
   analytics.track('session_start');
+  trackTimer('study_session_started', active, { once: '1' }, now);
   return { ok: true, value: active };
 }
 
@@ -296,8 +331,21 @@ function mutateActive(fn: (a: ActiveSession) => ActiveSession) {
   if (next !== a) mutate((d) => ({ ...d, active: next }));
 }
 
-export const pauseActive = (now = Date.now()) => mutateActive((a) => pause(a, now));
-export const resumeActive = (now = Date.now()) => mutateActive((a) => resume(a, now));
+/** Pause or resume. `silent` is for when the app does it on the student's behalf (the finish sheet), which is not a pause as far as the trail of events goes. */
+export function pauseActive(now = Date.now(), opts: { silent?: boolean } = {}) {
+  const before = state.data.active;
+  if (!before || before.resumedAt == null) return;
+  mutateActive((a) => pause(a, now));
+  const a = state.data.active;
+  if (a && !opts.silent) trackTimer('study_session_paused', a, {}, now);
+}
+export function resumeActive(now = Date.now(), opts: { silent?: boolean } = {}) {
+  const before = state.data.active;
+  if (!before || before.resumedAt != null) return;
+  mutateActive((a) => resume(a, now));
+  const a = state.data.active;
+  if (a && !opts.silent) trackTimer('study_session_resumed', a, {}, now);
+}
 export const skipActiveBreak = (now = Date.now()) => mutateActive((a) => skipBreak(a, now));
 export const extendActive = (min: number, now = Date.now()) => mutateActive((a) => extendCountdown(a, min, now));
 
@@ -336,6 +384,7 @@ export function heartbeat(now = Date.now()) {
     return;
   }
   mutate((d) => (d.active ? { ...d, active: { ...d.active, lastSeenAt: now } } : d));
+  if (state.data.active) noteHeartbeat(state.data.active, now);
 }
 
 export type AwayChoice = 'save' | 'save_counting_away' | 'continue' | 'continue_counting_away' | 'discard';
@@ -359,6 +408,9 @@ export function resolveAway(choice: AwayChoice | 'keep' | 'stop', now = Date.now
     // A countdown that has run out can only be saved or discarded: carrying on would count time nobody can vouch for.
     const c: AwayChoice = plan.countdownDone && (asked === 'continue' || asked === 'continue_counting_away') ? 'save' : asked;
     const counting = (c === 'save_counting_away' || c === 'continue_counting_away') && plan.claimableMs != null;
+    // What actually happens, after any fallback, is what gets recorded.
+    const applied: AwayChoice = c === 'discard' ? 'discard' : c === 'save' || c === 'save_counting_away' ? (counting ? 'save_counting_away' : 'save') : plan.paused || !plan.canContinue ? 'continue' : counting ? 'continue_counting_away' : 'continue';
+    trackTimer('study_session_recovery_selected', a, { once: String(a.lastSeenAt), recovered: true, recoveryChoice: applied, awayMs: Math.max(0, now - a.lastSeenAt) }, now);
     if (c === 'save' || c === 'save_counting_away') {
       if (counting) {
         saved = finishSession('', undefined, now, { reason: 'recovery_save', recovered: true, choice: 'save_counting_away' }).ok;
@@ -368,6 +420,7 @@ export function resolveAway(choice: AwayChoice | 'keep' | 'stop', now = Date.now
       }
     } else if (c === 'discard') {
       mutate((d) => ({ ...d, active: null }));
+      trackTimer('study_session_abandoned', a, { once: '1', endReason: 'discarded', status: 'abandoned', endedAt: now, recovered: true }, now);
     } else if (plan.paused) {
       mutate((d) => ({ ...d, active: d.active ? { ...d.active, lastSeenAt: now, recovery: { choice: 'continue', awayMs: 0, at: now } } : null }));
     } else if (plan.canContinue) {
@@ -385,7 +438,10 @@ export function checkForAway(now = Date.now()) {
   if (state.status !== 'ready' || state.away) return;
   const a = state.data.active;
   if (!a || a.resumedAt == null) return; // a paused clock is not running up time; app load still asks about those
-  if (isAway(a, now)) set({ away: { lastSeenAt: a.lastSeenAt } });
+  if (isAway(a, now)) {
+    set({ away: { lastSeenAt: a.lastSeenAt } });
+    announceRecovery(a, now);
+  }
 }
 
 export interface FinishOptions {
@@ -401,6 +457,7 @@ export function finishSession(notes: string, focus?: FocusRating, now = Date.now
   const already = state.data.sessions.find((x) => x.id === a.id);
   if (already) {
     mutate((d) => ({ ...d, active: null }));
+    trackTimer('study_session_saved', a, { duplicateBlocked: true, status: 'completed' }, now);
     return { ok: true, value: already };
   }
   const v = computeView(a, now);
@@ -496,6 +553,11 @@ export function finishSession(notes: string, focus?: FocusRating, now = Date.now
   if (session.studiedMs >= MIN) analytics.track('session_finish');
   if (built.completed) analytics.track('car_built');
   set({ summary });
+  // The trail of events: a countdown that ran out, a finish by hand, and the save itself. Each happens once per session.
+  const outcome = { startedAt: session.startedAt, endedAt, focusedMs: session.studiedMs, endReason, recovered: recoveryChoice ? true : undefined, recoveryChoice, status: (recoveryChoice ? 'recovered' : 'completed') as SessionStatus };
+  if (zeroAt != null) trackZero(a, now);
+  if (endReason === 'manual_finish') trackTimer('study_session_manual_finished', a, { once: '1', ...outcome }, now);
+  trackTimer('study_session_saved', a, { once: '1', ...outcome }, now);
   return { ok: true, value: session };
 }
 
@@ -509,7 +571,15 @@ export function dismissSummary() {
 }
 
 export function discardSession() {
+  const a = state.data.active;
   mutate((d) => ({ ...d, active: null }));
+  if (a) trackTimer('study_session_abandoned', a, { once: '1', endReason: 'discarded', status: 'abandoned', endedAt: Date.now() });
+}
+
+/** A countdown has run out while the app was open: note it once, whether or not it is saved straight away. */
+export function noteCountdownComplete(now = Date.now()) {
+  const a = state.data.active;
+  if (a) trackZero(a, now);
 }
 
 // ---------- history ----------

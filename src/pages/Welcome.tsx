@@ -144,7 +144,7 @@ export default function Welcome() {
     updateSettings({ onboarded: true, displayName: first.slice(0, 30), ...(ids[0] ? { lastSubjectId: ids[0] } : {}) });
     analytics.track('welcome_done');
     analytics.setName(first);
-    const r = ids[0] ? startSession({ subjectId: ids[0], topic: '', goal: '', config: { mode: 'countdown', targetMin: FIRST_SESSION_MIN }, scene: 'honeycomb', friendIds: [] }) : null;
+    const r = ids[0] ? startSession({ subjectId: ids[0], topic: '', goal: '', config: { mode: 'countdown', targetMin: FIRST_SESSION_MIN }, scene: 'honeycomb', friendIds: [], entry: 'welcome_quick_start' }) : null;
     navigate(r?.ok ? '/session' : '/', { replace: true });
   }
 

@@ -3,6 +3,7 @@ import { CLOUD_KEY, CLOUD_URL } from './config';
 import { parseAdminStats } from './adminStats';
 import { parseAdminDetails } from './adminDetails';
 import { toDivisionState } from './divisionState';
+import { toWire } from './timerEvents';
 import { CloudError, type AddFriendResult, type CloudBackend, type CloudProfile, type CloudUser, type FriendShowcase, type PresenceUpdate, type ReceivedCheer, type RemoteFriend, type UserDataRead, type UserDataWrite } from './types';
 
 interface ProfileRow {
@@ -240,6 +241,9 @@ export async function createSupabaseBackend(): Promise<CloudBackend> {
 
     async logEvent(deviceId, name) {
       await run(sb.rpc('log_event', { p_device: deviceId, p_name: name }));
+    },
+    async logTimerEvent(deviceId, e) {
+      await run(sb.rpc('log_timer_event', { p_device: deviceId, p_event: toWire(e) }));
     },
     async savePushState(p) {
       await run(

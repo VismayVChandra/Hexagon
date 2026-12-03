@@ -104,6 +104,9 @@ export interface StudySession {
   recoveryChoice?: RecoveryChoice;
 }
 
+/** Where a session was started from. */
+export type EntryPoint = 'welcome_quick_start' | 'welcome_back' | 'home_subject' | 'exams_subject' | 'study_tab' | 'another_round' | 'other';
+
 export interface ActiveSession {
   id: string;
   subjectId: string;
@@ -126,6 +129,8 @@ export interface ActiveSession {
   raceCars?: RaceCars;
   /** What the student plans to get done; ticked off during the session. */
   tasks?: PlanTask[];
+  /** Where it was started from. */
+  entry?: EntryPoint;
   /** Set when the session was left behind and the student chose to continue it. */
   recovery?: { choice: RecoveryChoice; awayMs: number; at: number };
 }

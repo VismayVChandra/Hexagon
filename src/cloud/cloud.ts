@@ -6,6 +6,7 @@ import { HEARTBEAT_MS, desiredPresence, normalizeFriendCode, type PresenceInputs
 import { isValidEmail, passwordProblem } from './validate';
 import { takeAuthRedirect } from './authRedirect';
 import { analytics } from './analytics';
+import { timerEvents } from './timerEvents';
 import { flushDataSync, isNewHere, startDataSync, stopDataSync, wipeCloudCopy } from './dataSync';
 import type { AdminStats } from './adminStats';
 import type { AdminDetails } from './adminDetails';
@@ -164,6 +165,7 @@ export async function initCloud() {
   try {
     const b = await loadBackend();
     analytics.attach(b); // anonymous usage counts waiting to be sent (unless the person switched them off)
+    timerEvents.attach(b); // and the trail of what happened to each study session
     b.onSignedOut(() => {
       if (state.phase === 'signed-in') void handleAccountLost();
     });

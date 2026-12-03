@@ -6,7 +6,7 @@ import { ROOMS } from '../data/friendsSim';
 import { useFriendRows } from '../cloud/useFriendRows';
 import { haptic, primeAudio, useNow } from '../hooks/hooks';
 import { formatDuration, MIN } from '../lib/time';
-import type { PomodoroConfig, Scene, TimerMode } from '../types';
+import type { EntryPoint, PomodoroConfig, Scene, TimerMode } from '../types';
 import { useSetupFor, useWelcomeGate } from '../hooks/quickStart';
 import Home from './Home';
 import { CarSearch, CarSearchCount } from '../components/CarSearch';
@@ -51,6 +51,11 @@ export default function Study() {
   const now = useNow(true, 30_000);
 
   const room = ROOMS.find((r) => r.id === params.get('room')) ?? null;
+  // Where this session is being started from: remembered when the sheet opens.
+  const [entry] = useState<EntryPoint>(() => {
+    const from = params.get('from');
+    return from === 'home' ? 'home_subject' : from === 'exams' ? 'exams_subject' : from === 'reward' ? 'another_round' : from ? 'other' : 'study_tab';
+  });
 
   const setupOf = useSetupFor();
   const [subjectId, setSubjectId] = useState(() => {
@@ -205,6 +210,7 @@ export default function Study() {
       friendIds: [],
       roomId: room?.id,
       tasks,
+      entry,
     });
     if (r.ok) navigate('/session', { replace: true });
     else setErrors({ form: r.error });

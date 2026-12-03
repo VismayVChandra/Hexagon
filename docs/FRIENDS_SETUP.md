@@ -173,6 +173,15 @@ Do this if the secret was ever shared or is short. Make a new one in PowerShell 
 2. In the SQL editor, run `select cron.unschedule('hexagon-reminders');`, then create the schedule again from section 7 with the new secret in the `x-cron-secret` header.
 3. Test with the `Invoke-RestMethod` line from section 7. It should answer, not say "Not allowed".
 
+## 9. Study timer events (re-run `schema.sql`)
+
+The setup SQL adds a table, `timer_events`, and a function, `log_timer_event`. Together they keep a small trail for every study session: it started, paused, resumed, was seen open now and then (about every five minutes), a countdown ran out, it was finished by hand, Hexagon asked about it after it was left behind, the student chose, it was saved or thrown away, and whether its sync to the account worked. Each row has the session's id, times, the minutes counted, the timer type, where it was started from and how it ended. Never a subject, topic, note or name.
+
+- **It only adds.** The old `events` table and `log_event` keep working exactly as before. The one edit to an old function is that `forget_device` now also deletes a phone's timer events, so switching usage counts off removes them.
+- **It is safe to repeat.** Every event has an id, and the same id is ignored. A phone can send at most 800 a day, and rows older than about 13 months are removed.
+- **Re-running the SQL is safe.** Nothing is deleted and no column is changed. An app that is not updated yet simply sends nothing.
+- **See the numbers.** `supabase/timer_metrics.sql` is one read-only query that answers: who started, whose first session was saved, how sessions ended, how many were recovered, how long stopwatches were left, credited focus time, countdowns that reached zero, return days, where sessions start from, sync failures, abandoned sessions and blocked duplicates. Paste it into the SQL editor. It changes nothing.
+
 ## Keys: what is safe
 
 | Key | Where it lives | Safe in the app? |

@@ -1,6 +1,7 @@
 import type { AdminStats } from './adminStats';
 import type { AdminDetails } from './adminDetails';
 import type { AnalyticsEvent } from './analytics';
+import type { TimerEvent } from './timerEvents';
 
 /** Shapes shared by the cloud layer. The backend itself lives behind `CloudBackend`. */
 
@@ -202,6 +203,8 @@ export interface CloudBackend {
 
   /** Record one anonymous usage event for this device (see analytics.ts). */
   logEvent(deviceId: string, name: AnalyticsEvent): Promise<void>;
+  /** Record one thing that happened to a study session (see timerEvents.ts). Repeating the same event id changes nothing. */
+  logTimerEvent(deviceId: string, e: TimerEvent): Promise<void>;
   /** Register this device for push reminders, and keep what the reminder needs up to date (see push.ts). */
   savePushState(p: import('./push').PushPayload): Promise<void>;
   /** Stop push reminders for a device. */
