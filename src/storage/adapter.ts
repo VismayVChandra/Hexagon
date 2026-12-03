@@ -1,4 +1,4 @@
-import type { ActiveSession, AppData, Exam, FocusRating, Friend, PlanTask, Settings, StudySession, Subject, TimerConfig } from '../types';
+import type { ActiveSession, AppData, EndReason, Exam, FocusRating, Friend, PlanTask, RecoveryChoice, Settings, StudySession, Subject, TimerConfig } from '../types';
 import { AMBIENT_IDS, CUE_TONES } from '../types';
 import { DEFAULT_SETTINGS } from '../data/seed';
 import { migrateCarId } from '../data/cars';
@@ -121,6 +121,16 @@ export function sanitizeTasks(v: unknown): PlanTask[] | undefined {
 }
 
 const sanitizeFocus = (v: unknown): FocusRating | undefined => (v === 1 || v === 2 || v === 3 || v === 4 || v === 5 ? v : undefined);
+const END_REASONS: EndReason[] = ['manual_finish', 'countdown_complete', 'recovery_save'];
+const RECOVERY_CHOICES: RecoveryChoice[] = ['save', 'save_counting_away', 'continue', 'continue_counting_away'];
+const sanitizeEndReason = (v: unknown): EndReason | undefined => END_REASONS.find((r) => r === v);
+const sanitizeRecoveryChoice = (v: unknown): RecoveryChoice | undefined => RECOVERY_CHOICES.find((r) => r === v);
+function sanitizeRecovery(v: unknown): ActiveSession['recovery'] {
+  if (!isObj(v)) return undefined;
+  const choice = sanitizeRecoveryChoice(v.choice);
+  if (!choice || !isNum(v.awayMs) || !isNum(v.at)) return undefined;
+  return { choice, awayMs: Math.max(0, v.awayMs), at: v.at };
+}
 
 function sanitizeRace(v: unknown): StudySession['race'] {
   if (!isObj(v)) return undefined;
@@ -150,6 +160,7 @@ function sanitizeActive(v: unknown): ActiveSession | null {
     carId: isStr(v.carId) ? migrateCarId(v.carId) : undefined,
     raceCars: sanitizeRaceCars(v.raceCars),
     tasks: sanitizeTasks(v.tasks),
+    recovery: sanitizeRecovery(v.recovery),
   };
 }
 
@@ -181,6 +192,9 @@ export function parseAppData(raw: unknown): AppData | null {
       demo: x.demo === true ? true : undefined,
       tasks: sanitizeTasks(x.tasks),
       focus: sanitizeFocus(x.focus),
+      endReason: sanitizeEndReason(x.endReason),
+      recovered: x.recovered === true ? true : undefined,
+      recoveryChoice: sanitizeRecoveryChoice(x.recoveryChoice),
     }));
   const exams: Exam[] = (Array.isArray(raw.exams) ? raw.exams : [])
     .filter((x): x is Record<string, unknown> => isObj(x) && isStr(x.id) && isStr(x.subjectId) && isStr(x.date))

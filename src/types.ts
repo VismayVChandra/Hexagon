@@ -65,6 +65,12 @@ export interface Subject {
   demo?: boolean;
 }
 
+/** How a saved session ended. Older sessions have none of this. */
+export type EndReason = 'manual_finish' | 'countdown_complete' | 'recovery_save';
+
+/** What someone chose when Hexagon asked about a session that had been left behind. */
+export type RecoveryChoice = 'save' | 'save_counting_away' | 'continue' | 'continue_counting_away';
+
 export interface StudySession {
   id: string;
   subjectId: string;
@@ -91,6 +97,11 @@ export interface StudySession {
   tasks?: PlanTask[];
   /** How focused it felt, if the student said. */
   focus?: FocusRating;
+  /** How it ended. Absent on sessions saved before this was recorded. */
+  endReason?: EndReason;
+  /** True when Hexagon asked about this session after it had been left behind (whatever was chosen). */
+  recovered?: boolean;
+  recoveryChoice?: RecoveryChoice;
 }
 
 export interface ActiveSession {
@@ -115,6 +126,8 @@ export interface ActiveSession {
   raceCars?: RaceCars;
   /** What the student plans to get done; ticked off during the session. */
   tasks?: PlanTask[];
+  /** Set when the session was left behind and the student chose to continue it. */
+  recovery?: { choice: RecoveryChoice; awayMs: number; at: number };
 }
 
 export interface Exam {
