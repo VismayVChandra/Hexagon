@@ -464,6 +464,23 @@ begin
       'interacted',         (select count(distinct device_id) from public.events where name = 'app_interact'),
       'welcome_shown',      (select count(distinct device_id) from public.events where name = 'welcome_shown'),
       'crashes_7d',         (select count(*) from public.events where name = 'app_error' and created_at > now() - interval '7 days'),
+      'crashes_total',      (select count(*) from public.events where name = 'app_error'),
+      'push_subscribers',   (select count(*) from public.push_subscriptions),
+      -- Day 1 and day 7 retention: of the devices first seen at least that many days ago, how many opened the app again exactly that many days later.
+      'd1_cohort',          (select count(*) from (select device_id, min((created_at at time zone tz)::date) as d from public.events where name = 'app_open' group by device_id) f where f.d <= today - 1),
+      'd1_retained',        (select count(*) from (select device_id, min((created_at at time zone tz)::date) as d from public.events where name = 'app_open' group by device_id) f where f.d <= today - 1 and exists (
+                                   select 1 from public.events e where e.device_id = f.device_id and e.name = 'app_open'
+                                      and (e.created_at at time zone tz)::date = f.d + 1)),
+      'd7_cohort',          (select count(*) from (select device_id, min((created_at at time zone tz)::date) as d from public.events where name = 'app_open' group by device_id) f where f.d <= today - 7),
+      'd7_retained',        (select count(*) from (select device_id, min((created_at at time zone tz)::date) as d from public.events where name = 'app_open' group by device_id) f where f.d <= today - 7 and exists (
+                                   select 1 from public.events e where e.device_id = f.device_id and e.name = 'app_open'
+                                      and (e.created_at at time zone tz)::date = f.d + 7)),
+      -- Study time is kept on each phone, not here. This estimate adds up the honey cells (5 minutes each) that accounts publish for their hive,
+      -- and the days those accounts have existed. Accounts that don't share their hive are not in it.
+      'study_minutes_est',  (select coalesce(sum(cells), 0) * 5 from public.showcase),
+      'study_accounts',     (select count(*) from public.showcase where cells > 0),
+      'study_account_days', (select coalesce(sum(greatest(1, (now()::date - p.created_at::date))), 0)
+                               from public.showcase s join public.profiles p on p.id = s.user_id where s.cells > 0),
       'sessions_started',   (select count(*) from public.events where name = 'session_start'),
       'sessions_finished',  (select count(*) from public.events where name = 'session_finish'),
       'cars_built',         (select count(*) from public.events where name = 'car_built'),
