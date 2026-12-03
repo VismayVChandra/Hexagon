@@ -5,7 +5,7 @@ import { loadAdminDetails, loadAdminStats, useCloud } from '../cloud/cloud';
 import { CloudError } from '../cloud/types';
 import type { AdminDetails } from '../cloud/adminDetails';
 import { ActivityTab, CarsFriendsTab, PeopleTab, VisitorsListTab } from './AdminPeople';
-import { pct, scorecard, shortDay, sumDaily, visitorFunnel, type AdminStats, type DailyPoint, type FunnelStep } from '../cloud/adminStats';
+import { pct, shortDay, sumDaily, visitorFunnel, type AdminStats, type DailyPoint, type FunnelStep } from '../cloud/adminStats';
 import { Bar } from '../components/bits';
 import { Icon } from '../components/Icon';
 
@@ -140,22 +140,6 @@ function Overview({ s }: { s: AdminStats }) {
         <Tile label="Signed up" value={a.total} hint={`${n(a.signups7d)} new this week`} />
         <Tile label="Started studying" value={o.startedStudying} hint={`${pct(o.startedStudying, o.visitorsTotal)}% of visitors`} />
         <Tile label="Made friends" value={a.withFriends} hint={`${n(a.friendships)} friendships in all`} />
-      </section>
-
-      <section className="card" aria-labelledby="ov-score">
-        <h2 id="ov-score" className="card-title">
-          Scorecard
-        </h2>
-        <p className="muted small">The numbers to quote. A “~” means a rough figure, and the note says how it was worked out.</p>
-        <dl className="scorecard">
-          {scorecard(s).map((r) => (
-            <div key={r.id} className="score-row">
-              <dt>{r.label}</dt>
-              <dd className="num">{r.value}</dd>
-              <dd className="muted small score-note">{r.note}</dd>
-            </div>
-          ))}
-        </dl>
       </section>
 
       <section className="card" aria-labelledby="ov-funnel">
