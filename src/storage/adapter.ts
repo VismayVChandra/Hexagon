@@ -1,4 +1,4 @@
-import type { ActiveSession, AppData, EndReason, Exam, FocusRating, Friend, PlanTask, RecoveryChoice, Settings, StudySession, Subject, TimerConfig } from '../types';
+import type { ActiveSession, AppData, EndReason, EntryPoint, Exam, FocusRating, Friend, PlanTask, RecoveryChoice, Settings, StudySession, Subject, TimerConfig } from '../types';
 import { AMBIENT_IDS, CUE_TONES } from '../types';
 import { DEFAULT_SETTINGS } from '../data/seed';
 import { migrateCarId } from '../data/cars';
@@ -123,6 +123,8 @@ export function sanitizeTasks(v: unknown): PlanTask[] | undefined {
 const sanitizeFocus = (v: unknown): FocusRating | undefined => (v === 1 || v === 2 || v === 3 || v === 4 || v === 5 ? v : undefined);
 const END_REASONS: EndReason[] = ['manual_finish', 'countdown_complete', 'recovery_save'];
 const RECOVERY_CHOICES: RecoveryChoice[] = ['save', 'save_counting_away', 'continue', 'continue_counting_away'];
+const ENTRY_POINTS: EntryPoint[] = ['welcome_quick_start', 'welcome_back', 'home_subject', 'exams_subject', 'study_tab', 'another_round', 'other'];
+const sanitizeEntry = (v: unknown): EntryPoint | undefined => ENTRY_POINTS.find((r) => r === v);
 const sanitizeEndReason = (v: unknown): EndReason | undefined => END_REASONS.find((r) => r === v);
 const sanitizeRecoveryChoice = (v: unknown): RecoveryChoice | undefined => RECOVERY_CHOICES.find((r) => r === v);
 function sanitizeRecovery(v: unknown): ActiveSession['recovery'] {
@@ -160,6 +162,7 @@ function sanitizeActive(v: unknown): ActiveSession | null {
     carId: isStr(v.carId) ? migrateCarId(v.carId) : undefined,
     raceCars: sanitizeRaceCars(v.raceCars),
     tasks: sanitizeTasks(v.tasks),
+    entry: sanitizeEntry(v.entry),
     recovery: sanitizeRecovery(v.recovery),
   };
 }

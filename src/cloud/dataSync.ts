@@ -4,6 +4,7 @@ import { applySyncedData, clearStudyData, getState, isDemoMode, subscribe } from
 import { STORAGE_KEY } from '../storage/adapter';
 import { applySyncDoc, docKey, isEmptyDoc, mergeDocs, parseSyncDoc, toSyncDoc, type SyncDoc } from './syncMerge';
 import { showToast } from '../hooks/hooks';
+import { reportSessionSync } from './timerEvents';
 
 /**
  * Keeps the student's study data (sessions, subjects, exams, cars, goals) in their account, so signing in on another
@@ -233,6 +234,8 @@ async function runOnce() {
       return;
     }
     set(describe(e));
+    const base = readMeta();
+    reportSessionSync('failed', getState().data.sessions, base?.owner === userId ? (base.base?.sessions ?? []) : []);
     schedulePush(POLL_MS); // try again soon even if nothing else changes
   }
 }
@@ -270,6 +273,7 @@ async function cycle(b: CloudBackend) {
     }
 
     const now = Date.now();
+    reportSessionSync('succeeded', doc.sessions, meta.base?.sessions ?? []);
     if (rev !== meta.rev || docKey(doc) !== docKey(meta.base)) writeMeta({ owner: userId, rev, base: doc, lastSyncAt: now });
     set({ status: 'ok', lastSyncAt: now, message: null });
 

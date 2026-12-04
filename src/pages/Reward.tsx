@@ -176,7 +176,7 @@ export default function Reward() {
       <ComeBackCard />
 
       <div className="rw-actions">
-        <button type="button" className="btn btn-secondary rw-another" onClick={() => leave('/study')}>
+        <button type="button" className="btn btn-secondary rw-another" onClick={() => leave('/study?from=reward')}>
           Another round
         </button>
         <button type="button" className="btn btn-primary rw-done" onClick={() => leave('/')} autoFocus>

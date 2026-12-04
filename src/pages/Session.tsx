@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
-import { discardSession, extendActive, finishSession, getState, pauseActive, resumeActive, skipActiveBreak, updateSettings, useStore } from '../store/store';
+import { discardSession, extendActive, finishSession, getState, noteCountdownComplete, pauseActive, resumeActive, skipActiveBreak, updateSettings, useStore } from '../store/store';
 import { haptic, showToast, useMediaQuery, useNow, useWakeLock, wakeLockSupported } from '../hooks/hooks';
 import { computeView } from '../lib/timer';
 import { dayKey, formatClock, formatDuration, spokenDuration, MIN } from '../lib/time';
@@ -84,6 +84,12 @@ export default function Session() {
     };
   });
 
+  // A countdown that has run out is noted once, whether or not it is saved straight away.
+  const countdownDone = !!active && !!view && view.done && active.config.mode === 'countdown';
+  useEffect(() => {
+    if (countdownDone) noteCountdownComplete();
+  }, [countdownDone, active?.id]);
+
   if (!active || !view) {
     if (leaving.current) return null;
     // A session saved from the "Welcome back" prompt ends here with a reward waiting.
@@ -136,13 +142,13 @@ export default function Session() {
   function openFinish() {
     haptic('tap', data.settings.haptics);
     resumeOnClose.current = !!view?.running;
-    pauseActive();
+    pauseActive(Date.now(), { silent: true }); // the finish sheet holds the clock; that is not a pause by the student
     setFinishing(true);
   }
 
   function closeFinish() {
     setFinishing(false);
-    if (resumeOnClose.current) resumeActive();
+    if (resumeOnClose.current) resumeActive(Date.now(), { silent: true });
     resumeOnClose.current = false;
   }
 
@@ -496,7 +502,7 @@ export default function Session() {
               onClick={() => {
                 resumeOnClose.current = false;
                 setFinishing(false);
-                resumeActive();
+                resumeActive(Date.now(), { silent: true });
               }}
             >
               Keep studying

@@ -50,7 +50,7 @@ export default function WelcomeBack() {
     primeAudio();
     haptic('press', data.settings.haptics);
     const s = setupOf(subject.id);
-    const r = startSession({ subjectId: subject.id, topic: '', goal: '', config: { mode: 'countdown', targetMin: 10 }, scene: s.scene, carId: s.carId, friendIds: [] });
+    const r = startSession({ subjectId: subject.id, topic: '', goal: '', config: { mode: 'countdown', targetMin: 10 }, scene: s.scene, carId: s.carId, friendIds: [], entry: 'welcome_back' });
     if (r.ok) navigate('/session', { replace: true });
     else showToast(r.error, 'error');
   }

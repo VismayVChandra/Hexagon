@@ -400,6 +400,7 @@ begin
   if p_device is null then return; end if;
   delete from public.events where device_id = p_device;
   delete from public.visitor_names where device_id = p_device;
+  delete from public.timer_events where device_id = p_device;
 end $$;
 
 -- Record the first name a visitor typed in the welcome. Anyone with the public key may call it, so it is strict: the device must already
@@ -967,6 +968,122 @@ begin
      where f.status = 'accepted' and (f.requester = uid or f.addressee = uid) and p.share_garage;
 end $$;
 
+-- ---------------------------------------------------------------- study timer events (what happened to each study session)
+--
+-- One row per thing that happened to a study session: it started, paused, resumed, was seen alive (a heartbeat every few minutes), a countdown
+-- ran out, it was finished by hand, Hexagon asked about it after it was left behind, the student chose, it was saved, thrown away, or its
+-- sync to the account worked or failed. Each row carries the session's id, so one session's story can be put back together.
+--   * It is ADDITIVE. Nothing existing is changed: public.events and log_event keep working exactly as before. The only edit to an old
+--     function is that forget_device now also deletes these rows, so switching usage counts off removes them too.
+--   * Only ids, times, lengths and fixed words are stored. No subject, topic, notes or name. user_id is filled in by the server from the
+--     sign-in (null for someone who never signed in), so anonymous and signed-in use are recorded the same way.
+--   * Idempotent: the app gives every event an id (the same id for a thing that can only happen once per session), and a repeat is ignored.
+--   * Sent from the app's queue, so it works offline and arrives later. created_at is when it happened on the phone; synced_at is when it arrived.
+--   * Phones can send at most 800 a day each. Rows older than about 13 months are removed now and then.
+
+create table if not exists public.timer_events (
+  id                bigint generated always as identity primary key,
+  event_id          uuid not null unique,
+  name              text not null check (name in (
+                      'study_session_started', 'study_session_paused', 'study_session_resumed', 'study_session_heartbeat',
+                      'study_session_countdown_completed', 'study_session_manual_finished', 'study_session_recovery_shown',
+                      'study_session_recovery_selected', 'study_session_saved', 'study_session_abandoned',
+                      'study_session_sync_failed', 'study_session_sync_succeeded')),
+  session_id        text not null check (char_length(session_id) between 1 and 64),
+  device_id         uuid not null,
+  user_id           uuid references auth.users (id) on delete set null,
+  created_at        timestamptz,
+  synced_at         timestamptz not null default now(),
+  started_at        timestamptz,
+  ended_at          timestamptz,
+  timer_mode        text check (timer_mode is null or timer_mode in ('stopwatch', 'countdown', 'pomodoro')),
+  planned_duration  integer check (planned_duration is null or planned_duration >= 0),
+  actual_focused_duration integer check (actual_focused_duration is null or actual_focused_duration >= 0),
+  end_reason        text check (end_reason is null or end_reason in ('manual_finish', 'countdown_complete', 'recovery_save', 'discarded')),
+  recovery_flag     boolean,
+  recovery_choice   text check (recovery_choice is null or recovery_choice in ('save', 'save_counting_away', 'continue', 'continue_counting_away', 'discard')),
+  entry_point       text check (entry_point is null or entry_point in ('welcome_quick_start', 'welcome_back', 'home_subject', 'exams_subject', 'study_tab', 'another_round', 'other')),
+  session_status    text check (session_status is null or session_status in ('running', 'paused', 'awaiting_completion', 'completed', 'recovered', 'abandoned')),
+  last_heartbeat_at timestamptz,
+  away_ms           integer check (away_ms is null or away_ms >= 0),
+  duplicate_blocked boolean
+);
+create index if not exists timer_events_session_idx on public.timer_events (session_id);
+create index if not exists timer_events_device_idx  on public.timer_events (device_id, synced_at);
+create index if not exists timer_events_name_idx    on public.timer_events (name, synced_at);
+alter table public.timer_events enable row level security;
+
+-- Internal: a time sent as milliseconds since 1970, or null if it is missing or not believable (older than 60 days or more than a day ahead).
+create or replace function public.timer_ms_to_ts(p text)
+returns timestamptz
+language sql stable set search_path = public as $$
+  select case
+    when p ~ '^[0-9]{10,14}$' and to_timestamp(p::bigint / 1000.0) between now() - interval '60 days' and now() + interval '1 day'
+      then to_timestamp(p::bigint / 1000.0)
+  end
+$$;
+
+-- Internal: a length in milliseconds, or null if it is missing or not a plain number. Capped at a week.
+create or replace function public.timer_ms_to_int(p text)
+returns integer
+language sql immutable set search_path = public as $$
+  select case when p ~ '^[0-9]{1,12}$' then least(p::bigint, 604800000)::integer end
+$$;
+
+-- Record one timer event. Unknown names, missing ids and over-the-limit calls are ignored quietly: this must never get in the way of studying.
+create or replace function public.log_timer_event(p_device uuid, p_event jsonb)
+returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  v_name    text;
+  v_id      uuid;
+  v_session text;
+begin
+  if p_device is null or p_event is null or jsonb_typeof(p_event) <> 'object' then return; end if;
+  v_name := p_event->>'name';
+  if v_name is null or v_name not in (
+       'study_session_started', 'study_session_paused', 'study_session_resumed', 'study_session_heartbeat',
+       'study_session_countdown_completed', 'study_session_manual_finished', 'study_session_recovery_shown',
+       'study_session_recovery_selected', 'study_session_saved', 'study_session_abandoned',
+       'study_session_sync_failed', 'study_session_sync_succeeded') then
+    return;
+  end if;
+  begin
+    v_id := (p_event->>'event_id')::uuid;
+  exception when others then
+    return;
+  end;
+  v_session := left(coalesce(p_event->>'session_id', ''), 64);
+  if v_id is null or v_session = '' then return; end if;
+  if (select count(*) from public.timer_events where device_id = p_device and synced_at > now() - interval '1 day') >= 800 then return; end if;
+
+  insert into public.timer_events (
+    event_id, name, session_id, device_id, user_id, created_at, started_at, ended_at, timer_mode, planned_duration, actual_focused_duration,
+    end_reason, recovery_flag, recovery_choice, entry_point, session_status, last_heartbeat_at, away_ms, duplicate_blocked)
+  values (
+    v_id, v_name, v_session, p_device, auth.uid(),
+    public.timer_ms_to_ts(p_event->>'created_at'),
+    public.timer_ms_to_ts(p_event->>'started_at'),
+    public.timer_ms_to_ts(p_event->>'ended_at'),
+    case when p_event->>'timer_mode' in ('stopwatch', 'countdown', 'pomodoro') then p_event->>'timer_mode' end,
+    public.timer_ms_to_int(p_event->>'planned_duration'),
+    public.timer_ms_to_int(p_event->>'actual_focused_duration'),
+    case when p_event->>'end_reason' in ('manual_finish', 'countdown_complete', 'recovery_save', 'discarded') then p_event->>'end_reason' end,
+    case when p_event->>'recovery_flag' in ('true', 'false') then (p_event->>'recovery_flag')::boolean end,
+    case when p_event->>'recovery_choice' in ('save', 'save_counting_away', 'continue', 'continue_counting_away', 'discard') then p_event->>'recovery_choice' end,
+    case when p_event->>'entry_point' in ('welcome_quick_start', 'welcome_back', 'home_subject', 'exams_subject', 'study_tab', 'another_round', 'other') then p_event->>'entry_point' end,
+    case when p_event->>'session_status' in ('running', 'paused', 'awaiting_completion', 'completed', 'recovered', 'abandoned') then p_event->>'session_status' end,
+    public.timer_ms_to_ts(p_event->>'last_heartbeat_at'),
+    public.timer_ms_to_int(p_event->>'away_ms'),
+    case when p_event->>'duplicate_blocked' in ('true', 'false') then (p_event->>'duplicate_blocked')::boolean end)
+  on conflict (event_id) do nothing;
+
+  -- Keep the table small: forget rows older than about 13 months (done now and then, not on every call).
+  if random() < 0.01 then
+    delete from public.timer_events where synced_at < now() - interval '400 days';
+  end if;
+end $$;
+
 -- ---------------------------------------------------------------- the class league (divisions, promotion and demotion)
 --
 -- People who join are put in groups of up to 20 in the same division. For a week (Monday to Sunday) they race on honey cells.
@@ -1298,6 +1415,10 @@ revoke execute on function public.remove_friendship(uuid)                       
 revoke execute on function public.list_friends()                                  from public, anon;
 revoke execute on function public.delete_my_data()                                from public, anon;
 revoke execute on function public.log_event(uuid, text)                           from public;
+revoke all on public.timer_events from anon, authenticated;
+revoke execute on function public.timer_ms_to_ts(text)                             from public, anon, authenticated;
+revoke execute on function public.timer_ms_to_int(text)                            from public, anon, authenticated;
+revoke execute on function public.log_timer_event(uuid, jsonb)                     from public;
 revoke execute on function public.forget_device(uuid)                             from public;
 revoke execute on function public.set_visitor_name(uuid, text)                     from public;
 revoke execute on function public.save_push_state(text, text, text, integer, integer, text, integer, integer, text) from public;
@@ -1320,6 +1441,7 @@ grant execute on function public.remove_friendship(uuid)                        
 grant execute on function public.list_friends()                                   to authenticated;
 grant execute on function public.delete_my_data()                                 to authenticated;
 grant execute on function public.log_event(uuid, text)                            to anon, authenticated;
+grant execute on function public.log_timer_event(uuid, jsonb)                      to anon, authenticated;
 grant execute on function public.forget_device(uuid)                              to anon, authenticated;
 grant execute on function public.set_visitor_name(uuid, text)                      to anon, authenticated;
 grant execute on function public.save_push_state(text, text, text, integer, integer, text, integer, integer, text) to anon, authenticated;

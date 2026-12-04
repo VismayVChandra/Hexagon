@@ -21,7 +21,9 @@ export function useSetupFor() {
  */
 export function useOpenSetup() {
   const navigate = useNavigate();
-  return (subject: Subject) => navigate(`/study?subject=${encodeURIComponent(subject.id)}`);
+  const loc = useLocation();
+  const from = loc.pathname === '/' ? 'home' : 'exams'; // remembered so we know where sessions are started from
+  return (subject: Subject) => navigate(`/study?subject=${encodeURIComponent(subject.id)}&from=${from}`);
 }
 
 /**

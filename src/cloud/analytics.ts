@@ -217,6 +217,13 @@ function safeStorage(): KeyValue | null {
 const newId = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) => (Number(c) ^ (Math.random() * 16) >> (Number(c) / 4)).toString(16)));
 
 let enabled: boolean | null = null;
+const optOutHooks = new Set<() => void>();
+
+/** Whether usage counts are on (and a server is configured). */
+export const isAnalyticsEnabled = (): boolean => cloudConfigured && enabled !== false;
+
+/** Run something whenever usage counts are switched off, so other trails of events can empty themselves too. */
+export const onAnalyticsOptOut = (cb: () => void): void => void optOutHooks.add(cb);
 
 export const analytics = createTracker({
   storage: safeStorage(),
@@ -228,5 +235,8 @@ export const analytics = createTracker({
 export function setAnalyticsEnabled(on: boolean): void {
   enabled = on;
   // Safe to repeat: with no device id saved there is nothing left to forget.
-  if (!on) analytics.optOut();
+  if (!on) {
+    analytics.optOut();
+    optOutHooks.forEach((h) => h());
+  }
 }

@@ -525,6 +525,15 @@ export function createMockBackend(): CloudBackend {
       save();
     },
 
+    async logTimerEvent(_deviceId, e) {
+      void _deviceId;
+      try {
+        const list = JSON.parse(localStorage.getItem('hexagon.mock.timerEvents') ?? '[]') as { id: string }[];
+        if (!list.some((x) => x.id === e.id)) localStorage.setItem('hexagon.mock.timerEvents', JSON.stringify([...list, e].slice(-500)));
+      } catch {
+        /* development stand-in only */
+      }
+    },
     async logEvent(_deviceId, name) {
       void _deviceId;
       localStorage.setItem(EVENTS_KEY, JSON.stringify([...localEvents(), name].slice(-500)));
