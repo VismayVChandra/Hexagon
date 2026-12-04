@@ -1,12 +1,12 @@
-import { Suspense, lazy, useEffect, useRef } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { HashRouter, Link, NavLink, Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import { dismissSummary, heartbeat, initStore, resolveAway, startFresh, updateSettings, useStore, watchOtherTabs } from './store/store';
+import { checkForAway, dismissSummary, heartbeat, initStore, resolveAway, startFresh, updateSettings, useStore, watchOtherTabs } from './store/store';
 import { useApplyTheme, useResolvedTheme } from './lib/theme';
 import { initCloud } from './cloud/cloud';
 import { analytics, setAnalyticsEnabled } from './cloud/analytics';
 import { dismissToast, useNow, useToasts } from './hooks/hooks';
-import { awayInfo, computeView } from './lib/timer';
-import { MIN, dayKey, formatClock, formatDuration, formatTimeOfDay } from './lib/time';
+import { computeView, countdownEndedAt, recoveryPlan, type RecoveryPlan } from './lib/timer';
+import { dayKey, formatClock, formatDayLabel, formatDuration, formatTimeOfDay } from './lib/time';
 import { comebackWanted } from './lib/onboarding';
 import { PipCompanion } from './components/PipCompanion';
 import { initTouchFx } from './lib/touchFx';
@@ -16,7 +16,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { useUpdateReady } from './lib/appUpdate';
 import { AmbientHost } from './components/AmbientHost';
 import { CueHost } from './components/CueHost';
-import { SubjectDot } from './components/bits';
+import { SubjectDot, Toggle } from './components/bits';
 import Home from './pages/Home';
 import Study from './pages/Study';
 import Session from './pages/Session';
@@ -138,7 +138,8 @@ function Shell() {
   const running = !!active && active.resumedAt != null;
   useEffect(() => {
     if (!running) return;
-    const id = window.setInterval(() => heartbeat(), 15_000);
+    // Only a page that is on screen counts as "seen": a tab left open in the background keeps its timers going but nobody is looking.
+    const id = window.setInterval(() => document.visibilityState === 'visible' && heartbeat(), 15_000);
     const onHide = () => heartbeat();
     const onVis = () => document.visibilityState === 'hidden' && heartbeat();
     window.addEventListener('pagehide', onHide);
@@ -149,6 +150,19 @@ function Shell() {
       document.removeEventListener('visibilitychange', onVis);
     };
   }, [running]);
+
+  // Coming back to a session nobody has looked at for a while (the page stayed open): ask, rather than counting the gap.
+  const hasActive = !!active;
+  useEffect(() => {
+    if (!hasActive) return;
+    const onBack = () => document.visibilityState === 'visible' && checkForAway();
+    document.addEventListener('visibilitychange', onBack);
+    window.addEventListener('pageshow', onBack);
+    return () => {
+      document.removeEventListener('visibilitychange', onBack);
+      window.removeEventListener('pageshow', onBack);
+    };
+  }, [hasActive]);
 
   // The celebration card is shown once: drop it when the student moves on from Home.
   useEffect(() => {
@@ -246,48 +260,82 @@ function Shell() {
       <CueHost />
       <ToastHost />
 
-      <Dialog open={!!away} onClose={() => resolveAway('keep')} title="Welcome back" small dismissible={false}>
-        {away && active && <AwayChoices lastSeenAt={away.lastSeenAt} onSaved={() => navigate('/done', { replace: true })} />}
+      <Dialog open={!!away} onClose={() => resolveAway('continue')} title={away && active ? awayTitle(recoveryPlan(active, Date.now())) : 'Still studying?'} small dismissible={false}>
+        {away && active && <AwayChoices onSaved={() => navigate('/done', { replace: true })} />}
       </Dialog>
     </div>
   );
 }
 
-/** Shown when the app reopens and a session was left behind. Saving what was studied is the first choice, so time spent is never lost. */
-function AwayChoices({ lastSeenAt, onSaved }: { lastSeenAt: number; onSaved: () => void }) {
+function awayTitle(plan: RecoveryPlan): string {
+  return plan.countdownDone ? 'Your countdown finished' : plan.paused ? 'You left a session paused' : 'Still studying?';
+}
+
+/** "today at 5:02 pm", "yesterday at 11:40 pm", or the date. */
+function whenText(ts: number, now: number): string {
+  const day = formatDayLabel(dayKey(ts), now);
+  return `${day === 'Today' ? 'today' : day === 'Yesterday' ? 'yesterday' : day} at ${formatTimeOfDay(ts)}`;
+}
+
+/**
+ * Shown when a session was left behind, on app load or when the app comes back to the front. It says what Hexagon can vouch for (up to the last
+ * time it saw the session open) and lets the student finish it, carry on, or let it go. Time nobody saw is only counted if they say they were
+ * studying, and then only up to a limit, so a forgotten session never turns into hours of study.
+ */
+function AwayChoices({ onSaved }: { onSaved: () => void }) {
   const { data } = useStore();
   const active = data.active;
+  const [counting, setCounting] = useState(false);
   if (!active) return null;
-  const info = awayInfo(active, Date.now());
-  const worthSaving = info.studiedMs >= MIN;
-  const at = formatTimeOfDay(lastSeenAt);
-  const wasRunning = active.resumedAt != null;
+  const now = Date.now();
+  const plan = recoveryPlan(active, now);
+  const subject = data.subjects.find((s) => s.id === active.subjectId)?.name ?? 'your session';
+  const claim = plan.claimableMs != null;
+  const useClaim = counting && claim;
+  const amount = useClaim ? (plan.claimableMs as number) : plan.verifiedMs;
+  const seenAt = formatTimeOfDay(active.lastSeenAt);
+  const started = whenText(active.startedAt, now);
+  const endedAt = countdownEndedAt(active);
+
   return (
     <>
-      <p>
-        Your session {wasRunning ? 'was still running' : 'was paused'} when you left at <strong>{at}</strong>.{' '}
-        {worthSaving ? `You had studied ${formatDuration(info.studiedMs)} by then.` : 'Less than a minute had been studied by then.'}
-      </p>
+      {plan.countdownDone ? (
+        <p>
+          You set a {formatDuration(plan.targetMs ?? 0)} countdown for <strong>{subject}</strong> {started}. It finished at {formatTimeOfDay(endedAt ?? now)}. Hexagon last saw it open at {seenAt}, after{' '}
+          {formatDuration(plan.verifiedMs)}.
+        </p>
+      ) : plan.paused ? (
+        <p>
+          <strong>{subject}</strong> was paused after {formatDuration(plan.verifiedMs)}. You started it {started}.
+        </p>
+      ) : (
+        <p>
+          You started <strong>{subject}</strong> {started}. Hexagon last saw it open at {seenAt}, {formatDuration(plan.awayMs)} ago, after {formatDuration(plan.verifiedMs)} of study.
+        </p>
+      )}
+      {!plan.paused && <p className="muted small">Time away isn’t counted unless you tell us you were studying.</p>}
+      {claim && (
+        <Toggle
+          id="away-count"
+          checked={counting}
+          onChange={setCounting}
+          label={plan.countdownDone ? `I was studying until it finished` : 'I was studying the whole time'}
+          description={`Counts the extra ${formatDuration(plan.unverifiedMs)} too.`}
+        />
+      )}
       <div className="dialog-actions dialog-actions-stack">
-        {worthSaving && (
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => {
-              if (resolveAway('save')) onSaved();
-            }}
-          >
-            Save my {formatDuration(info.studiedMs)}
-          </button>
-        )}
-        {info.canKeep && (
-          <button type="button" className={`btn ${worthSaving ? 'btn-quiet' : 'btn-primary'}`} onClick={() => resolveAway('keep')}>
-            Keep counting — I was studying
-          </button>
-        )}
-        {!worthSaving && !info.canKeep && (
-          <button type="button" className="btn btn-primary" onClick={() => resolveAway('keep')}>
-            Keep this session
+        <button
+          type="button"
+          className="btn btn-primary"
+          onClick={() => {
+            if (resolveAway(useClaim ? 'save_counting_away' : 'save')) onSaved();
+          }}
+        >
+          {plan.countdownDone ? `Collect ${formatDuration(amount)}` : `Finish and collect ${formatDuration(amount)}`}
+        </button>
+        {(plan.canContinue || plan.paused) && (
+          <button type="button" className="btn btn-secondary" onClick={() => resolveAway(useClaim ? 'continue_counting_away' : 'continue')}>
+            {plan.paused ? 'Keep it paused' : 'Continue studying'}
           </button>
         )}
         <button type="button" className="btn btn-quiet btn-danger-text" onClick={() => resolveAway('discard')}>

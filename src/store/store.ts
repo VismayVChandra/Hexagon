@@ -1,11 +1,11 @@
 import { useSyncExternalStore } from 'react';
-import type { ActiveSession, AppData, Exam, FocusRating, Friend, PlanTask, RaceCars, Scene, SessionSummary, Settings, SetupMemory, StudySession, Subject, TimerConfig } from '../types';
+import type { ActiveSession, AppData, EndReason, Exam, FocusRating, Friend, PlanTask, RaceCars, RecoveryChoice, Scene, SessionSummary, Settings, SetupMemory, StudySession, Subject, TimerConfig } from '../types';
 import { rememberSetup } from '../lib/setup';
 import { LocalStorageAdapter, MemoryAdapter, STORAGE_KEY, StorageError, parseAppData, type StudyStorage } from '../storage/adapter';
 import { emptyData, SUBJECT_COLORS } from '../data/seed';
 import { makeSimFriend } from '../data/friendsSim';
 import { uid } from '../lib/id';
-import { computeView, isAway, extendCountdown, pause, resume, skipBreak, stopAtLastSeen } from '../lib/timer';
+import { computeView, continueFromLastSeen, countdownEndedAt, extendCountdown, isAway, pause, recoveryPlan, resume, skipBreak, stopAtLastSeen } from '../lib/timer';
 import { dayKey as dayKeyOf, isValidDayKey } from '../lib/time';
 import { currentStreak, longestStreak, todayMs, weekMs } from '../lib/stats';
 import { streakState } from '../lib/streak';
@@ -328,37 +328,87 @@ export function removeActiveTask(id: string) {
 export function heartbeat(now = Date.now()) {
   const a = state.data.active;
   if (!a || a.resumedAt == null) return;
+  // While the "still studying?" question is open, the time Hexagon can vouch for must not creep forward: a heartbeat would quietly turn the whole gap into seen time.
+  if (state.away) return;
+  // The same goes for a long silence: it is asked about first, never papered over by the next heartbeat.
+  if (isAway(a, now)) {
+    checkForAway(now);
+    return;
+  }
   mutate((d) => (d.active ? { ...d, active: { ...d.active, lastSeenAt: now } } : d));
 }
 
+export type AwayChoice = 'save' | 'save_counting_away' | 'continue' | 'continue_counting_away' | 'discard';
+
 /**
- * What to do with a session that was left behind. "save" stops it where they left off and saves it (it counts, with its honey and car progress, as of that
- * moment) and returns true so the caller can show the reward. "discard" throws it away.
+ * What to do with a session that was left behind. Time is only credited up to the last moment Hexagon saw the session open, unless the student
+ * says they were studying, and then at most `COUNT_AWAY_MAX_MS` of it. Returns true when a session was saved, so the caller can show the reward.
+ *  - save: stop where Hexagon last saw it open, and save that.
+ *  - save_counting_away: save, counting the time since then too (only when that is on offer).
+ *  - continue: carry on from now; the time nobody saw is not counted. A paused session just stays paused.
+ *  - continue_counting_away: carry on, counting the time since then too (only when that is on offer).
+ *  - discard: throw it away.
+ * An old name for "continue" is still accepted ('keep').
  */
-export function resolveAway(choice: 'keep' | 'stop' | 'save' | 'discard', now = Date.now()): boolean {
+export function resolveAway(choice: AwayChoice | 'keep' | 'stop', now = Date.now()): boolean {
   const a = state.data.active;
   let saved = false;
   if (a) {
-    if (choice === 'save') {
-      mutate((d) => ({ ...d, active: d.active ? stopAtLastSeen(d.active) : null }));
-      saved = finishSession('', undefined, a.lastSeenAt).ok;
-    } else if (choice === 'discard') {
+    const plan = recoveryPlan(a, now);
+    const asked: AwayChoice = choice === 'keep' ? 'continue' : choice === 'stop' ? 'save' : choice;
+    // A countdown that has run out can only be saved or discarded: carrying on would count time nobody can vouch for.
+    const c: AwayChoice = plan.countdownDone && (asked === 'continue' || asked === 'continue_counting_away') ? 'save' : asked;
+    const counting = (c === 'save_counting_away' || c === 'continue_counting_away') && plan.claimableMs != null;
+    if (c === 'save' || c === 'save_counting_away') {
+      if (counting) {
+        saved = finishSession('', undefined, now, { reason: 'recovery_save', recovered: true, choice: 'save_counting_away' }).ok;
+      } else {
+        mutate((d) => ({ ...d, active: d.active ? stopAtLastSeen(d.active) : null }));
+        saved = finishSession('', undefined, a.lastSeenAt, { reason: 'recovery_save', recovered: true, choice: 'save' }).ok;
+      }
+    } else if (c === 'discard') {
       mutate((d) => ({ ...d, active: null }));
-    } else {
-      mutate((d) => ({
-        ...d,
-        active: d.active ? (choice === 'stop' ? stopAtLastSeen(d.active) : { ...d.active, lastSeenAt: now }) : null,
-      }));
+    } else if (plan.paused) {
+      mutate((d) => ({ ...d, active: d.active ? { ...d.active, lastSeenAt: now, recovery: { choice: 'continue', awayMs: 0, at: now } } : null }));
+    } else if (plan.canContinue) {
+      const choiceMade = counting ? 'continue_counting_away' : 'continue';
+      const meta = { choice: choiceMade, awayMs: plan.awayMs, at: now } as const;
+      mutate((d) => ({ ...d, active: d.active ? { ...(counting ? { ...d.active, lastSeenAt: now } : continueFromLastSeen(d.active, now)), recovery: meta } : null }));
     }
   }
   set({ away: null });
   return saved;
 }
 
-export function finishSession(notes: string, focus?: FocusRating, now = Date.now()): Result<StudySession> {
+/** Call when the app comes back to the front: a running session that nobody has seen for a while is asked about, even if the page stayed open. */
+export function checkForAway(now = Date.now()) {
+  if (state.status !== 'ready' || state.away) return;
+  const a = state.data.active;
+  if (!a || a.resumedAt == null) return; // a paused clock is not running up time; app load still asks about those
+  if (isAway(a, now)) set({ away: { lastSeenAt: a.lastSeenAt } });
+}
+
+export interface FinishOptions {
+  reason?: EndReason;
+  recovered?: boolean;
+  choice?: RecoveryChoice;
+}
+
+export function finishSession(notes: string, focus?: FocusRating, now = Date.now(), opts: FinishOptions = {}): Result<StudySession> {
   const a = state.data.active;
   if (!a) return { ok: false, error: 'There is no session to save.' };
+  // A session is saved once. If this one is already in the history (a stale copy came back), just close it: nothing is credited a second time.
+  const already = state.data.sessions.find((x) => x.id === a.id);
+  if (already) {
+    mutate((d) => ({ ...d, active: null }));
+    return { ok: true, value: already };
+  }
   const v = computeView(a, now);
+  // A countdown that ran out ended when it hit zero, not when someone got round to saving it.
+  const zeroAt = a.config.mode === 'countdown' && v.done ? countdownEndedAt(a) : null;
+  const endedAt = zeroAt != null ? Math.max(a.startedAt, Math.min(now, zeroAt)) : now;
+  const endReason: EndReason = opts.reason ?? (zeroAt != null ? 'countdown_complete' : 'manual_finish');
+  const recoveryChoice: RecoveryChoice | undefined = opts.recovered ? opts.choice : a.recovery?.choice;
   // A race scene ends with a result: Grands Prix won by each car, and who was ahead.
   let raceOutcome: StudySession['race'];
   let raceSummary: SessionSummary['race'];
@@ -388,7 +438,7 @@ export function finishSession(notes: string, focus?: FocusRating, now = Date.now
     notes: notes.trim().slice(0, 600),
     mode: a.config.mode,
     startedAt: a.startedAt,
-    endedAt: now,
+    endedAt,
     studiedMs: v.studiedMs,
     breakMs: v.breakMs,
     friendIds: a.friendIds,
@@ -398,6 +448,8 @@ export function finishSession(notes: string, focus?: FocusRating, now = Date.now
     race: raceOutcome,
     tasks: a.tasks,
     focus,
+    endReason,
+    ...(recoveryChoice ? { recovered: true, recoveryChoice } : {}),
   };
   const before = state.data.sessions;
   const after = [...before, session];

@@ -160,6 +160,20 @@ export default function Session() {
     }
   }
 
+  /** A countdown that has run out: one tap saves it, no questions. Tapping again or reopening can't save it twice. */
+  function collect() {
+    if (leaving.current) return;
+    leaving.current = true;
+    const r = finishSession('');
+    if (r.ok) {
+      haptic('success', data.settings.haptics);
+      navigate('/done', { replace: true });
+    } else {
+      leaving.current = false;
+      showToast(r.error, 'error');
+    }
+  }
+
   function discard() {
     leaving.current = true;
     discardSession();
@@ -320,7 +334,7 @@ export default function Session() {
                 </>
               )}
               {paused && <p className="fm-note">Take your time. Pausing never costs you cells or your streak.</p>}
-              {view.done && <p className="fm-note">You studied the full {formatDuration(view.studiedMs)}. Finish up, or add a little more time.</p>}
+              {view.done && <p className="fm-note">Time’s up. You studied the full {formatDuration(view.studiedMs)}. Save it to collect your honey, or add a little more time.</p>}
             </>
           )}
           <p className="sr-only" role="status">
@@ -339,8 +353,11 @@ export default function Session() {
                   +10 min
                 </button>
               </div>
-              <button type="button" className="fm-btn fm-btn-honey" onClick={openFinish}>
-                <Icon name="flag" size={18} /> Finish
+              <button type="button" className="fm-btn fm-btn-honey" onClick={collect}>
+                <Icon name="check" size={18} /> Save session
+              </button>
+              <button type="button" className="fm-ghost" onClick={openFinish}>
+                Add a note first
               </button>
             </>
           ) : isBreak ? (

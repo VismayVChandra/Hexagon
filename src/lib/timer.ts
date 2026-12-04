@@ -207,3 +207,71 @@ export function awayInfo(s: ActiveSession, now: number): AwayInfo {
 export function modeLabel(mode: ActiveSession['config']['mode']): string {
   return mode === 'stopwatch' ? 'Stopwatch' : mode === 'countdown' ? 'Countdown' : 'Pomodoro';
 }
+
+// ---- a session left behind: what can be vouched for, and what the student may choose ----
+
+/**
+ * The most unverified time a student may choose to count (with "I was studying"). Time Hexagon can't vouch for is never added by itself;
+ * this only caps what someone can add by saying so, so a session forgotten overnight can't turn into hours of study.
+ */
+export const COUNT_AWAY_MAX_MS = 2 * 60 * MIN;
+
+/** Where an open session is: counting, paused, or a countdown that has run out and is waiting to be saved. */
+export type SessionState = 'running' | 'paused' | 'awaiting_completion';
+
+export function sessionState(s: ActiveSession, now: number): SessionState {
+  if (s.config.mode === 'countdown' && computeView(s, now).done) return 'awaiting_completion';
+  return s.resumedAt != null ? 'running' : 'paused';
+}
+
+/** When a countdown reached zero, or null if it has not (or is paused short of it). */
+export function countdownEndedAt(s: ActiveSession): number | null {
+  if (s.config.mode !== 'countdown') return null;
+  const target = (s.config.targetMin ?? 25) * MIN;
+  if (s.runMs >= target) return s.resumedAt ?? s.lastSeenAt;
+  if (s.resumedAt == null) return null;
+  return s.resumedAt + (target - s.runMs);
+}
+
+export interface RecoveryPlan {
+  /** An open session that is paused has nothing unverified: its time is exact. */
+  paused: boolean;
+  /** A countdown that has already run out. */
+  countdownDone: boolean;
+  /** The countdown's length, if it is one. */
+  targetMs: number | null;
+  /** Study time Hexagon can vouch for: up to the last time it saw the session open. */
+  verifiedMs: number;
+  /** Time since it last saw the session open (0 while paused). */
+  awayMs: number;
+  /** What the clock would credit if the whole gap were counted, or null when that is not on offer (nothing to add, or too much to take on trust). */
+  claimableMs: number | null;
+  /** The part of `claimableMs` that nobody can vouch for. */
+  unverifiedMs: number;
+  /** The clock can carry on from now. */
+  canContinue: boolean;
+}
+
+export function recoveryPlan(s: ActiveSession, now: number): RecoveryPlan {
+  const running = s.resumedAt != null;
+  const view = computeView(s, now);
+  const verifiedMs = computeView(stopAtLastSeen(s), s.lastSeenAt).studiedMs;
+  const unverifiedMs = running ? Math.max(0, view.studiedMs - verifiedMs) : 0;
+  const countdownDone = s.config.mode === 'countdown' && view.done;
+  return {
+    paused: !running,
+    countdownDone,
+    targetMs: s.config.mode === 'countdown' ? (s.config.targetMin ?? 25) * MIN : null,
+    verifiedMs,
+    awayMs: running ? Math.max(0, now - s.lastSeenAt) : 0,
+    claimableMs: running && unverifiedMs > 0 && unverifiedMs <= COUNT_AWAY_MAX_MS ? view.studiedMs : null,
+    unverifiedMs,
+    canContinue: running && !countdownDone,
+  };
+}
+
+/** Carry on from now, without counting the time nobody saw. The clock restarts at the last time the session was seen open. */
+export function continueFromLastSeen(s: ActiveSession, now: number): ActiveSession {
+  if (s.resumedAt == null) return { ...s, lastSeenAt: now };
+  return { ...stopAtLastSeen(s), resumedAt: now, lastSeenAt: now };
+}
