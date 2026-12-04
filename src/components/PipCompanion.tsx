@@ -36,7 +36,8 @@ export function PipCompanion() {
   const [arriving, setArriving] = useState(() => !arrived && !reducedMotion());
 
   const route = loc.pathname;
-  const hidden = !data.settings.pip || !!data.active || pipHiddenOn(route);
+  // On Home, Pip is already in the Today's focus card, so the floating one steps aside rather than sit on top of Home's content.
+  const hidden = !data.settings.pip || !!data.active || pipHiddenOn(route) || route === '/';
 
   const today = dayKey(now);
   const real = data.sessions.filter((s) => !s.demo);

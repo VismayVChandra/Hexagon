@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CHEST_ID, CHEST_REWARD, LEAGUE_REWARD, POOL, claimKey, claimReward, isClaimKey, isLeagueKey, leagueKey, questBoard, questProgress, questsForDay, questById, type QuestContext } from './quests';
+import { CHEST_ID, CHEST_REWARD, LEAGUE_REWARD, POOL, SHOWN_QUESTS, claimKey, claimReward, isClaimKey, isLeagueKey, leagueKey, prioritizeQuests, questBoard, questProgress, questsForDay, questById, type QuestContext } from './quests';
 import type { StudySession } from '../types';
 
 const MIN = 60_000;
@@ -136,5 +136,35 @@ describe('the class league reward', () => {
 
   it('refuses keys that are not a week', () => {
     for (const k of ['league:', 'league:soon', 'league:2026-11-30:x', 'leagues:2026-11-30', 'league:20261130']) expect(isClaimKey(k)).toBe(false);
+  });
+});
+
+describe('which quests Home shows first', () => {
+  it('puts quests ready to collect first, then ones in progress, then finished ones, keeping the order inside each group', () => {
+    const c = ctx({ dailyGoalMin: 90 });
+    const day = DAY;
+    // 6 cells (30 min) in one go finishes "fill 6 cells" and, being 30 minutes, any 25-minute quest.
+    const board = questBoard(day, { ...c, sessions: [session(30)] }, []);
+    const ordered = prioritizeQuests(board.rows);
+    expect(ordered).toHaveLength(board.rows.length);
+    const ranks = ordered.map((r) => (r.claimable ? 0 : r.progress.done ? 2 : 1));
+    expect([...ranks].sort()).toEqual(ranks);
+    expect(ordered[0].claimable).toBe(true);
+  });
+
+  it('moves a collected quest to the back', () => {
+    const c = ctx();
+    const first = questBoard(DAY, { ...c, sessions: [session(30)] }, []);
+    const doneId = first.rows.find((r) => r.progress.done)?.quest.id as string;
+    const after = questBoard(DAY, { ...c, sessions: [session(30)] }, [claimKey(DAY, doneId)]);
+    const ordered = prioritizeQuests(after.rows);
+    const last = ordered[ordered.length - 1];
+    expect(last.claimed).toBe(true);
+    expect(last.quest.id).toBe(doneId);
+  });
+
+  it('shows two quests up front, and leaves one for "more"', () => {
+    expect(SHOWN_QUESTS).toBe(2);
+    expect(questsForDay(DAY, ctx())).toHaveLength(3);
   });
 });

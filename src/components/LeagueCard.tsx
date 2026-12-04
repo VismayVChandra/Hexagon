@@ -7,7 +7,7 @@ import { daysLeftInWeek, leagueFor, weekCells } from '../lib/league';
 import { dayKey, weekStartKey } from '../lib/time';
 import { useStore } from '../store/store';
 
-/** The Home card for the weekly league: this week's tier and how far the next one is. */
+/** The weekly league card (in Together): this week's tier and how far the next one is, or the class league place. */
 export function LeagueCard() {
   const { data } = useStore();
   const now = useNow(true, 60_000);
@@ -15,8 +15,18 @@ export function LeagueCard() {
   const { league, next, progress, toNext } = leagueFor(cells);
   const left = daysLeftInWeek(now);
   const dv = useDivision(false);
-  // Nothing to show a brand-new student: the league appears once they have filled a cell of their own.
-  if (!data.sessions.some((s) => !s.manual && !s.demo)) return null;
+  // A brand-new student has no standing yet, so they get a plain way into the league page instead.
+  if (!data.sessions.some((s) => !s.manual && !s.demo)) {
+    return (
+      <Link to="/league" className="card league-card" aria-label="Weekly league. See who has filled the most honey this week.">
+        <span className="league-text">
+          <span className="eyebrow">Weekly league</span>
+          <strong>Who filled the most honey this week?</strong>
+        </span>
+        <Icon name="chevron" size={20} />
+      </Link>
+    );
+  }
   // Someone in the class league sees their division and place; everyone else sees their own week.
   if (dv.kind === 'group' && dv.me) {
     const zone = dv.rows.length < 3 ? '' : dv.me.zone === 'up' ? 'Moving up' : dv.me.zone === 'down' ? 'In the demotion zone' : dv.toPromotion > 0 ? `${dv.toPromotion} more for the promotion zone` : 'Safe this week';

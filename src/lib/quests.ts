@@ -134,6 +134,18 @@ export interface QuestBoard {
   claimableCount: number;
 }
 
+/** How many quests Home shows without being asked. The rest (and the all-quests bonus) are one tap away. */
+export const SHOWN_QUESTS = 2;
+
+/** The order to show quests in: ready to collect first, then still in progress, then finished and collected. Order within each group is kept. */
+export function prioritizeQuests(rows: QuestRow[]): QuestRow[] {
+  const rank = (r: QuestRow) => (r.claimable ? 0 : r.progress.done ? 2 : 1);
+  return rows
+    .map((r, i) => ({ r, i }))
+    .sort((a, b) => rank(a.r) - rank(b.r) || a.i - b.i)
+    .map((x) => x.r);
+}
+
 export function questBoard(day: string, ctx: QuestContext, claimed: string[]): QuestBoard {
   const have = new Set(claimed);
   const rows = questsForDay(day, ctx).map((quest) => {

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { dismissSummary, setSessionFocus, useStore } from '../store/store';
 import { haptic } from '../hooks/hooks';
@@ -12,8 +12,9 @@ import { ComeBackCard } from '../components/ComeBackCard';
 import { FOCUS_LABELS } from '../components/SessionExtras';
 import { shareSummary } from '../components/SummaryCard';
 import { carById } from '../data/cars';
+import { tomorrowNudge } from '../lib/focus';
 import { STREAK_MILESTONES } from '../lib/stats';
-import { MIN, formatDuration } from '../lib/time';
+import { MIN, dayKey, daysBetween, formatDuration } from '../lib/time';
 import type { FocusRating } from '../types';
 
 interface Row {
@@ -23,14 +24,21 @@ interface Row {
   badge?: string;
 }
 
-/** One reward screen after every saved session: honey, streak, goal, car and a focus rating. Celebrates once, in one place. */
+/**
+ * One reward screen after every saved session, in this order: the session you just finished, the honey it earned (and why), where today stands,
+ * anything special it did (streak, car, rank), a kind word about tomorrow, and an optional focus rating. Done is the main button; another round and sharing are
+ * quieter. At most one gentle offer (install or reminders) waits underneath, so nothing competes with finishing.
+ */
 export default function Reward() {
   const { data, summary } = useStore();
   const navigate = useNavigate();
   const session = summary ? data.sessions.find((s) => s.id === summary.sessionId) : undefined;
   const [rating, setRating] = useState<FocusRating | undefined>(session?.focus);
   const cellsShown = useCountUp(summary?.cellsAdded ?? 0);
-  if (!summary) return <Navigate to="/" replace />;
+  // Where the student chose to go. Clearing the summary re-renders this page before the navigation lands, and the redirect below used to win,
+  // so "Another round" ended up on Home. It now goes where it was asked to.
+  const leavingTo = useRef<string | null>(null);
+  if (!summary) return <Navigate to={leavingTo.current ?? '/'} replace />;
 
   const subject = data.subjects.find((s) => s.id === summary.subjectId);
   const short = summary.studiedMs < MIN;
@@ -54,6 +62,16 @@ export default function Reward() {
   const detail = [formatDuration(summary.studiedMs), subject?.name, session?.topic].filter(Boolean).join(' · ');
   const todayPct = summary.dailyGoalMs > 0 ? summary.todayMs / summary.dailyGoalMs : 0;
 
+  // A kind word about tomorrow. A nearby exam is worth a mention; a missed day never is.
+  const today = dayKey(Date.now());
+  const nextExam = data.exams.filter((e) => !e.demo && e.date >= today).sort((a, b) => a.date.localeCompare(b.date))[0];
+  const nudge = tomorrowNudge({
+    streakDays: summary.streakDays,
+    cellsToday: summary.cellsAdded,
+    examDays: nextExam ? daysBetween(today, nextExam.date) : null,
+    examSubject: nextExam ? data.subjects.find((s) => s.id === nextExam.subjectId)?.name : undefined,
+  });
+
   function rate(n: FocusRating) {
     const next = rating === n ? undefined : n;
     setRating(next);
@@ -62,6 +80,7 @@ export default function Reward() {
   }
 
   function leave(to: string) {
+    leavingTo.current = to;
     dismissSummary();
     navigate(to, { replace: true });
   }
@@ -77,7 +96,7 @@ export default function Reward() {
         <p className="muted">{detail}</p>
       </header>
 
-      {summary.cellsAdded > 0 && (
+      {summary.cellsAdded > 0 ? (
         <section className="card rw-cells" aria-label="Honey earned">
           <span className="rw-hex pop-in" aria-hidden="true">
             +{cellsShown}
@@ -86,9 +105,14 @@ export default function Reward() {
             <strong>
               {summary.cellsAdded} honey {summary.cellsAdded === 1 ? 'cell' : 'cells'}
             </strong>
+            <span className="muted small">Every 5 focused minutes fills one and grows your hive.</span>
             {summary.goldenEarned && <span className="rw-golden">Incl. a golden cell · 25 min straight</span>}
           </div>
         </section>
+      ) : (
+        !short && (
+          <p className="muted small rw-no-cells">A honey cell fills with every 5 focused minutes. Next time.</p>
+        )
       )}
 
       {summary.race && raceWinner && raceLoser && (
@@ -117,7 +141,18 @@ export default function Reward() {
         </section>
       )}
 
-      {(rows.length > 0 || summary.car || !summary.goalReached) && (
+      <section className="card rw-today" aria-label="Today">
+        <div className="rw-today-top">
+          <strong>Today</strong>
+          <span className="muted small">
+            {formatDuration(summary.todayMs)} of {formatDuration(summary.dailyGoalMs)}
+            {summary.goalReached ? ' · goal reached' : ''}
+          </span>
+        </div>
+        <Bar value={todayPct} label="Today's goal" />
+      </section>
+
+      {(rows.length > 0 || summary.car) && (
         <ul className="rw-rows" aria-label="What this session did">
           {rows.map((r, i) => (
             <li key={r.title} className="rw-row rise" style={{ animationDelay: `${120 + i * 100}ms` }}>
@@ -140,22 +175,10 @@ export default function Reward() {
               </span>
             </li>
           )}
-          {!summary.goalReached && (
-            <li className="rw-row rise" style={{ animationDelay: `${120 + (rows.length + (summary.car ? 1 : 0)) * 100}ms` }}>
-              <span className="rw-ico green">
-                <Icon name="clock" size={20} />
-              </span>
-              <span className="rw-row-text">
-                <strong>Today</strong>
-                <span className="muted small">
-                  {formatDuration(summary.todayMs)} of {formatDuration(summary.dailyGoalMs)}
-                </span>
-                <Bar value={todayPct} label="Today's goal" />
-              </span>
-            </li>
-          )}
         </ul>
       )}
+
+      <p className="rw-nudge">{nudge}</p>
 
       <div className="rw-rate">
         <p id="rw-rate-h" className="rw-rate-title">
@@ -173,21 +196,23 @@ export default function Reward() {
         </p>
       </div>
 
-      <ComeBackCard />
-
       <div className="rw-actions">
-        <button type="button" className="btn btn-secondary rw-another" onClick={() => leave('/study?from=reward')}>
-          Another round
-        </button>
-        <button type="button" className="btn btn-primary rw-done" onClick={() => leave('/')} autoFocus>
+        <button type="button" className="btn btn-primary btn-lg btn-block rw-done" onClick={() => leave('/')} autoFocus>
           Done
         </button>
+        <div className="rw-secondary">
+          <button type="button" className="link-btn" onClick={() => leave('/study?from=reward')}>
+            Another round
+          </button>
+          {!short && (
+            <button type="button" className="link-btn rw-share" onClick={() => void shareSummary(summary, subject)}>
+              <Icon name="share" size={16} /> Share with a friend
+            </button>
+          )}
+        </div>
       </div>
-      {!short && (
-        <button type="button" className="link-btn rw-share" onClick={() => void shareSummary(summary, subject)}>
-          <Icon name="share" size={16} /> Share with a friend
-        </button>
-      )}
+
+      <ComeBackCard />
     </div>
   );
 }

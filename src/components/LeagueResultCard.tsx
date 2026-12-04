@@ -9,7 +9,8 @@ import { claimLeaguePromotion, useStore } from '../store/store';
 
 const SEEN_KEY = 'hexagon.league.seen';
 
-function seenWeek(): string {
+/** The last week whose league result has been dismissed on this device. */
+export function seenWeek(): string {
   try {
     return localStorage.getItem(SEEN_KEY) ?? '';
   } catch {

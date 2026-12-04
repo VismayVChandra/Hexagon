@@ -18,7 +18,7 @@ export function RecapCard() {
       <span className="league-text">
         <span className="eyebrow">{offer.label} in review</span>
         <strong>{formatDuration(r.focusMs)} focused · {r.cells} honey {r.cells === 1 ? 'cell' : 'cells'}</strong>
-        <span className="muted small">{r.headline}. See it and share it.</span>
+        <span className="muted small">{r.headline.replace(/[.!]+$/, '')}. See it and share it.</span>
       </span>
       <Icon name="chevron" size={20} />
     </Link>

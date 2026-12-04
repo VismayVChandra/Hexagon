@@ -7,7 +7,6 @@ import { analytics, setAnalyticsEnabled } from './cloud/analytics';
 import { dismissToast, useNow, useToasts } from './hooks/hooks';
 import { computeView, countdownEndedAt, recoveryPlan, type RecoveryPlan } from './lib/timer';
 import { dayKey, formatClock, formatDayLabel, formatDuration, formatTimeOfDay } from './lib/time';
-import { comebackWanted } from './lib/onboarding';
 import { PipCompanion } from './components/PipCompanion';
 import { initTouchFx } from './lib/touchFx';
 import { Icon, Logo } from './components/Icon';
@@ -96,7 +95,8 @@ function ResumeBar() {
   const active = data.active;
   const now = useNow(!!active && !!active.resumedAt, 1000);
   const loc = useLocation();
-  if (!active || loc.pathname === '/session') return null;
+  // On Home the hero already shows the session and its Return button, so the floating pill stays out of the way there.
+  if (!active || loc.pathname === '/session' || loc.pathname === '/') return null;
   const v = computeView(active, now);
   const subject = data.subjects.find((s) => s.id === active.subjectId);
   const label = v.done ? 'Time’s up' : v.phase === 'break' ? 'On a break' : v.running ? 'Studying' : 'Paused';
@@ -182,7 +182,7 @@ function Shell() {
   }, [loc.pathname]);
 
   return (
-    <div className={`shell${inSession ? ' shell-session' : ''}${loc.pathname === '/' ? ' shell-home' : ''}`}>
+    <div className={`shell${inSession ? ' shell-session' : ''}${loc.pathname === '/' ? ' shell-home' : ''}${active && !inSession && loc.pathname !== '/' ? ' has-resume' : ''}`}>
       <a href="#main" className="skip-link" onClick={(e) => { e.preventDefault(); mainRef.current?.focus(); }}>
         Skip to content
       </a>
@@ -222,7 +222,7 @@ function Shell() {
           </NavLink>
           <NavLink to="/friends" className="nav-link">
             <Icon name="users" />
-            <span>Friends</span>
+            <span>Together</span>
           </NavLink>
           <NavLink to="/exams" className="nav-link">
             <Icon name="calendar" />
@@ -346,14 +346,6 @@ function AwayChoices({ onSaved }: { onSaved: () => void }) {
   );
 }
 
-function comebackShownToday(): boolean {
-  try {
-    return sessionStorage.getItem('hexagon.comeback') === dayKey(Date.now());
-  } catch {
-    return false;
-  }
-}
-
 /** Welcome, reward and come-back screens: full screen, no tab bar. */
 function FullLayout() {
   const loc = useLocation();
@@ -381,7 +373,6 @@ function FullLayout() {
 
 function Gate() {
   const { status, loadError, data } = useStore();
-  const loc = useLocation();
   // Only apply once the saved choice has loaded; until then the pre-paint script in index.html decides.
   useApplyTheme(status === 'ready' ? data.settings.theme : null, data.settings.skin, data.settings.readable);
   // Real friends (optional): check for a saved sign-in once the local data has loaded.
@@ -449,8 +440,8 @@ function Gate() {
       </Splash>
     );
   }
-  // After a few days away: one warm screen, once a day, never a count of missed days.
-  if (loc.pathname === '/' && comebackWanted(data, Date.now(), comebackShownToday())) return <Navigate to="/back" replace />;
+  // After a few days away, Home itself welcomes the student back (Today's focus offers a short, easy session), so there is no extra screen in the way.
+  // The /back page still opens if it's linked to directly.
 
   return (
     <Routes>

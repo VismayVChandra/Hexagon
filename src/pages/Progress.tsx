@@ -11,6 +11,7 @@ import { ConfirmDialog, Dialog } from '../components/Dialog';
 import { Icon } from '../components/Icon';
 import { HiveCard } from '../components/HiveCard';
 import { GarageCard } from '../components/GarageCard';
+import { ShopCard } from '../components/ShopCard';
 
 const PAGE = 40;
 
@@ -94,9 +95,10 @@ export default function Progress() {
         </div>
       </header>
 
-      {/* The hive and the garage live here now, so Home can stay focused on starting a session. */}
+      {/* The hive, the garage and the honey shop live here, so Home can stay focused on starting a session. The shop is rewards: honey is spent, and never changes the hive. */}
       <HiveCard sessions={sessions} now={now} />
       {(settings.scene === 'car' || data.garage.length > 0 || Object.keys(data.builds).length > 0) && <GarageCard garage={data.garage} builds={data.builds} />}
+      <ShopCard />
 
       <div className="filters">
         <div role="radiogroup" aria-label="Date range" className="segmented segmented-sm">

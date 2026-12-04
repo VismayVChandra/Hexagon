@@ -33,7 +33,10 @@ export function ComeBackCard() {
     notify: s.notify,
     notifyDismissed: s.notifyPromptDismissed,
   });
-  if (hidden || (!offers.install && !offers.remind)) return null;
+  // Only one ask at a time right after a session: installing comes first, and reminders get their turn once that is settled.
+  const showInstall = offers.install;
+  const showRemind = offers.remind && !offers.install;
+  if (hidden || (!showInstall && !showRemind)) return null;
 
   async function remind() {
     const p = await requestNotifyPermission();
@@ -51,7 +54,7 @@ export function ComeBackCard() {
       <h2 id="cb-h" className="card-title">
         Make tomorrow easy
       </h2>
-      {offers.install && (
+      {showInstall && (
         <div className="rw-cb-row">
           <span className="rw-cb-text">
             <strong>Open Hexagon like an app</strong>
@@ -70,7 +73,7 @@ export function ComeBackCard() {
           )}
         </div>
       )}
-      {offers.remind && (
+      {showRemind && (
         <div className="rw-cb-row">
           <span className="rw-cb-text">
             <strong>A friendly reminder</strong>
