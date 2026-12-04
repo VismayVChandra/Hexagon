@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { dismissSummary, setSessionFocus, useStore } from '../store/store';
 import { haptic } from '../hooks/hooks';
@@ -35,7 +35,10 @@ export default function Reward() {
   const session = summary ? data.sessions.find((s) => s.id === summary.sessionId) : undefined;
   const [rating, setRating] = useState<FocusRating | undefined>(session?.focus);
   const cellsShown = useCountUp(summary?.cellsAdded ?? 0);
-  if (!summary) return <Navigate to="/" replace />;
+  // Where the student chose to go. Clearing the summary re-renders this page before the navigation lands, and the redirect below used to win,
+  // so "Another round" ended up on Home. It now goes where it was asked to.
+  const leavingTo = useRef<string | null>(null);
+  if (!summary) return <Navigate to={leavingTo.current ?? '/'} replace />;
 
   const subject = data.subjects.find((s) => s.id === summary.subjectId);
   const short = summary.studiedMs < MIN;
@@ -77,6 +80,7 @@ export default function Reward() {
   }
 
   function leave(to: string) {
+    leavingTo.current = to;
     dismissSummary();
     navigate(to, { replace: true });
   }

@@ -22,7 +22,8 @@ export function HomeProgress() {
   const streak = useMemo(() => currentStreak(sessions, now, bought), [sessions, now, bought]);
   const freezes = useMemo(() => streakState(sessions, now, bought), [sessions, now, bought]);
   const hive = useMemo(() => hiveSummary(sessions), [sessions]);
-  if (!isOnboarded(data)) return null;
+  // Nothing to show until there is something real to count: a brand-new hive is just an empty picture.
+  if (!isOnboarded(data) || !sessions.some((s) => !s.demo)) return null;
 
   const filled = hive.inCurrent === 0 ? 0 : Math.max(1, Math.round((hive.inCurrent / COMB_CAPACITY) * MINI_CELLS));
   const started = hive.cells > 0;

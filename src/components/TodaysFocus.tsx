@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { startSession, useStore } from '../store/store';
 import { haptic, primeAudio, showToast, useNow } from '../hooks/hooks';
@@ -36,6 +36,11 @@ export function TodaysFocus() {
   const { data } = useStore();
   const active = data.active;
   const now = useNow(true, active ? 1000 : 30_000);
+  // Once a session has actually started, the hand-picked subject has done its job: next time Home recommends afresh.
+  const hasActive = !!active;
+  useEffect(() => {
+    if (hasActive) pickedByHand = null;
+  }, [hasActive]);
   if (!isOnboarded(data)) return <FirstRunHero />;
   if (active) return <ReturnToSession now={now} />;
   return <ChooseFocus now={now} />;
