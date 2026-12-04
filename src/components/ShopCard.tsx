@@ -3,7 +3,7 @@ import { Icon } from './Icon';
 import { spareHoney } from '../lib/shop';
 import { useStore } from '../store/store';
 
-/** The Home card for the honey shop. It appears once there's something to spend (or after the first real session). */
+/** The honey shop card, in Progress under Rewards. It appears after the first real session. Spare honey is for the shop only; it never changes the hive. */
 export function ShopCard() {
   const { data } = useStore();
   if (!data.sessions.some((s) => !s.manual && !s.demo)) return null;
@@ -16,7 +16,7 @@ export function ShopCard() {
       <span className="league-text">
         <span className="eyebrow">Honey shop</span>
         <strong>{spare} spare honey</strong>
-        <span className="muted small">Streak freezes and outfits for Pip</span>
+        <span className="muted small">Rewards for quests. Spend it on streak freezes and Pip outfits. It never changes your hive.</span>
       </span>
       <Icon name="chevron" size={20} />
     </Link>

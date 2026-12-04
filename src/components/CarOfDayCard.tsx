@@ -18,6 +18,7 @@ export function CarOfDayCard() {
         <span className="eyebrow">Car of the day</span>
         <strong>{car.name}</strong>
         <span className="muted small">{story.tag}</span>
+        <span className="cod-more">See the story</span>
       </span>
       <Icon name="chevron" size={20} />
     </Link>

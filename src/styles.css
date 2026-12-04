@@ -4775,17 +4775,39 @@ svg.comb-hive {
 }
 .rw-actions {
   display: flex;
+  flex-direction: column;
   gap: 10px;
   margin-top: auto;
 }
-.rw-another {
-  flex: 1;
-}
 .rw-done {
-  flex: 1.3;
+  width: 100%;
 }
-.rw-share {
-  align-self: center;
+.rw-secondary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 4px 20px;
+}
+.rw-today {
+  gap: 8px;
+  padding: 14px 16px;
+}
+.rw-today-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+.rw-nudge {
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  padding: 0 8px;
+}
+.rw-no-cells {
+  text-align: center;
 }
 
 /* come back */
@@ -6832,4 +6854,293 @@ a.card:active,
 }
 .page-loading {
   min-height: 40vh;
+}
+
+/* =========================================================
+   HOME REDESIGN: Today's focus, car of the day, objectives, progress, together
+   One column on a phone; two columns from tablet width; a wider page on desktop.
+   ========================================================= */
+
+/* Floating things (Pip, the resume pill) never sit on top of the last cards: the page leaves room for them below its content. */
+.main {
+  padding-bottom: calc(var(--nav-h) + var(--sab) + 104px);
+}
+.shell.has-resume .main {
+  padding-bottom: calc(var(--nav-h) + var(--sab) + 124px);
+}
+/* Pip's note opens beside Pip, not above it, so Pip and its note stay inside that reserved space. */
+.pip-companion {
+  flex-direction: row;
+  align-items: flex-end;
+}
+.pip-say {
+  max-width: min(260px, calc(100vw - 112px));
+}
+@media (min-width: 900px) {
+  .main {
+    padding-bottom: 112px;
+  }
+  .shell.has-resume .main {
+    padding-bottom: 124px;
+  }
+  .shell-home .main {
+    max-width: 1120px;
+  }
+}
+
+.home {
+  gap: 16px;
+}
+.home-cols {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.home-col {
+  display: contents;
+}
+.home-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+@media (min-width: 720px) {
+  .home-cols {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+  }
+  .home-cols.is-solo {
+    grid-template-columns: minmax(0, 560px);
+    justify-content: center;
+  }
+  .home-col {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+  }
+}
+
+/* Today's focus: the one obvious thing to do */
+.focus-hero {
+  gap: 14px;
+  padding: 18px;
+  background: color-mix(in srgb, var(--primary-soft) 42%, var(--surface));
+  border-color: color-mix(in srgb, var(--primary) 28%, var(--line));
+}
+.focus-hero > .eyebrow {
+  margin: 0;
+}
+.focus-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.focus-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.focus-copy .eyebrow {
+  margin: 0;
+}
+.focus-subject {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--serif);
+  font-weight: 650;
+  font-size: 1.6rem;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.focus-subject .hex-dot {
+  flex: none;
+}
+.focus-lead {
+  font-family: var(--serif);
+  font-weight: 650;
+  font-size: 1.4rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.focus-today {
+  margin-top: 4px;
+  font-size: 0.9375rem;
+  color: var(--ink-2, var(--ink));
+}
+.focus-pick {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.focus-clock {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 2.75rem;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+.focus-pip {
+  flex: none;
+}
+.focus-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 20px;
+}
+.focus-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 4px;
+}
+.hex-ring {
+  flex: none;
+}
+
+/* Car of the day: a small daily discovery, quieter than the study action */
+.cod-card {
+  padding: 10px 14px 10px 10px;
+}
+.cod-thumb {
+  width: 112px;
+  border-radius: 14px;
+}
+.cod-more {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--primary-ink);
+}
+
+/* Today's objectives: the goal first, quests quieter underneath */
+.objectives {
+  gap: 12px;
+  padding: 16px;
+}
+.goal-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.goal-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+.goal-title {
+  font-weight: 700;
+  font-size: 1.02rem;
+}
+.goal-left {
+  flex: none;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.goal-row .bar {
+  height: 12px;
+}
+.goal-row.is-reached .goal-left {
+  color: var(--primary-ink);
+}
+.objectives .quest-list {
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.quest-compact {
+  gap: 10px;
+}
+.quest-compact .quest-title {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.quest-compact .quest-main {
+  gap: 4px;
+}
+.quest-compact .bar {
+  height: 5px;
+}
+.quest-compact .quest-claim {
+  min-width: 0;
+}
+.quest-reward-note {
+  flex: none;
+  white-space: nowrap;
+}
+.quest-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.quest-bar-row .bar {
+  flex: 1;
+}
+.quest-state {
+  flex: none;
+  min-width: 3.2em;
+  text-align: right;
+  white-space: nowrap;
+}
+.objectives-more {
+  align-self: flex-start;
+}
+.objectives-extra {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.objectives-extra .quest-list {
+  border-top: 0;
+  padding-top: 0;
+}
+
+/* The hive and streak in one line */
+.home-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.progress-streak {
+  flex: none;
+}
+
+/* Together: friends studying and, if joined, the class league place */
+.together {
+  gap: 4px;
+  padding: 14px 16px 8px;
+}
+.together-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 0;
+  color: inherit;
+  text-decoration: none;
+}
+.together-row + .together-row {
+  border-top: 1px solid var(--line);
+}
+.together-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 36px;
+  background: var(--primary-soft);
+  color: var(--primary-ink);
+  clip-path: url(#hex-round);
+  flex: none;
 }

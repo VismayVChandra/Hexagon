@@ -9,6 +9,8 @@ import { formatFriendCode, isCurrentCode, normalizeFriendCode } from '../cloud/p
 import { useFriendRows } from '../cloud/useFriendRows';
 import { CloudSignIn } from '../components/CloudSignIn';
 import { ReferralCard } from '../components/ReferralCard';
+import { LeagueCard } from '../components/LeagueCard';
+import { LeagueResultCard } from '../components/LeagueResultCard';
 import { EmptyState, Field, FriendAvatar } from '../components/bits';
 import type { FriendState } from '../types';
 import { ConfirmDialog, Dialog } from '../components/Dialog';
@@ -117,8 +119,8 @@ export default function Friends() {
     <div className="page">
       <header className="page-head row row-split">
         <div>
-          <h1 className="page-title">Friends</h1>
-          <p className="page-sub">See who’s focusing. Nothing more.</p>
+          <h1 className="page-title">Together</h1>
+          <p className="page-sub">See who’s focusing, and how your class league is going.</p>
         </div>
         <button type="button" className="btn btn-secondary btn-sm" onClick={onAdd}>
           <Icon name="plus" size={16} /> Add
@@ -184,13 +186,9 @@ export default function Friends() {
 
       {live && cloud.profile && isCurrentCode(cloud.profile.friendCode) && <ReferralCard onShare={() => void shareInvite()} />}
 
-      <Link to="/league" className="card league-card" aria-label="Weekly league. See who has filled the most honey this week.">
-        <span className="league-text">
-          <span className="eyebrow">Weekly league</span>
-          <strong>Who filled the most honey this week?</strong>
-        </span>
-        <Icon name="chevron" size={20} />
-      </Link>
+      {/* The weekly league lives here, in Together. Home only shows a one-line place if you've joined the class league. */}
+      <LeagueResultCard />
+      <LeagueCard />
 
       {live && rows.length > 0 && <p className="hint">{cloud.syncError ? 'Offline. Showing the last update we got.' : 'Updates about every 20 seconds while the app is open.'}</p>}
       {rows.length === 0 ? (
