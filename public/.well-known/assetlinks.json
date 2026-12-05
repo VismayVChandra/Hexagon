@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.hexagon.study",
+      "sha256_cert_fingerprints": [
+        "DF:EA:59:D3:18:E0:C3:85:65:E7:90:D7:22:8E:A7:F9:C7:29:C6:F4:88:F6:6F:04:89:37:A1:15:21:75:DA:9A"
+      ]
+    }
+  }
+]
