@@ -7,7 +7,7 @@ import { isValidEmail, passwordProblem } from './validate';
 import { takeAuthRedirect } from './authRedirect';
 import { analytics } from './analytics';
 import { timerEvents } from './timerEvents';
-import { flushDataSync, isNewHere, startDataSync, stopDataSync, wipeCloudCopy } from './dataSync';
+import { flushDataSync, forgetSyncRecord, isNewHere, startDataSync, stopDataSync, wipeCloudCopy } from './dataSync';
 import type { AdminStats } from './adminStats';
 import type { AdminDetails } from './adminDetails';
 import { getState as getMain, subscribe as subscribeMain, updateSettings } from '../store/store';
@@ -385,6 +385,26 @@ async function handleAccountLost(message?: string) {
   stopSync();
   clearCache();
   set({ phase: 'signed-out', profile: null, friends: [], carLikes: {}, syncError: false, error: message ?? null, notice: null, isAdmin: false, league: null });
+}
+
+/**
+ * Delete my whole account from the server (the sign-in, name, code, friendships, status, league entries, the private study copy and every usage
+ * count tied to the account), then sign out here. It cannot be undone. Study data on this device is not touched. Returns whether it worked.
+ */
+export async function deleteAccount(): Promise<boolean> {
+  let done = false;
+  await guarded(async () => {
+    const b = await loadBackend();
+    await b.deleteMyAccount();
+    done = true;
+    stopSync();
+    forgetSyncRecord();
+    analytics.optOut(); // this device's anonymous counts go too: its id is forgotten and the server is asked to delete what it holds
+    await b.signOut().catch(() => undefined); // the account no longer exists, so the server may complain; this device is signed out either way
+    clearCache();
+    set({ phase: 'signed-out', profile: null, friends: [], carLikes: {}, email: '', notice: null, isAdmin: false, league: null });
+  });
+  return done;
 }
 
 /** Remove my name, code, friendships and status from the server, and sign out. (The email account itself can be reused.) */

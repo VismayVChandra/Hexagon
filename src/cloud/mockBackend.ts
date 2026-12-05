@@ -502,6 +502,13 @@ export function createMockBackend(): CloudBackend {
       a.friendIds = [];
       save();
     },
+    async deleteMyAccount() {
+      const a = me();
+      await wait(150);
+      delete db.accounts[a.email];
+      db.session = null;
+      save();
+    },
 
     async getUserData(sinceRev) {
       const a = me();

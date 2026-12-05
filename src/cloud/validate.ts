@@ -45,3 +45,11 @@ export function parseAuthHash(hash: string): ParsedAuthHash | null {
   }
   return null;
 }
+
+/** The word someone types to confirm deleting their account. */
+export const DELETE_WORD = 'DELETE';
+
+/** Has the confirmation been typed? Ignores capitals and spaces around it, so nobody is stuck on a phone keyboard's autocorrect. */
+export function deleteConfirmed(typed: string): boolean {
+  return typed.trim().toUpperCase() === DELETE_WORD;
+}

@@ -193,6 +193,8 @@ export interface CloudBackend {
   setPresence(p: PresenceUpdate): Promise<void>;
   clearPresence(): Promise<void>;
   deleteMyData(): Promise<void>;
+  /** Delete my whole account (the sign-in too) and everything stored for it. Cannot be undone. */
+  deleteMyAccount(): Promise<void>;
 
   /** The study data saved in my account. Pass the revision already held to learn cheaply whether it changed. */
   getUserData(sinceRev: number | null): Promise<UserDataRead>;

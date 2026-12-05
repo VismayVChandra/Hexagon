@@ -353,6 +353,23 @@ begin
   delete from public.push_subscriptions where user_id = auth.uid();
 end $$;
 
+-- Delete my whole account: the sign-in itself, and with it everything that hangs off it. The profile, friendships, presence, likes, cheers,
+-- league entries, private study copy, push subscriptions and any owner entry all go through their "on delete cascade" links. Two tables only
+-- point at the account loosely ("on delete set null"), so their rows are removed here first. Usage counts that were never tied to an account
+-- carry only a random device id and are not touched (the app asks the server to forget this device separately).
+create or replace function public.delete_my_account()
+returns void
+language plpgsql security definer set search_path = public, auth as $$
+declare uid uuid := auth.uid();
+begin
+  if uid is null then raise exception 'Not signed in'; end if;
+  delete from public.events where user_id = uid;
+  delete from public.timer_events where user_id = uid;
+  delete from auth.users where id = uid;
+end $$;
+revoke execute on function public.delete_my_account() from public, anon;
+grant execute on function public.delete_my_account() to authenticated;
+
 -- ---------------------------------------------------------------- usage counts and owner dashboard
 
 -- Record one anonymous event. Anyone with the public key may call it, so it is strict: a fixed list of event names,

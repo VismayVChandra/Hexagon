@@ -42,6 +42,7 @@ function wrap(e: unknown): CloudError {
   if (/failed to fetch|network|load failed/i.test(msg)) return new CloudError('Can’t reach the server. Check your connection and try again.', 'network');
   if (/not signed in|jwt|invalid claim|user from sub claim|refresh token/i.test(msg)) return new CloudError('You’ve been signed out. Please sign in again.', 'auth');
   if (/not allowed/i.test(msg) && err?.code === 'P0001') return new CloudError('Only the app’s owner can open the dashboard.', 'validation');
+  if (/delete_my_account/i.test(msg) && /could not find|schema cache|does not exist/i.test(msg)) return new CloudError('Deleting accounts isn’t switched on yet. Nothing was deleted. Please try again later, or email us and we will delete it for you.', 'server');
   if (/admin_stats|admin_details|is_admin|log_event|set_visitor_name|save_push_state|push_subscriptions/i.test(msg) && /could not find the function|schema cache/i.test(msg)) return new CloudError('The dashboard needs the latest setup SQL. Run supabase/schema.sql again in Supabase.', 'server');
   if (/sync_get|sync_put|sync_delete|user_data/i.test(msg) && /could not find|schema cache|does not exist/i.test(msg)) return new CloudError('Syncing needs the latest setup SQL. The app’s owner needs to run supabase/schema.sql again in Supabase.', 'server');
   if (/league_state|join_league|leave_league|league_members|league_entries|league_settle/i.test(msg) && /could not find|schema cache|does not exist/i.test(msg)) return new CloudError('The class league needs the latest setup SQL. The app’s owner needs to run supabase/schema.sql again in Supabase.', 'server');
@@ -225,6 +226,9 @@ export async function createSupabaseBackend(): Promise<CloudBackend> {
     },
     async deleteMyData() {
       await run(sb.rpc('delete_my_data'));
+    },
+    async deleteMyAccount() {
+      await run(sb.rpc('delete_my_account'));
     },
 
     async getUserData(sinceRev) {
