@@ -7,6 +7,7 @@ import { deleteSyncedCopy, setCloudSync, signOut, useCloud } from '../cloud/clou
 import { requestSync, useDataSync, type DataSyncState } from '../cloud/dataSync';
 import { CloudSignIn } from './CloudSignIn';
 import { ConfirmDialog } from './Dialog';
+import { DeleteAccountDialog } from './DeleteAccountDialog';
 import { Toggle } from './bits';
 
 /** "Synced just now", "Synced 5 minutes ago". */
@@ -45,6 +46,7 @@ export function AccountSettings() {
   const sync = useDataSync();
   const now = useNow(true, 15_000);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
   const [busy, setBusy] = useState(false);
   if (!cloudConfigured) return null;
   const live = cloud.phase === 'signed-in';
@@ -86,6 +88,14 @@ export function AccountSettings() {
             )}
           </div>
           <p className="hint">Signing out keeps this device’s data until a different account signs in here. Your friends and code come back whenever you sign in.</p>
+          <div className="row">
+            <button type="button" className="btn btn-quiet btn-danger-text" disabled={cloud.busy} onClick={() => setDeletingAccount(true)}>
+              Delete my account
+            </button>
+          </div>
+          <p className="hint">
+            Deletes your account and everything stored for it on our server, for good. <a href="./delete-account.html">How deletion works</a>
+          </p>
         </>
       ) : (
         <>
@@ -93,6 +103,8 @@ export function AccountSettings() {
           <CloudSignIn />
         </>
       )}
+
+      <DeleteAccountDialog open={deletingAccount} onClose={() => setDeletingAccount(false)} />
 
       <ConfirmDialog
         open={confirmDelete}

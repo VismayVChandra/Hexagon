@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isValidEmail, parseAuthHash, passwordProblem } from './validate';
+import { deleteConfirmed, isValidEmail, parseAuthHash, passwordProblem } from './validate';
 
 describe('email and password checks', () => {
   it('accepts normal addresses and rejects junk', () => {
@@ -37,5 +37,14 @@ describe('parseAuthHash (links from emails)', () => {
     expect(parseAuthHash('#/friends')).toBeNull();
     expect(parseAuthHash('')).toBeNull();
     expect(parseAuthHash('#/friends?code=482913')).toBeNull();
+  });
+});
+
+describe('confirming account deletion', () => {
+  it('accepts the word however it is capitalised or padded', () => {
+    for (const t of ['DELETE', 'delete', ' Delete ', 'dElEtE\n']) expect(deleteConfirmed(t)).toBe(true);
+  });
+  it('accepts nothing else', () => {
+    for (const t of ['', 'del', 'deleted', 'delete my account', 'yes', 'DELETE!']) expect(deleteConfirmed(t)).toBe(false);
   });
 });
